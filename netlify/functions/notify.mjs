@@ -42,15 +42,10 @@ function tripTable(b) {
   return `<table style="border-collapse:collapse;font-size:14px">
 ${row('Servicio', b.service)}${row('Vehículo', b.vehicle)}${b.direction ? row('Trayecto', b.direction) : ''}${b.flight ? row('N° de vuelo', b.flight) : ''}
 ${row('Desde', b.origin)}${row('Hacia', b.destination)}${row('Fecha', fdate(b.trip_date))}${row('Hora', b.trip_time)}
-${row('Pasajeros', b.pax)}${row('Maletas', b.bags)}${row('Valor', clp(b.fare))}</table>`;
+${row('Pasajeros', b.pax)}${row('Maletas', b.bags)}${row('Valor', clp(b.fare))}${b.payment ? row('Pago', b.payment) : ''}</table>`;
 }
 
 export default async (req) => {
-  if (req.method === 'GET') {
-    const e = process.env, out = { sb: !!e.SUPABASE_SERVICE_ROLE_KEY, sbType: (e.SUPABASE_SERVICE_ROLE_KEY || '').slice(0, 9), resend: !!e.RESEND_API_KEY, from: !!e.MAIL_FROM, to: !!e.NOTIFY_TO };
-    try { await sb('/rest/v1/bookings?select=id&limit=1'); out.supabase = 'ok'; } catch (err) { out.supabase = String(err.message).slice(0, 160); }
-    return json(200, out);
-  }
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
   let body; try { body = await req.json(); } catch { return json(400, { error: 'json' }); }
@@ -58,7 +53,7 @@ export default async (req) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return json(400, { error: 'id' });
 
   try {
-    const [b] = await sb(`/rest/v1/bookings?id=eq.${id}&select=*,driver:drivers(name,phone,vehicle,plate)`);
+    const [b] = await sb(`/rest/v1/bookings?id=eq.${id}&select=*,driver:drivers(name,phone,vehicle,plate,email)`);
     if (!b) return json(404, { error: 'not found' });
 
     // 1) Nueva reserva → aviso al equipo (una sola vez, solo reservas recientes)
@@ -94,7 +89,16 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
 <p style="font-size:13px;color:#6b6455;margin-top:18px">¿Dudas? Escríbenos por WhatsApp al +56 9 5016 0664. Atención 24/7.</p>`;
       await send(b.email, `Traslado confirmado · ${fdate(b.trip_date)} ${b.trip_time}`, shell('Tu traslado está confirmado', inner), process.env.NOTIFY_TO);
       await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ client_notified: true }), headers: { Prefer: 'return=minimal' } });
-      return json(200, { ok: true });
+      // correo al conductor con los datos del pasajero
+      let driverSent = false;
+      if (d.email) {
+        const di = `<p style="font-size:15px;color:#333">Hola ${esc(d.name)}, tienes un servicio asignado. Estos son los datos del pasajero:</p>
+<table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row('Pasajero', b.name)}${row('Teléfono', b.phone)}${b.flight ? row('N° de vuelo', b.flight) : ''}${row('Pago', b.payment || 'No indicado')}${b.comments ? row('Comentarios', b.comments) : ''}</table>
+<h3 style="margin:0 0 6px">Servicio</h3>${tripTable(b)}
+<p style="font-size:13px;color:#6b6455;margin-top:18px">N° de reserva: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b>. Ante cualquier cambio, comunícate con la Torre de Control.</p>`;
+        try { await send(d.email, `Servicio asignado · ${fdate(b.trip_date)} ${b.trip_time} · ${b.name}`, shell('Nuevo servicio asignado', di), process.env.NOTIFY_TO); driverSent = true; } catch (e) { console.error('driver', e); }
+      }
+      return json(200, { ok: true, driver: driverSent });
     }
 
     return json(400, { error: 'action' });

@@ -49,7 +49,7 @@ label{display:block;font-size:13px;color:var(--dim);margin:0 0 4px}
 .ctl .row .btn{flex:1}
 .fare{font-size:18px;font-weight:700;color:var(--gold)}
 .empty{padding:30px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:14px}
-.drv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.drv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
 th{color:var(--gold);font-weight:600}
@@ -77,6 +77,7 @@ th{color:var(--gold);font-weight:600}
 <div class="tabs" role="group" aria-label="Secciones">
 <button class="btn" data-tab="res" aria-pressed="true">Reservas</button>
 <button class="btn" data-tab="drv" aria-pressed="false">Conductores</button>
+<button class="btn" data-tab="rep" aria-pressed="false">Informe</button>
 </div>
 
 <div id="t-res">
@@ -96,9 +97,22 @@ th{color:var(--gold);font-weight:600}
 <div><label for="dk">Tipo</label><select id="dk"><option>Sedán</option><option>Van</option></select></div>
 <div><label for="dv">Vehículo</label><input id="dv" placeholder="Hyundai Staria negra"></div>
 <div><label for="dl">Patente</label><input id="dl" placeholder="AB CD 12"></div>
+<div><label for="dm">Correo</label><input id="dm" type="email" placeholder="conductor@correo.com"></div>
 <button class="btn gold">Agregar</button>
 </form>
-<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Activo</th></tr></thead><tbody id="dt"></tbody></table>
+<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th></tr></thead><tbody id="dt"></tbody></table>
+</div>
+<div id="t-rep" hidden>
+<div class="bar">
+<label for="ra" style="margin:0">Desde</label><input id="ra" type="date" style="width:auto">
+<label for="rb" style="margin:0">Hasta</label><input id="rb" type="date" style="width:auto">
+<select id="rs" aria-label="Qué servicios contar"><option value="realizada">Solo realizadas</option><option value="both">Realizadas y confirmadas</option></select>
+<button class="btn" id="rr">Ver</button>
+<button class="btn gold" id="rx1">Descargar resumen</button>
+<button class="btn" id="rx2">Descargar detalle</button>
+</div>
+<p class="count" id="rinfo"></p>
+<table><thead><tr><th>Conductor</th><th>Servicios</th><th>Efectivo</th><th>Tarjeta</th><th>Total</th><th>Comisión 13%</th></tr></thead><tbody id="rt"></tbody></table>
 </div>
 </section>
 </main>
@@ -140,17 +154,22 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';if(b.dataset.tab==='rep')loadReport();
 }));
 
 async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
   if(error){toast('Error al cargar conductores');return}
   drivers=data||[];
-  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td><select data-typ="'+d.id+'" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td></tr>').join(''):'<tr><td colspan="6" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
+  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td><select data-typ="'+d.id+'" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="email" data-mail="'+d.id+'" value="'+e(d.email||'')+'" placeholder="Sin correo" aria-label="Correo del conductor" style="min-height:34px;min-width:170px"></td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td></tr>').join(''):'<tr><td colspan="7" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
   $('dt').querySelectorAll('[data-typ]').forEach(c=>c.addEventListener('change',async()=>{
     const {error}=await db.from('drivers').update({vehicle_type:c.value}).eq('id',c.dataset.typ);
     if(error)toast('No se pudo guardar');else{toast('Guardado');loadDrivers();loadBookings()}
+  }));
+  $('dt').querySelectorAll('[data-mail]').forEach(c=>c.addEventListener('change',async()=>{
+    const v=c.value.trim();if(v&&!c.checkValidity()){toast('Correo no válido');return}
+    const {error}=await db.from('drivers').update({email:v||null}).eq('id',c.dataset.mail);
+    toast(error?'No se pudo guardar':'Correo guardado');if(!error)loadDrivers();
   }));
   $('dt').querySelectorAll('[data-act]').forEach(c=>c.addEventListener('change',async()=>{
     const {error}=await db.from('drivers').update({active:c.checked}).eq('id',c.dataset.act);
@@ -159,14 +178,14 @@ async function loadDrivers(){
 }
 $('df').addEventListener('submit',async ev=>{
   ev.preventDefault();
-  const row={name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle_type:$('dk').value,vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null};
+  const row={name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle_type:$('dk').value,vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null,email:$('dm').value.trim()||null};
   const {error}=await db.from('drivers').insert(row);
   if(error){toast('No se pudo agregar');return}
   $('df').reset();toast('Conductor agregado');loadDrivers();
 });
 
 async function loadBookings(){
-  let q=db.from('bookings').select('*,driver:drivers(id,name,phone,vehicle,plate)').order('trip_date').order('trip_time');
+  let q=db.from('bookings').select('*,driver:drivers(id,name,phone,vehicle,plate,email)').order('trip_date').order('trip_time');
   const s=$('fs').value,w=$('fw').value;
   if(s)q=q.eq('status',s);
   if(w==='today')q=q.eq('trip_date',today());else if(w==='next')q=q.gte('trip_date',today());
@@ -182,6 +201,7 @@ async function loadBookings(){
     '<h3><span class="when">'+e(fd(b.trip_date))+' · '+e(b.trip_time)+'</span> · '+e(b.service)+' · '+e(b.vehicle)+'</h3>'+
     (b.direction?'<p class="meta">'+e(b.direction)+(b.flight?' · Vuelo <b>'+e(b.flight)+'</b>':'')+'</p>':'')+
     '<p class="route"><b>Desde:</b> '+e(b.origin)+'<br><b>Hacia:</b> '+e(b.destination)+'</p>'+
+    '<p class="meta">Pago <b>'+e(b.payment||'No indicado')+'</b></p>'+
     '<p class="meta">Pasajeros <b>'+e(b.pax)+'</b> · Maletas <b>'+e(b.bags)+'</b>'+(b.commune?' · Comuna <b>'+e(b.commune)+'</b>':'')+'</p>'+
     '<p class="meta">Cliente <b>'+e(b.name)+'</b> · <a href="tel:'+e(b.phone.replace(/\s/g,''))+'" style="color:var(--gold)">'+e(b.phone)+'</a> · '+e(b.email)+'</p>'+
     (b.comments?'<p class="meta">Comentarios: <b>'+e(b.comments)+'</b></p>':'')+
@@ -209,10 +229,10 @@ async function act(b,what,drvId,btn){
       const {data:{session}}=await db.auth.getSession();
       const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})});
       const j=await r.json().catch(()=>({}));
-      toast(j.ok?'Confirmada. Correo enviado al cliente.':(j.skipped?'Confirmada. (Correos aún no configurados)':'Confirmada, pero el correo no se pudo enviar'));
+      toast(j.ok?('Confirmada. Correo enviado al cliente'+(j.driver?' y al conductor.':'. (El conductor no tiene correo registrado)')):(j.skipped?'Confirmada. (Correos aún no configurados)':'Confirmada, pero el correo no se pudo enviar'));
     }else if(what==='wa'){
       if(b.driver_id!==d.id||b.status==='pendiente'){await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id)}
-      const msg='Hola '+b.name+', tu traslado Black & Yellow del '+fd(b.trip_date)+' a las '+b.trip_time+' está confirmado.\n\nConductor: '+d.name+'\nTeléfono: '+d.phone+(d.vehicle?'\nVehículo: '+d.vehicle:'')+(d.plate?'\nPatente: '+d.plate:'')+'\n\nDesde: '+b.origin+'\nHacia: '+b.destination+(b.fare?'\nValor: '+clp(b.fare):'')+'\n\n¡Gracias por viajar con nosotros!';
+      const msg='Hola '+b.name+', tu traslado Black & Yellow del '+fd(b.trip_date)+' a las '+b.trip_time+' está confirmado.\n\nConductor: '+d.name+'\nTeléfono: '+d.phone+(d.vehicle?'\nVehículo: '+d.vehicle:'')+(d.plate?'\nPatente: '+d.plate:'')+'\n\nDesde: '+b.origin+'\nHacia: '+b.destination+(b.fare?'\nValor: '+clp(b.fare):'')+(b.payment?'\nPago: '+b.payment:'')+'\n\n¡Gracias por viajar con nosotros!';
       window.open('https://wa.me/'+b.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank','noopener');
     }else if(what==='done'){
       const {error}=await db.from('bookings').update({status:'realizada'}).eq('id',b.id);if(error)throw error;toast('Marcada como realizada');
@@ -223,6 +243,35 @@ async function act(b,what,drvId,btn){
   }catch(err){toast('No se pudo guardar el cambio')}
   finally{btn.disabled=false;loadBookings()}
 }
+
+// ---- Informe por conductor ----
+{const t=new Date(),p=n=>String(n).padStart(2,'0');$('ra').value=t.getFullYear()+'-'+p(t.getMonth()+1)+'-01';$('rb').value=today()}
+let rep={rows:[],trips:[]};
+async function loadReport(){
+  const a=$('ra').value,b=$('rb').value;if(!a||!b){toast('Elige las fechas');return}
+  let q=db.from('bookings').select('*,driver:drivers(name,vehicle_type,plate)').gte('trip_date',a).lte('trip_date',b).not('driver_id','is',null).order('trip_date').order('trip_time');
+  q=$('rs').value==='both'?q.in('status',['realizada','confirmada']):q.eq('status','realizada');
+  const {data,error}=await q.limit(5000);
+  if(error){toast('Error al cargar el informe');return}
+  const by={};
+  data.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,n:0,cash:0,card:0,total:0});o.n++;o.total+=x.fare||0;if(x.payment==='Efectivo')o.cash+=x.fare||0;else if(x.payment)o.card+=x.fare||0});
+  const rows=Object.values(by).sort((x,y)=>y.n-x.n);rep={rows,trips:data};
+  const sum=rows.reduce((s,o)=>({n:s.n+o.n,cash:s.cash+o.cash,card:s.card+o.card,total:s.total+o.total}),{n:0,cash:0,card:0,total:0});
+  const m=v=>'$'+Math.round(v).toLocaleString('es-CL');
+  $('rinfo').textContent=data.length+' servicios entre el '+fd(a)+' y el '+fd(b)+'. Los servicios sin valor (cotizaciones) cuentan como servicio pero suman $0.';
+  $('rt').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td>'+m(o.cash)+'</td><td>'+m(o.card)+'</td><td>'+m(o.total)+'</td><td>'+m(o.total*0.13)+'</td></tr>').join('')+'<tr><th>Total</th><th>'+sum.n+'</th><th>'+m(sum.cash)+'</th><th>'+m(sum.card)+'</th><th>'+m(sum.total)+'</th><th>'+m(sum.total*0.13)+'</th></tr>':'<tr><td colspan="6" style="color:var(--dim)">No hay servicios con conductor asignado en estas fechas.</td></tr>';
+}
+function csv(name,head,lines){
+  const q=v=>{v=String(v??'');return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const txt='\ufeff'+[head,...lines].map(l=>l.map(q).join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+$('rr').addEventListener('click',loadReport);
+$('rx1').addEventListener('click',async()=>{await loadReport();const a=$('ra').value,b=$('rb').value;
+  csv('servicios-por-conductor_'+a+'_'+b+'.csv',['Conductor','Servicios','Efectivo','Tarjeta','Total','Comisión 13%'],rep.rows.map(o=>[o.name,o.n,o.cash,o.card,o.total,Math.round(o.total*0.13)]))});
+$('rx2').addEventListener('click',async()=>{await loadReport();const a=$('ra').value,b=$('rb').value;
+  csv('detalle-servicios_'+a+'_'+b+'.csv',['Fecha','Hora','Conductor','Vehículo','Patente','Servicio','Desde','Hacia','Pasajeros','Cliente','Teléfono','Pago','Valor','Estado','N° reserva'],
+    rep.trips.map(x=>[fd(x.trip_date),x.trip_time,x.driver?.name||'',x.vehicle,x.driver?.plate||'',x.service,x.origin,x.destination,x.pax,x.name,x.phone,x.payment||'',x.fare||0,x.status,x.id.slice(0,8).toUpperCase()]))});
 
 db.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){$('login').hidden=false;$('app').hidden=true}});
 start();
