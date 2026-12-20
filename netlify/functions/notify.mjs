@@ -38,6 +38,43 @@ const shell = (title, inner) => `<div style="font-family:Arial,sans-serif;max-wi
 <div style="padding:22px"><h2 style="margin:0 0 14px;color:#111">${esc(title)}</h2>${inner}</div>
 <div style="background:#f5f0e4;padding:12px 22px;font-size:12px;color:#6b6455">Black &amp; Yellow · Traslados al Aeropuerto de Santiago · ${SITE}</div></div>`;
 
+// ---- Textos para clientes en español, inglés y portugués ----
+const TX = {
+  es: { svc:'Servicio', veh:'Vehículo', dir:'Trayecto', fl:'N° de vuelo', from:'Desde', to:'Hacia', date:'Fecha', time:'Hora', pax:'Pasajeros', bags:'Maletas', fare:'Valor', pay:'Pago', quote:'por confirmar',
+    foot:'Traslados al Aeropuerto de Santiago', ref:'N° de reserva', drv:'Conductor', tel:'Teléfono', plate:'Patente', trip:'Tu viaje',
+    ackT:'Recibimos tu reserva', ackS:'Recibimos tu reserva', ackP:(n,f)=>`Hola ${n}, recibimos tu solicitud. ${f?'Te enviaremos otro correo con los datos de tu conductor apenas quede asignado.':'Te responderemos con un precio fijo a la brevedad.'}`,
+    help:'¿Dudas o cambios? Escríbenos por WhatsApp al +56 9 5016 0664. Atención 24/7.',
+    okT:'Tu traslado está confirmado', okS:'Traslado confirmado', okP:n=>`Hola ${n}, tu traslado está confirmado. Estos son los datos de tu conductor:`,
+    vT:'Tu vale está listo', vS:'Tu vale de rendición está listo', vP:(n,d)=>`Hola ${n}, tu comprobante de viaje del ${d} ya está disponible.`, vB:'Descargar en Mi cuenta', vH:'Ingresa a Mi cuenta, busca el viaje en "Mis viajes" y toca "Descargar vale".',
+    nT:'Solicitud de vale', nS:'Sobre tu solicitud de vale', nP:(n,d)=>`Hola ${n}, no pudimos emitir el vale del viaje del ${d}. Escríbenos por WhatsApp al +56 9 5016 0664 o responde este correo y lo revisamos contigo.` },
+  en: { svc:'Service', veh:'Vehicle', dir:'Direction', fl:'Flight number', from:'From', to:'To', date:'Date', time:'Time', pax:'Passengers', bags:'Bags', fare:'Fare', pay:'Payment', quote:'to be confirmed',
+    foot:'Private transfers to Santiago Airport', ref:'Booking ref.', drv:'Driver', tel:'Phone', plate:'Plate', trip:'Your trip',
+    ackT:'We received your booking', ackS:'We received your booking', ackP:(n,f)=>`Hi ${n}, we received your request. ${f?'We will send you another email with your driver details as soon as one is assigned.':'We will reply shortly with a fixed price.'}`,
+    help:'Questions or changes? Message us on WhatsApp at +56 9 5016 0664. Available 24/7.',
+    okT:'Your transfer is confirmed', okS:'Transfer confirmed', okP:n=>`Hi ${n}, your transfer is confirmed. Here are your driver's details:`,
+    vT:'Your receipt is ready', vS:'Your expense receipt is ready', vP:(n,d)=>`Hi ${n}, your trip receipt for ${d} is now available.`, vB:'Download in My account', vH:'Sign in to My account, find the trip under "My trips" and tap "Download receipt".',
+    nT:'Receipt request', nS:'About your receipt request', nP:(n,d)=>`Hi ${n}, we could not issue the receipt for your trip on ${d}. Message us on WhatsApp at +56 9 5016 0664 or reply to this email and we will look into it.` },
+  pt: { svc:'Serviço', veh:'Veículo', dir:'Trajeto', fl:'Número do voo', from:'De', to:'Para', date:'Data', time:'Horário', pax:'Passageiros', bags:'Malas', fare:'Valor', pay:'Pagamento', quote:'a confirmar',
+    foot:'Transfers privados no Aeroporto de Santiago', ref:'Nº da reserva', drv:'Motorista', tel:'Telefone', plate:'Placa', trip:'Sua viagem',
+    ackT:'Recebemos sua reserva', ackS:'Recebemos sua reserva', ackP:(n,f)=>`Olá ${n}, recebemos sua solicitação. ${f?'Enviaremos outro e-mail com os dados do seu motorista assim que ele for designado.':'Responderemos em breve com um preço fixo.'}`,
+    help:'Dúvidas ou alterações? Fale conosco pelo WhatsApp +56 9 5016 0664. Atendimento 24/7.',
+    okT:'Seu transfer está confirmado', okS:'Transfer confirmado', okP:n=>`Olá ${n}, seu transfer está confirmado. Estes são os dados do seu motorista:`,
+    vT:'Seu comprovante está pronto', vS:'Seu comprovante de despesas está pronto', vP:(n,d)=>`Olá ${n}, o comprovante da sua viagem de ${d} já está disponível.`, vB:'Baixar em Minha conta', vH:'Entre em Minha conta, encontre a viagem em "Minhas viagens" e toque em "Baixar comprovante".',
+    nT:'Pedido de comprovante', nS:'Sobre seu pedido de comprovante', nP:(n,d)=>`Olá ${n}, não foi possível emitir o comprovante da viagem de ${d}. Fale conosco pelo WhatsApp +56 9 5016 0664 ou responda este e-mail.` }
+};
+const VAL = { en: { 'Aeropuerto':'Airport', 'Evento':'Event', 'Turismo / viaje fuera de la ciudad':'Tourism / out-of-town trip', 'Sedán':'Sedan', 'Hacia el aeropuerto':'To the airport', 'Desde el aeropuerto':'From the airport', 'Efectivo':'Cash', 'Tarjeta a bordo':'Card on board' },
+  pt: { 'Aeropuerto':'Aeroporto', 'Turismo / viaje fuera de la ciudad':'Turismo / viagem fora da cidade', 'Sedán':'Sedã', 'Hacia el aeropuerto':'Para o aeroporto', 'Desde el aeropuerto':'Do aeroporto', 'Efectivo':'Dinheiro', 'Tarjeta a bordo':'Cartão a bordo' } };
+const lng = b => (TX[b.lang] ? b.lang : 'es');
+const tv = (L, v) => (VAL[L] && VAL[L][v]) || v;
+const shellL = (L, title, inner) => shell(title, inner).replace('Traslados al Aeropuerto de Santiago', TX[L].foot);
+function tripTableL(b, L) {
+  const t = TX[L], money = b.fare ? clp(b.fare) : t.quote;
+  return `<table style="border-collapse:collapse;font-size:14px">
+${row(t.svc, tv(L, b.service))}${row(t.veh, tv(L, b.vehicle))}${b.direction ? row(t.dir, tv(L, b.direction)) : ''}${b.flight ? row(t.fl, b.flight) : ''}
+${row(t.from, b.origin)}${row(t.to, b.destination)}${row(t.date, fdate(b.trip_date))}${row(t.time, b.trip_time)}
+${row(t.pax, b.pax)}${row(t.bags, b.bags)}${row(t.fare, money)}${b.payment ? row(t.pay, tv(L, b.payment)) : ''}</table>`;
+}
+
 function tripTable(b) {
   return `<table style="border-collapse:collapse;font-size:14px">
 ${row('Servicio', b.service)}${row('Vehículo', b.vehicle)}${b.direction ? row('Trayecto', b.direction) : ''}${b.flight ? row('N° de vuelo', b.flight) : ''}
@@ -65,10 +102,11 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       await send(process.env.NOTIFY_TO, `Nueva reserva: ${fdate(b.trip_date)} ${b.trip_time} · ${b.name}`, shell('Nueva reserva', inner), b.email);
       await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ admin_notified: true }), headers: { Prefer: 'return=minimal' } });
       // acuse de recibo al cliente
-      const ack = `<p style="font-size:15px;color:#333">Hola ${esc(b.name)}, recibimos tu solicitud. ${b.fare ? 'Te enviaremos otro correo con los datos de tu conductor apenas quede asignado.' : 'Te responderemos con un precio fijo a la brevedad.'}</p>
-<p style="font-size:13px;color:#6b6455">N° de reserva: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>${tripTable(b)}
-<p style="font-size:13px;color:#6b6455;margin-top:18px">¿Dudas o cambios? Escríbenos por WhatsApp al +56 9 5016 0664. Atención 24/7.</p>`;
-      try { await send(b.email, `Recibimos tu reserva · ${fdate(b.trip_date)} ${b.trip_time}`, shell('Recibimos tu reserva', ack), process.env.NOTIFY_TO); } catch (e) { console.error('ack', e); }
+      const L = lng(b), t = TX[L];
+      const ack = `<p style="font-size:15px;color:#333">${esc(t.ackP(b.name, b.fare))}</p>
+<p style="font-size:13px;color:#6b6455">${t.ref}: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>${tripTableL(b, L)}
+<p style="font-size:13px;color:#6b6455;margin-top:18px">${t.help}</p>`;
+      try { await send(b.email, `${t.ackS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.ackT, ack), process.env.NOTIFY_TO); } catch (e) { console.error('ack', e); }
       return json(200, { ok: true });
     }
 
@@ -83,11 +121,12 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       if (!adm.length) return json(403, { error: 'not admin' });
       if (!b.driver) return json(400, { error: 'no driver' });
       const d = b.driver;
-      const inner = `<p style="font-size:15px;color:#333">Hola ${esc(b.name)}, tu traslado está confirmado. Estos son los datos de tu conductor:</p>
-<table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row('Conductor', d.name)}${row('Teléfono', d.phone)}${d.vehicle ? row('Vehículo', d.vehicle) : ''}${d.plate ? row('Patente', d.plate) : ''}</table>
-<h3 style="margin:0 0 6px">Tu viaje</h3>${tripTable(b)}
-<p style="font-size:13px;color:#6b6455;margin-top:18px">¿Dudas? Escríbenos por WhatsApp al +56 9 5016 0664. Atención 24/7.</p>`;
-      await send(b.email, `Traslado confirmado · ${fdate(b.trip_date)} ${b.trip_time}`, shell('Tu traslado está confirmado', inner), process.env.NOTIFY_TO);
+      const L = lng(b), t = TX[L];
+      const inner = `<p style="font-size:15px;color:#333">${esc(t.okP(b.name))}</p>
+<table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row(t.drv, d.name)}${row(t.tel, d.phone)}${d.vehicle ? row(t.veh, d.vehicle) : ''}${d.plate ? row(t.plate, d.plate) : ''}</table>
+<h3 style="margin:0 0 6px">${t.trip}</h3>${tripTableL(b, L)}
+<p style="font-size:13px;color:#6b6455;margin-top:18px">${t.help}</p>`;
+      await send(b.email, `${t.okS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.okT, inner), process.env.NOTIFY_TO);
       await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ client_notified: true }), headers: { Prefer: 'return=minimal' } });
       // correo al conductor con los datos del pasajero
       let driverSent = false;
@@ -120,13 +159,15 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       const adm = await sb(`/rest/v1/admins?user_id=eq.${user.id}&select=user_id`);
       if (!adm.length) return json(403, { error: 'not admin' });
       if (body.action === 'voucher_ok' && b.voucher_status === 'aprobado') {
-        const inner = `<p style="font-size:15px;color:#333">Hola ${esc(b.name)}, tu comprobante de viaje del ${fdate(b.trip_date)} ya está disponible.</p>
-<p style="margin:20px 0"><a href="${SITE}/cuenta.html" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Descargar en Mi cuenta</a></p>
-<p style="font-size:13px;color:#6b6455">Ingresa a Mi cuenta, busca el viaje en "Mis viajes" y toca "Descargar vale".</p>`;
-        await send(b.email, `Tu vale de rendición está listo · ${fdate(b.trip_date)}`, shell('Tu vale está listo', inner), process.env.NOTIFY_TO);
+        const L = lng(b), t = TX[L];
+        const inner = `<p style="font-size:15px;color:#333">${esc(t.vP(b.name, fdate(b.trip_date)))}</p>
+<p style="margin:20px 0"><a href="${SITE}/cuenta.html" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">${t.vB}</a></p>
+<p style="font-size:13px;color:#6b6455">${esc(t.vH)}</p>`;
+        await send(b.email, `${t.vS} · ${fdate(b.trip_date)}`, shellL(L, t.vT, inner), process.env.NOTIFY_TO);
       } else if (body.action === 'voucher_no' && b.voucher_status === 'rechazado') {
-        const inner = `<p style="font-size:15px;color:#333">Hola ${esc(b.name)}, no pudimos emitir el vale del viaje del ${fdate(b.trip_date)}. Escríbenos por WhatsApp al +56 9 5016 0664 o responde este correo y lo revisamos contigo.</p>`;
-        await send(b.email, `Sobre tu solicitud de vale · ${fdate(b.trip_date)}`, shell('Solicitud de vale', inner), process.env.NOTIFY_TO);
+        const L = lng(b), t = TX[L];
+        const inner = `<p style="font-size:15px;color:#333">${esc(t.nP(b.name, fdate(b.trip_date)))}</p>`;
+        await send(b.email, `${t.nS} · ${fdate(b.trip_date)}`, shellL(L, t.nT, inner), process.env.NOTIFY_TO);
       }
       return json(200, { ok: true });
     }
