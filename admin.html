@@ -15,7 +15,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:
 header img{height:36px}
 header h1{font-size:16px;margin:0;color:var(--gold);font-weight:600}
 header .sp{flex:1}
-main{max-width:1100px;margin:0 auto;padding:20px}
+main{max-width:1240px;margin:0 auto;padding:20px}
 button,input,select,textarea{font:inherit}
 .btn{min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#1d1a14;color:var(--ink);cursor:pointer;font-weight:500}
 .btn.gold{background:var(--grad);color:#000;border:0;font-weight:600}
@@ -51,7 +51,7 @@ label{display:block;font-size:13px;color:var(--dim);margin:0 0 4px}
 .empty{padding:30px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:14px}
 .drv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);font-size:14px}
 th{color:var(--gold);font-weight:600}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1a14;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:9}
 [hidden]{display:none!important}
@@ -140,7 +140,7 @@ th{color:var(--gold);font-weight:600}
 <div><label for="dm">Correo</label><input id="dm" type="email" placeholder="conductor@correo.com"></div>
 <button class="btn gold">Agregar</button>
 </form>
-<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table>
+<div style="overflow-x:auto"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
 </div>
 <div id="t-vou" hidden>
 <div class="bar"><select id="vs" aria-label="Estado del vale"><option value="solicitado">Por revisar</option><option value="aprobado">Aprobados</option><option value="rechazado">Rechazados</option></select><button class="btn" id="vr">Actualizar</button><span class="count" id="vinfo"></span></div>
@@ -201,33 +201,44 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
   $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();
 }));
 
+let EDIT=null;
 async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
   if(error){toast('Error al cargar conductores');return}
-  drivers=data||[];
-  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td><select data-typ="'+d.id+'" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="email" data-mail="'+d.id+'" value="'+e(d.email||'')+'" placeholder="Sin correo" aria-label="Correo del conductor" style="min-height:34px;min-width:170px"></td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td><td><button class="btn red" type="button" data-rm="'+d.id+'" style="min-height:34px;padding:4px 10px;font-size:13px">Eliminar</button></td></tr>').join(''):'<tr><td colspan="8" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
-  $('dt').querySelectorAll('[data-typ]').forEach(c=>c.addEventListener('change',async()=>{
-    const {error}=await db.from('drivers').update({vehicle_type:c.value}).eq('id',c.dataset.typ);
-    if(error)toast('No se pudo guardar');else{toast('Guardado');loadDrivers();loadBookings()}
-  }));
-  $('dt').querySelectorAll('[data-mail]').forEach(c=>c.addEventListener('change',async()=>{
-    const v=c.value.trim();if(v&&!c.checkValidity()){toast('Correo no válido');return}
-    const {error}=await db.from('drivers').update({email:v||null}).eq('id',c.dataset.mail);
-    toast(error?'No se pudo guardar':'Correo guardado');if(!error)loadDrivers();
+  drivers=data||[];renderDrivers();
+}
+function renderDrivers(){
+  const sb='min-height:34px;padding:4px 10px;font-size:13px';
+  const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td><b>'+e(d.name)+'</b></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
+    '<td style="white-space:nowrap"><button class="btn" type="button" data-ed="'+d.id+'" style="'+sb+'">Editar</button> <button class="btn red" type="button" data-rm="'+d.id+'" style="'+sb+'">Eliminar</button></td></tr>';
+  const ed=d=>'<tr style="background:#1d1a14"><td><input data-k="name" value="'+e(d.name)+'" aria-label="Nombre" style="min-width:140px;min-height:34px"></td><td><input data-k="phone" value="'+e(d.phone)+'" aria-label="Teléfono" style="min-width:120px;min-height:34px"></td>'+
+    '<td><select data-k="vehicle_type" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td>'+
+    '<td><input data-k="vehicle" value="'+e(d.vehicle||'')+'" aria-label="Vehículo" style="min-width:130px;min-height:34px"></td><td><input data-k="plate" value="'+e(d.plate||'')+'" aria-label="Patente" style="width:100px;min-height:34px;text-transform:uppercase"></td>'+
+    '<td><input data-k="email" type="email" value="'+e(d.email||'')+'" placeholder="Sin correo" aria-label="Correo" style="min-width:160px;min-height:34px"></td>'+
+    '<td><input data-k="active" type="checkbox" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td>'+
+    '<td style="white-space:nowrap"><button class="btn gold" type="button" data-sv="'+d.id+'" style="'+sb+'">Guardar</button> <button class="btn" type="button" data-cx style="'+sb+'">Cancelar</button></td></tr>';
+  $('dt').innerHTML=drivers.length?drivers.map(d=>d.id===EDIT?ed(d):ro(d)).join(''):'<tr><td colspan="8" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
+  $('dt').querySelectorAll('[data-ed]').forEach(c=>c.addEventListener('click',()=>{EDIT=c.dataset.ed;renderDrivers();const f=$('dt').querySelector('[data-k=name]');f&&f.focus()}));
+  $('dt').querySelectorAll('[data-cx]').forEach(c=>c.addEventListener('click',()=>{EDIT=null;renderDrivers()}));
+  $('dt').querySelectorAll('[data-sv]').forEach(c=>c.addEventListener('click',async()=>{
+    const tr=c.closest('tr'),g=k=>tr.querySelector('[data-k='+k+']');
+    const row={name:g('name').value.trim(),phone:g('phone').value.trim(),vehicle_type:g('vehicle_type').value,vehicle:g('vehicle').value.trim()||null,plate:g('plate').value.trim().toUpperCase()||null,email:g('email').value.trim()||null,active:g('active').checked};
+    if(!row.name||!row.phone){toast('Nombre y teléfono son obligatorios');return}
+    if(row.email&&!g('email').checkValidity()){toast('Correo no válido');return}
+    c.disabled=true;
+    const {error}=await db.from('drivers').update(row).eq('id',c.dataset.sv);
+    if(error){toast('No se pudo guardar');c.disabled=false;return}
+    EDIT=null;toast('Conductor actualizado');loadDrivers();loadBookings();
   }));
   $('dt').querySelectorAll('[data-rm]').forEach(c=>c.addEventListener('click',async()=>{
     const d=drivers.find(x=>x.id===c.dataset.rm);if(!d)return;
     const {count}=await db.from('bookings').select('id',{count:'exact',head:true}).eq('driver_id',d.id);
     if(count){
-      if(!confirm(d.name+' tiene '+count+(count===1?' viaje':' viajes')+' registrados. Si lo eliminas, esos viajes quedarán sin conductor y no aparecerán en su informe.\n\nRecomendado: desmarcar "Activo" para ocultarlo sin perder el historial.\n\n¿Eliminar de todas formas?'))return;
+      if(!confirm(d.name+' tiene '+count+(count===1?' viaje':' viajes')+' registrados. Si lo eliminas, esos viajes quedarán sin conductor y no aparecerán en su informe.\n\nRecomendado: tocar "Editar" y desmarcar "Activo" para ocultarlo sin perder el historial.\n\n¿Eliminar de todas formas?'))return;
     }else if(!confirm('¿Eliminar a '+d.name+' del registro de conductores?'))return;
     const {error}=await db.from('drivers').delete().eq('id',d.id);
     if(error){toast('No se pudo eliminar');return}
     toast('Conductor eliminado');loadDrivers();loadBookings();
-  }));
-  $('dt').querySelectorAll('[data-act]').forEach(c=>c.addEventListener('change',async()=>{
-    const {error}=await db.from('drivers').update({active:c.checked}).eq('id',c.dataset.act);
-    if(error)toast('No se pudo guardar');else{toast('Guardado');loadDrivers();loadBookings()}
   }));
 }
 $('df').addEventListener('submit',async ev=>{
