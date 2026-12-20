@@ -90,6 +90,39 @@ th{color:var(--gold);font-weight:600}
 .rd .more{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 @media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rh{grid-template-columns:56px minmax(0,1fr) auto}.rh .fr{grid-column:3;grid-row:1}.rh .dcol{grid-column:1/-1}.rh .ab{grid-column:1/-1}.rh .ab .ib{flex:1}.rd{padding-left:14px;grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){#who{display:none}.bk{grid-template-columns:minmax(0,1fr)}.drv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.drv .btn{grid-column:1/-1}header h1{display:none}}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}body{background:#fff}@page{size:A4;margin:10mm}.v-doc{break-inside:avoid}}
+.v-doc{break-inside:avoid;page-break-inside:avoid}
+}
+.v-doc{font-family:Poppins,Arial,sans-serif;color:#1a1814;width:100%;max-width:760px;margin:0 auto;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.v-band{background:#0b0a08;border-radius:14px 14px 0 0;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.v-band img{height:50px;display:block}
+.v-band .t{text-align:right;color:#f3eee2}
+.v-band .t h2{margin:0;font-size:19px;letter-spacing:.08em;color:#e8b860;font-weight:700}
+.v-band .t .n{font-size:13px;color:#c9c2b2;margin-top:2px}
+.v-band .t .n b{color:#fff;font-size:15px}
+.v-strip{height:6px;background:linear-gradient(90deg,#f7d68a,#e8b860 55%,#a8721e)}
+.v-tag{background:#f6f1e4;color:#6b5a32;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;text-align:center;padding:7px;font-weight:600}
+.v-body{border:1px solid #e6dcc3;border-top:0;border-radius:0 0 14px 14px;padding:14px 24px 14px}
+.v-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.v-grid.c3{grid-template-columns:1fr 1fr 1fr}
+.v-f{border:1px solid #e6dcc3;border-radius:9px;padding:6px 11px;background:#fffdf8}
+.v-f.full{grid-column:1/-1}
+.v-f small{display:block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#a8721e;font-weight:700;margin-bottom:2px}
+.v-f div{font-size:13.5px;font-weight:500;color:#1a1814;min-height:19px}
+.v-sec{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1a1814;margin:12px 0 6px;display:flex;align-items:center;gap:10px}
+.v-sec::after{content:'';flex:1;height:1px;background:#e6dcc3}
+.v-money{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:10px}
+.v-money .v-f div{text-align:right}
+.v-total{background:#0b0a08!important;border-color:#0b0a08!important}
+.v-total small{color:#e8b860!important}
+.v-total div{color:#fff!important;font-size:19px!important;font-weight:700!important}
+.v-obs div{min-height:30px;font-weight:400}
+.v-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:74px;align-items:end}
+.v-sign>div{position:relative;border-top:1px solid #9a927f;padding-top:6px;text-align:center;font-size:11px;color:#55503f}
+.v-seal{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%) rotate(-12deg);width:112px;height:112px;opacity:.8;pointer-events:none}
+.v-foot{text-align:center;margin-top:14px;font-size:10.5px;color:#6b6455;line-height:1.6}
+.v-foot b{color:#1a1814;font-size:12.5px;letter-spacing:.06em}
+.v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
 </style>
 </head>
 <body>
@@ -143,7 +176,7 @@ th{color:var(--gold);font-weight:600}
 <div style="overflow-x:auto"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
 </div>
 <div id="t-vou" hidden>
-<div class="bar"><select id="vs" aria-label="Estado del vale"><option value="solicitado">Por revisar</option><option value="aprobado">Aprobados</option><option value="rechazado">Rechazados</option></select><button class="btn" id="vr">Actualizar</button><span class="count" id="vinfo"></span></div>
+<div class="bar"><select id="vs" aria-label="Estado del vale"><option value="solicitado">Por revisar</option><option value="aprobado">Aprobados (historial)</option><option value="rechazado">Rechazados</option></select><input id="vq" type="search" placeholder="Buscar cliente, empresa o N° de vale" aria-label="Buscar vale" style="width:auto;flex:1;min-width:200px"><button class="btn" id="vr">Actualizar</button><button class="btn" id="vx">Descargar Excel</button><span class="count" id="vinfo"></span></div>
 <div class="list" id="vlist"></div>
 </div>
 <div id="t-rep" hidden>
@@ -389,12 +422,35 @@ $('rx2').addEventListener('click',async()=>{await loadReport();const a=$('ra').v
     rep.trips.map(x=>[fd(x.trip_date),x.trip_time,x.driver?.name||'',x.vehicle,x.driver?.plate||'',x.service,x.origin,x.destination,x.pax,x.name,x.phone,x.payment||'',x.fare||0,x.status,x.id.slice(0,8).toUpperCase()]))});
 
 // ---- Vales de rendición ----
+const SEAL='<svg class="v-seal" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="sc" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs><circle cx="100" cy="100" r="94" fill="none" stroke="#a8721e" stroke-width="4"/><circle cx="100" cy="100" r="86" fill="none" stroke="#a8721e" stroke-width="1.5"/><circle cx="100" cy="100" r="54" fill="none" stroke="#a8721e" stroke-width="1.5"/><text font-family="Poppins,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="#a8721e"><textPath href="#sc">TRANSPORTES BLACK &amp; YELLOW SPA · RUT 77.185.998-4 ·</textPath></text><path d="M112 58 L80 106 L99 106 L88 142 L122 92 L102 92 Z" fill="#a8721e"/><text x="100" y="158" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1.5" fill="#a8721e">VALIDADO</text></svg>';
+function voucherHTML(t){
+  const n=String(t.voucher_number||0).padStart(6,'0'),ex=+t.voucher_extra||0,tot=(+t.fare||0)+ex;
+  const F=(k,v,c)=>'<div class="v-f'+(c?' '+c:'')+'"><small>'+e(k)+'</small><div>'+e(v||'—')+'</div></div>';
+  const emp=[t.voucher_company,t.voucher_rut?'RUT '+t.voucher_rut:''].filter(Boolean).join(' · ');
+  return '<div class="v-doc"><div class="v-band"><img src="logo.png" alt="Black & Yellow"><div class="t"><h2>COMPROBANTE DE VIAJE</h2><div class="n">N° <b>'+n+'</b> · Emitido el '+e(new Date(t.voucher_approved_at||Date.now()).toLocaleDateString('es-CL'))+'</div></div></div>'+
+  '<div class="v-strip"></div><div class="v-tag">Aeropuerto · Turismo · Transporte corporativo</div><div class="v-body">'+
+  '<div class="v-sec">Viaje</div><div class="v-grid c3">'+F('Fecha',fd(t.trip_date))+F('Hora',t.trip_time)+F('N° de reserva',t.id.slice(0,8).toUpperCase())+'</div><div class="v-grid" style="margin-top:8px">'+F('Pasajero',t.name)+F('Conductor',t.driver_name)+F('Origen',t.origin,'full')+F('Destino',t.destination,'full')+(t.flight?F('N° de vuelo',t.flight):'')+F('Tipo de servicio',t.service+(t.direction?' · '+t.direction:''),t.flight?'':'full')+'</div>'+
+  '<div class="v-sec">Facturación</div><div class="v-grid">'+F('Empresa',emp)+F('Centro de costo',t.voucher_cost_center)+'</div>'+
+  '<div class="v-money" style="margin-top:8px">'+F('Valor neto',clp(t.fare))+F('TAG','Incluido')+F('Adicional',ex?clp(ex):'$0')+F('Total viaje',clp(tot),'v-total')+'</div>'+
+  '<div class="v-grid" style="margin-top:8px">'+F('Forma de pago',t.payment)+F('Observaciones',t.voucher_note,'v-obs')+'</div>'+
+  '<div class="v-sign"><div>Firma del pasajero</div><div>'+SEAL+'Transportes Black &amp; Yellow SpA</div></div></div>'+
+  '<div class="v-foot"><b>WWW.BLACKYELLOW.CL</b><br>Transportes Black &amp; Yellow SpA · RUT 77.185.998-4 · Las Garzas 510, Quilicura, Santiago<br>Reservas y soporte 24/7: +56 9 5016 0664 · Empresas: +56 9 3451 2127 · contactoblackyellow@gmail.com</div>'+
+  '<div class="v-legal">Este comprobante acredita la realización del servicio para efectos de rendición de gastos. No reemplaza la factura o boleta tributaria.</div></div>';
+}
+
+let VOU=[];
+const vno=b=>String(b.voucher_number||0).padStart(6,'0');
+const vt=b=>Object.assign({},b,{driver_name:b.driver?.name||'',driver_plate:b.driver?.plate||''});
+
 async function countVouchers(){const {count}=await db.from('bookings').select('id',{count:'exact',head:true}).eq('voucher_status','solicitado');$('vcnt').textContent=count?'('+count+')':''}
 async function loadVouchers(){
   const st=$('vs').value;
   const {data,error}=await db.from('bookings').select('*,driver:drivers(name,plate)').eq('voucher_status',st).order('voucher_requested_at',{ascending:false}).limit(200);
   if(error){toast('Error al cargar vales');return}
   countVouchers();
+  VOU=data;
+  const f=$('vq').value.trim().toLowerCase();
+  if(f)data=data.filter(b=>[b.name,b.email,b.voucher_company,b.voucher_rut,b.voucher_cost_center,vno(b),b.id.slice(0,8)].join(' ').toLowerCase().includes(f));
   $('vinfo').textContent=data.length+(data.length===1?' vale':' vales');
   if(!data.length){$('vlist').innerHTML='<div class="empty">No hay vales en este estado.</div>';return}
   $('vlist').innerHTML=data.map(b=>'<article class="bk realizada" data-id="'+b.id+'"><div>'+
@@ -403,10 +459,12 @@ async function loadVouchers(){
     '<p class="meta">Empresa <b>'+e(b.voucher_company||'—')+'</b> · RUT <b>'+e(b.voucher_rut||'—')+'</b> · Centro de costo <b>'+e(b.voucher_cost_center||'—')+'</b></p>'+
     (b.voucher_note?'<p class="meta">Comentario: <b>'+e(b.voucher_note)+'</b></p>':'')+
     '<p class="meta">Conductor <b>'+e(b.driver?.name||'—')+'</b> · Pago <b>'+e(b.payment||'—')+'</b> · '+e(b.email)+'</p>'+
-    '<p class="meta" style="font-size:12px">Pedido el '+e(new Date(b.voucher_requested_at).toLocaleString('es-CL'))+(b.voucher_number?' · Vale N° '+String(b.voucher_number).padStart(6,'0'):'')+'</p></div>'+
-    '<div class="ctl"><div class="fare">'+e(clp(b.fare))+'</div>'+
+    '<p class="meta" style="font-size:12px">Pedido el '+e(new Date(b.voucher_requested_at).toLocaleString('es-CL'))+(b.voucher_number?' · Vale N° '+vno(b):'')+(b.voucher_approved_at?' · Aprobado el '+e(new Date(b.voucher_approved_at).toLocaleDateString('es-CL')):'')+'</p></div>'+
+    '<div class="ctl"><div class="fare">'+e(clp((+b.fare||0)+(+b.voucher_extra||0)))+'</div>'+
+    (st==='aprobado'?'<button class="btn gold" data-pdf="'+b.id+'">Ver / descargar PDF</button>':'')+
     (st==='solicitado'?'<div><label for="ex-'+b.id+'">Adicional (espera, peajes extra…)</label><input id="ex-'+b.id+'" type="number" min="0" step="500" value="0" inputmode="numeric"></div><div class="row"><button class="btn gold" data-va="1">Aprobar y avisar</button><button class="btn red" data-va="0">Rechazar</button></div>':'')+
     '</div></article>').join('');
+  $('vlist').querySelectorAll('[data-pdf]').forEach(btn=>btn.addEventListener('click',()=>{const b=VOU.find(x=>x.id===btn.dataset.pdf);$('print').innerHTML=voucherHTML(vt(b));document.title='Vale '+vno(b)+' - '+b.name;setTimeout(()=>{window.print();document.title='Panel de reservas · Black & Yellow'},300)}));
   $('vlist').querySelectorAll('[data-va]').forEach(btn=>btn.addEventListener('click',async()=>{
     const card=btn.closest('.bk'),id=card.dataset.id,ok=btn.dataset.va==='1';
     if(!ok&&!confirm('¿Rechazar esta solicitud de vale?'))return;
@@ -419,11 +477,18 @@ async function loadVouchers(){
     toast(ok?'Vale aprobado. El cliente recibirá un correo.':'Solicitud rechazada');loadVouchers();
   }));
 }
-$('vs').addEventListener('change',loadVouchers);$('vr').addEventListener('click',loadVouchers);
+$('vs').addEventListener('change',loadVouchers);$('vr').addEventListener('click',loadVouchers);$('vq').addEventListener('input',loadVouchers);
+$('vx').addEventListener('click',async()=>{
+  const {data,error}=await db.from('bookings').select('*,driver:drivers(name,plate)').not('voucher_status','is',null).order('voucher_number',{ascending:true,nullsFirst:false}).limit(5000);
+  if(error){toast('No se pudo descargar');return}
+  csv('vales_'+today()+'.csv',['N° vale','Estado','Aprobado el','Fecha viaje','Hora','Cliente','Correo','Empresa','RUT empresa','Centro de costo','Origen','Destino','Conductor','Valor neto','Adicional','Total','Forma de pago','Comentario','N° reserva'],
+    data.map(b=>[b.voucher_number?vno(b):'',b.voucher_status,b.voucher_approved_at?new Date(b.voucher_approved_at).toLocaleDateString('es-CL'):'',fd(b.trip_date),b.trip_time,b.name,b.email,b.voucher_company||'',b.voucher_rut||'',b.voucher_cost_center||'',b.origin,b.destination,b.driver?.name||'',b.fare||0,b.voucher_extra||0,(+b.fare||0)+(+b.voucher_extra||0),b.payment||'',b.voucher_note||'',b.id.slice(0,8).toUpperCase()]));
+});
 
 db.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){$('login').hidden=false;$('app').hidden=true}});
 start();
 }
 </script>
+<div id="print"></div>
 </body>
 </html>

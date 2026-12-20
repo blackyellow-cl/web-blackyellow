@@ -350,7 +350,7 @@ function voucherHTML(t){
   const n=String(t.voucher_number||0).padStart(6,'0'),ex=+t.voucher_extra||0,tot=(+t.fare||0)+ex;
   const F=(k,v,c)=>'<div class="v-f'+(c?' '+c:'')+'"><small>'+e(k)+'</small><div>'+e(v||'—')+'</div></div>';
   const emp=[t.voucher_company,t.voucher_rut?'RUT '+t.voucher_rut:''].filter(Boolean).join(' · ');
-  return '<div class="v-doc"><div class="v-band"><img src="logo.png" alt="Black & Yellow"><div class="t"><h2>COMPROBANTE DE VIAJE</h2><div class="n">N° <b>'+n+'</b> · Emitido el '+e(new Date().toLocaleDateString('es-CL'))+'</div></div></div>'+
+  return '<div class="v-doc"><div class="v-band"><img src="logo.png" alt="Black & Yellow"><div class="t"><h2>COMPROBANTE DE VIAJE</h2><div class="n">N° <b>'+n+'</b> · Emitido el '+e(new Date(t.voucher_approved_at||Date.now()).toLocaleDateString('es-CL'))+'</div></div></div>'+
   '<div class="v-strip"></div><div class="v-tag">Aeropuerto · Turismo · Transporte corporativo</div><div class="v-body">'+
   '<div class="v-sec">Viaje</div><div class="v-grid c3">'+F('Fecha',fd(t.trip_date))+F('Hora',t.trip_time)+F('N° de reserva',t.id.slice(0,8).toUpperCase())+'</div><div class="v-grid" style="margin-top:8px">'+F('Pasajero',t.name)+F('Conductor',t.driver_name)+F('Origen',t.origin,'full')+F('Destino',t.destination,'full')+(t.flight?F('N° de vuelo',t.flight):'')+F('Tipo de servicio',t.service+(t.direction?' · '+t.direction:''),t.flight?'':'full')+'</div>'+
   '<div class="v-sec">Facturación</div><div class="v-grid">'+F('Empresa',emp)+F('Centro de costo',t.voucher_cost_center)+'</div>'+
