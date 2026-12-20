@@ -498,6 +498,18 @@ h2::before{filter:none!important}
 .hero::before{opacity:.28!important}
 .rv{opacity:1!important;transform:none!important}
 </style>
+<style id="rayos">
+body{background-image:radial-gradient(900px 500px at 85% -10%,rgba(232,184,96,.12),transparent 60%),radial-gradient(700px 500px at -10% 40%,rgba(232,184,96,.06),transparent 60%)!important;background-size:auto!important}
+#servicios,#turismo,#confianza,#conductores,#contacto{overflow:clip}
+#servicios::after,#turismo::after,#confianza::after,#conductores::after,#contacto::after{content:'';position:absolute;pointer-events:none;z-index:0;background:linear-gradient(160deg,#f7d68a,#e8b860 55%,#a8721e);clip-path:polygon(62% 0,8% 58%,44% 58%,30% 100%,92% 38%,56% 38%);opacity:.06}
+#servicios>.wrap,#turismo>.wrap,#confianza>.wrap,#conductores>.wrap,#contacto>.wrap{position:relative;z-index:1}
+#servicios::after{width:260px;height:400px;right:-40px;top:-30px;transform:rotate(12deg)}
+#turismo::after{width:340px;height:520px;left:-110px;top:40px;transform:rotate(-14deg)}
+#confianza::after{width:300px;height:460px;right:-60px;bottom:-60px;transform:rotate(18deg)}
+#conductores::after{width:220px;height:340px;left:-50px;top:10px;transform:rotate(-8deg)}
+#contacto::after{width:280px;height:430px;right:-70px;top:-20px;transform:rotate(10deg)}
+@media(max-width:860px){#servicios::after,#turismo::after,#confianza::after,#conductores::after,#contacto::after{opacity:.035;transform:scale(.7)}}
+</style>
 <style id="movil">
 .burger{display:none}
 .mbar{display:none}
