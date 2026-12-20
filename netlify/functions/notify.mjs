@@ -46,6 +46,11 @@ ${row('Pasajeros', b.pax)}${row('Maletas', b.bags)}${row('Valor', clp(b.fare))}<
 }
 
 export default async (req) => {
+  if (req.method === 'GET') {
+    const e = process.env, out = { sb: !!e.SUPABASE_SERVICE_ROLE_KEY, sbType: (e.SUPABASE_SERVICE_ROLE_KEY || '').slice(0, 9), resend: !!e.RESEND_API_KEY, from: !!e.MAIL_FROM, to: !!e.NOTIFY_TO };
+    try { await sb('/rest/v1/bookings?select=id&limit=1'); out.supabase = 'ok'; } catch (err) { out.supabase = String(err.message).slice(0, 160); }
+    return json(200, out);
+  }
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
   let body; try { body = await req.json(); } catch { return json(400, { error: 'json' }); }
