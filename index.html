@@ -712,7 +712,7 @@ $('r-go').addEventListener('click',async ev=>{
   }finally{sending=false;bt.textContent=old;btn.removeAttribute('aria-busy')}
 });
 REQ.forEach(([i,e,f])=>['input','change'].forEach(x=>$(i).addEventListener(x,()=>{if(f())mark(i,e,true)})));
-['input','change'].forEach(x=>$('r-fecha').addEventListener(x,()=>{if(leadOK())mark('r-hora','e-ant',true)}));
+{const chk=()=>{if(tx('r-fecha')&&tx('r-hora'))mark('r-hora','e-ant',leadOK());else mark('r-hora','e-ant',true)};['input','change'].forEach(x=>{$('r-fecha').addEventListener(x,chk);$('r-hora').addEventListener(x,chk)});setInterval(()=>{if(!$('e-ant').hidden||(tx('r-fecha')&&tx('r-hora')))chk()},60000)}
 ['r-tipo','r-dir'].forEach(i=>$(i).addEventListener('change',()=>REQ.forEach(([i2,e,f])=>{if(f())mark(i2,e,true)})));
 $('yr').textContent=new Date().getFullYear();
 // ---- Google Places: sugerencias de dirección ----
