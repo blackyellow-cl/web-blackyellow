@@ -417,7 +417,11 @@ async function act(b,what,drvId,btn){
       const j=await r.json().catch(()=>({}));
       toast(j.ok?('Confirmada. Correo enviado al cliente'+(j.driver?' y al conductor.':'. (El conductor no tiene correo registrado)')):(j.skipped?'Confirmada. (Correos aún no configurados)':'Confirmada, pero el correo no se pudo enviar'));
     }else if(what==='wa'){
-      if(b.driver_id!==d.id||b.status==='pendiente'){await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id)}
+      if(b.driver_id!==d.id||b.status==='pendiente'||!b.client_notified){
+        if(b.driver_id!==d.id||b.status==='pendiente')await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id);
+        const {data:{session}}=await db.auth.getSession();
+        fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})}).then(r=>r.json()).then(j=>toast(j.ok?'Confirmada. También enviamos el correo al cliente'+(j.driver?' y al conductor.':'.'):'Confirmada, pero el correo no se pudo enviar')).catch(()=>{});
+      }
       const msg='Hola '+b.name+', tu traslado Black & Yellow del '+fd(b.trip_date)+' a las '+b.trip_time+' está confirmado.\n\nConductor: '+d.name+'\nTeléfono: '+d.phone+(d.vehicle?'\nVehículo: '+d.vehicle:'')+(d.plate?'\nPatente: '+d.plate:'')+'\n\nDesde: '+b.origin+'\nHacia: '+b.destination+(b.fare?'\nValor: '+clp(b.fare):'')+(b.payment?'\nPago: '+b.payment:'')+'\n\n¡Gracias por viajar con nosotros!';
       window.open('https://wa.me/'+b.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank','noopener');
     }else if(what==='wad'){
