@@ -49,7 +49,7 @@ label{display:block;font-size:13px;color:var(--dim);margin:0 0 4px}
 .ctl .row .btn{flex:1}
 .fare{font-size:18px;font-weight:700;color:var(--gold)}
 .empty{padding:30px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:14px}
-.drv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.drv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
 th{color:var(--gold);font-weight:600}
@@ -93,11 +93,12 @@ th{color:var(--gold);font-weight:600}
 <form class="drv" id="df">
 <div><label for="dn">Nombre</label><input id="dn" required></div>
 <div><label for="dp">Teléfono</label><input id="dp" required placeholder="+56 9 ..."></div>
+<div><label for="dk">Tipo</label><select id="dk"><option>Sedán</option><option>Van</option></select></div>
 <div><label for="dv">Vehículo</label><input id="dv" placeholder="Hyundai Staria negra"></div>
 <div><label for="dl">Patente</label><input id="dl" placeholder="AB CD 12"></div>
 <button class="btn gold">Agregar</button>
 </form>
-<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Vehículo</th><th>Patente</th><th>Activo</th></tr></thead><tbody id="dt"></tbody></table>
+<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Activo</th></tr></thead><tbody id="dt"></tbody></table>
 </div>
 </section>
 </main>
@@ -146,7 +147,11 @@ async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
   if(error){toast('Error al cargar conductores');return}
   drivers=data||[];
-  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td></tr>').join(''):'<tr><td colspan="5" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
+  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td><select data-typ="'+d.id+'" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td></tr>').join(''):'<tr><td colspan="6" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
+  $('dt').querySelectorAll('[data-typ]').forEach(c=>c.addEventListener('change',async()=>{
+    const {error}=await db.from('drivers').update({vehicle_type:c.value}).eq('id',c.dataset.typ);
+    if(error)toast('No se pudo guardar');else{toast('Guardado');loadDrivers();loadBookings()}
+  }));
   $('dt').querySelectorAll('[data-act]').forEach(c=>c.addEventListener('change',async()=>{
     const {error}=await db.from('drivers').update({active:c.checked}).eq('id',c.dataset.act);
     if(error)toast('No se pudo guardar');else{toast('Guardado');loadDrivers();loadBookings()}
@@ -154,7 +159,7 @@ async function loadDrivers(){
 }
 $('df').addEventListener('submit',async ev=>{
   ev.preventDefault();
-  const row={name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null};
+  const row={name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle_type:$('dk').value,vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null};
   const {error}=await db.from('drivers').insert(row);
   if(error){toast('No se pudo agregar');return}
   $('df').reset();toast('Conductor agregado');loadDrivers();
@@ -169,7 +174,9 @@ async function loadBookings(){
   if(error){toast('Error al cargar reservas');return}
   $('cnt').textContent=(data.length)+(data.length===1?' reserva':' reservas');
   if(!data.length){$('list').innerHTML='<div class="empty">No hay reservas con estos filtros.</div>';return}
-  const opts=d=>'<option value="">— Elegir conductor —</option>'+drivers.filter(x=>x.active||x.id===d).map(x=>'<option value="'+x.id+'" '+(x.id===d?'selected':'')+'>'+e(x.name)+(x.plate?' · '+e(x.plate):'')+'</option>').join('');
+  const o1=(x,d)=>'<option value="'+x.id+'" '+(x.id===d?'selected':'')+'>'+e(x.name)+' · '+e(x.vehicle_type||'Sedán')+(x.plate?' · '+e(x.plate):'')+'</option>';
+  const opts=(d,vt)=>{const av=drivers.filter(x=>x.active||x.id===d),m=av.filter(x=>(x.vehicle_type||'Sedán')===vt),o=av.filter(x=>(x.vehicle_type||'Sedán')!==vt);
+    return '<option value="">— Elegir conductor ('+e(vt)+') —</option>'+(m.length?'<optgroup label="'+e(vt)+'">'+m.map(x=>o1(x,d)).join('')+'</optgroup>':'')+(o.length?'<optgroup label="Otro tipo de vehículo">'+o.map(x=>o1(x,d)).join('')+'</optgroup>':'')};
   $('list').innerHTML=data.map(b=>'<article class="bk '+e(b.status)+'" data-id="'+b.id+'">'+
     '<div><span class="tag st '+e(b.status)+'">'+e(b.status)+'</span>'+(b.admin_notified?'':'')+(b.client_notified?'<span class="tag">Cliente avisado por correo</span>':'')+
     '<h3><span class="when">'+e(fd(b.trip_date))+' · '+e(b.trip_time)+'</span> · '+e(b.service)+' · '+e(b.vehicle)+'</h3>'+
@@ -180,7 +187,7 @@ async function loadBookings(){
     (b.comments?'<p class="meta">Comentarios: <b>'+e(b.comments)+'</b></p>':'')+
     '<p class="meta" style="font-size:12px">Recibida '+e(new Date(b.created_at).toLocaleString('es-CL'))+' · N° '+e(b.id.slice(0,8).toUpperCase())+'</p></div>'+
     '<div class="ctl"><div class="fare">'+e(clp(b.fare))+'</div>'+
-    '<select data-drv aria-label="Conductor">'+opts(b.driver_id)+'</select>'+
+    '<select data-drv aria-label="Conductor">'+opts(b.driver_id,b.vehicle)+'</select>'+
     '<div class="row"><button class="btn gold" data-do="confirm">Confirmar y avisar por correo</button></div>'+
     '<div class="row"><button class="btn wa" data-do="wa">Avisar por WhatsApp</button></div>'+
     '<div class="row"><button class="btn" data-do="done">Marcar realizada</button><button class="btn red" data-do="cancel">Cancelar</button></div></div></article>').join('');
