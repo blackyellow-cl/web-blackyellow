@@ -69,6 +69,7 @@ th{color:var(--gold);font-weight:600}
 <div class="f"><label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password" required></div>
 <button class="btn gold" style="width:100%">Entrar</button>
 <p class="msg" id="lm"></p>
+<noscript><p class="msg">Activa JavaScript para usar el panel.</p></noscript>
 </form>
 </section>
 
@@ -105,6 +106,7 @@ th{color:var(--gold);font-weight:600}
 <script>
 {
 const SB='https://xgbqatipekvydhgsvezu.supabase.co',SBK='sb_publishable_XcnBooUB4HB46CMYTimorA_BKweFW7Q';
+if(!window.supabase){document.getElementById('lm').textContent='No se pudo cargar el sistema de ingreso. Revisa tu conexión y recarga la página.';throw new Error('no supabase')}
 const db=supabase.createClient(SB,SBK);
 const $=i=>document.getElementById(i);
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -127,7 +129,10 @@ async function start(){
 $('lf').addEventListener('submit',async ev=>{
   ev.preventDefault();$('lm').textContent='';
   const {error}=await db.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
-  if(error){$('lm').textContent='Correo o contraseña incorrectos.';return}
+  if(error){const m=(error.message||'').toLowerCase();
+    $('lm').textContent=m.includes('not confirmed')?'El correo de este usuario no está confirmado en Supabase (marca "Auto Confirm User" o confírmalo).':
+      m.includes('invalid login')?'Correo o contraseña incorrectos (o el usuario no existe en Supabase).':
+      'No se pudo ingresar: '+(error.message||'error desconocido');return}
   $('lp').value='';start();
 });
 $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterval(timer);start()});
