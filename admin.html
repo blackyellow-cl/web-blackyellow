@@ -57,6 +57,8 @@ dialog#nd{background:var(--card);color:var(--ink);border:1px solid var(--gold);b
 dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 .nf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}.nf h2{grid-column:1/-1;margin:0 0 4px;font-size:19px}.nf h2 small,.nf label small{color:var(--dim);font-weight:400;font-size:12px}.nf label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}.nf input,.nf select{width:100%}.nf .s2{grid-column:span 2}.nf .s3{grid-column:1/-1}.nf .nbtn{display:flex;justify-content:flex-end;gap:10px}.nf .vh{display:block;color:var(--gold);font-size:11.5px;margin-top:3px;min-height:14px}.nac{position:relative}.ac-l{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:#121110;border:1px solid rgba(232,184,96,.45);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-height:260px;overflow:auto}.ac-l li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;line-height:1.35}.ac-l li small{display:block;color:var(--dim);font-size:12px}.ac-l li[aria-selected=true],.ac-l li:hover{background:rgba(232,184,96,.14)}.ac-l .pw{cursor:default;text-align:right;font-size:11px;color:#7d776a}
 .nf .err{color:#ffb4b4;margin:0;min-height:18px;font-size:13px}
+.nf .neg{display:flex!important;align-items:center;gap:6px;margin:6px 0 0!important;color:var(--gold)!important;font-size:12.5px!important;cursor:pointer}.nf .neg input{width:16px!important;height:16px;margin:0;accent-color:#e8b860}.nf .negon{border-color:#e8b860!important;box-shadow:0 0 0 2px rgba(232,184,96,.35)}
+.nf .stp{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}.nf .stp>div{flex:1;position:relative}.nf .stx{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid rgba(232,184,96,.45);background:none;color:#e8b860;font-size:18px;cursor:pointer}#n-addst{padding:6px 14px;font-size:13px}.nf .sth{color:var(--dim);font-size:12px;margin-left:8px}
 @media(max-width:640px){.nf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nf .s2{grid-column:1/-1}}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1a14;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:9}
 [hidden]{display:none!important}
@@ -194,18 +196,19 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 <dialog id="nd" aria-labelledby="nd-t">
 <form id="nf" class="nf" novalidate>
 <h2 id="nd-t">Nueva reserva <small>(WhatsApp o teléfono)</small></h2>
-<div><label for="n-svc">Servicio</label><select id="n-svc"><option>Aeropuerto</option><option>Evento</option><option>Turismo / viaje fuera de la ciudad</option></select></div>
+<div><label for="n-svc">Servicio</label><select id="n-svc"><option>Aeropuerto</option><option>Evento</option><option>Turismo / viaje fuera de la ciudad</option><option>Taxi</option></select></div>
 <div><label for="n-veh">Vehículo</label><select id="n-veh"><option>Sedán</option><option>Van</option></select></div>
 <div id="w-dir"><label for="n-dir">Trayecto</label><select id="n-dir"><option>Hacia el aeropuerto</option><option>Desde el aeropuerto</option></select></div>
 <div class="s2"><label for="n-o">Desde *</label><input id="n-o" required autocomplete="off"></div>
 <div class="s2"><label for="n-d">Hacia *</label><input id="n-d" required autocomplete="off" list="n-scl"></div>
-<datalist id="n-scl"><option value="Aeropuerto SCL · Terminal Nacional"><option value="Aeropuerto SCL · Terminal Internacional"></datalist>
+<div class="s3" id="n-stw"><div id="n-stops"></div><button type="button" class="btn" id="n-addst">+ Agregar parada</button> <small class="sth">Hasta 10 paradas (envíos, recorridos)</small></div>
+<datalist id="n-scl"><option value="Aeropuerto SCL · Terminal Nacional"><option value="Aeropuerto SCL · Terminal Internacional"><option value="Aeropuerto SCL · Aviasur - FBO - AeroCardal"></datalist>
 <div><label for="n-f">Fecha *</label><input id="n-f" type="date" required></div>
 <div><label for="n-h">Hora de retiro *</label><input id="n-h" type="time" required></div>
 <div><label for="n-fl">N° de vuelo</label><input id="n-fl" placeholder="LA123"></div>
 <div><label for="n-p">Pasajeros *</label><input id="n-p" type="number" min="1" max="7" value="1" required></div>
 <div><label for="n-m">Maletas</label><input id="n-m" type="number" min="0" max="20" value="1"></div>
-<div><label for="n-v">Valor ($)</label><input id="n-v" type="number" min="0" step="500" placeholder="23000"><small id="n-vh" class="vh"></small></div>
+<div><label for="n-v">Valor ($)</label><input id="n-v" type="number" min="0" step="500" placeholder="23000"><label class="neg"><input type="checkbox" id="n-neg"> Precio negociado</label><small id="n-vh" class="vh"></small></div>
 <div class="s2"><label for="n-n">Nombre del pasajero *</label><input id="n-n" required></div>
 <div><label for="n-t">Teléfono *</label><input id="n-t" required placeholder="+56 9 ..."></div>
 <div class="s2"><label for="n-e">Correo <small>(para enviarle la confirmación)</small></label><input id="n-e" type="email" placeholder="opcional"></div>
@@ -266,7 +269,7 @@ const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const clp=n=>n?'$'+Number(n).toLocaleString('es-CL'):'Por cotizar';
 const fd=d=>{const[y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
-const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)};
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),Math.max(3200,String(m).length*70))};
 let drivers=[],timer=null;
 
 async function start(){
@@ -377,7 +380,7 @@ async function loadBookings(){
   if(s)q=q.eq('status',s);
   if(w==='today')q=q.eq('trip_date',today());else if(w==='next')q=q.gte('trip_date',today());
   return q.limit(300)};
-  let {data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at)':''));
+  let {data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':''));
   if(error&&RATINGS){RATINGS=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'))}
   if(error){toast('Error al cargar reservas');return}
   BK=data;render();loadKpis();
@@ -426,6 +429,8 @@ function render(){
         '<div class="more">'+
           (st==='confirmada'&&drv?'<button class="ib wa" data-do="wad">WhatsApp al conductor</button>':'')+
           (st==='confirmada'?'<input data-drv aria-label="Cambiar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="width:260px;min-height:36px;font-size:13px"><button class="ib" data-do="confirm">Guardar y reenviar correos</button>':'')+
+          (st==='realizada'&&(b.ratings||[]).some(x=>!x.rated_at)?'<button class="ib" data-do="rate">Reenviar valoración por correo</button>':'')+
+          (st==='realizada'&&(b.ratings||[]).some(x=>x.role==='pasajero'&&!x.rated_at&&x.token)?'<a class="ib wa" target="_blank" rel="noopener" href="https://wa.me/'+String(b.phone).replace(/\D/g,'')+'?text='+encodeURIComponent('Hola '+String(b.name).split(' ')[0]+', gracias por viajar con Black & Yellow. ¿Nos cuentas cómo te fue? Califica tu viaje aquí: https://blackyellow.cl/valorar.html?t='+(b.ratings.find(x=>x.role==='pasajero').token))+'">Valoración al pasajero por WhatsApp</a>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
           (st==='pendiente'?'<button class="ib" data-do="done">Marcar realizada</button>':'')+
         '</div></div></article>';
@@ -471,7 +476,12 @@ async function act(b,what,drvId,btn){
       const {error}=await db.from('bookings').update({status:'realizada'}).eq('id',b.id);if(error)throw error;
       let msg='Marcada como realizada';
       try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'done'})});const j=await r.json();
-        if(j.sent){const w=[j.sent.pasajero?'al pasajero':'',j.sent.conductor?'al conductor':''].filter(Boolean);msg+=w.length?'. Enviamos la valoración '+w.join(' y ')+'.':'';if(!j.sent.conductor&&!j.again)msg+=' (el conductor no tiene correo registrado)'}}catch(x){}
+        if(j.sent){const w=[j.sent.pasajero?'al pasajero':'',j.sent.conductor?'al conductor':''].filter(Boolean);msg+=w.length?'. Enviamos la valoración '+w.join(' y ')+'.':'.';const why=j.why||{};if(why.pasajero)msg+=' Pasajero: '+why.pasajero+'.';if(why.conductor)msg+=' Conductor: '+why.conductor+'.';}}catch(x){}
+      toast(msg);
+    }else if(what==='rate'){
+      let msg='No se pudo reenviar';
+      try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'rate_resend'})});const j=await r.json();
+        if(j.none)msg='Ya respondieron la valoración';else if(j.sent){const w=[j.sent.pasajero?'al pasajero':'',j.sent.conductor?'al conductor':''].filter(Boolean);msg=w.length?'Valoración reenviada '+w.join(' y ')+'.':'No se envió ningún correo.';const why=j.why||{};if(why.pasajero)msg+=' Pasajero: '+why.pasajero+'.';if(why.conductor)msg+=' Conductor: '+why.conductor+'.';}}catch(x){}
       toast(msg);
     }else if(what==='cancel'){
       if(!confirm('¿Cancelar esta reserva?'))return;
@@ -629,9 +639,11 @@ $('nf').addEventListener('submit',async ev=>{ev.preventDefault();
   const pax=+v('n-p'),mx=$('n-veh').value==='Van'?7:4;if(!pax||pax>mx)return err('El '+($('n-veh').value==='Van'?'van':'sedán')+' lleva hasta '+mx+' pasajeros.');
   if(v('n-e')&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('n-e')))return err('Revisa el correo o déjalo vacío.');
   let did=null;if(v('n-drv')){did=drvId(v('n-drv'));if(!did)return err('No encontré ese conductor. Elígelo de la lista o deja el campo vacío.')}
+  const SP=[...document.querySelectorAll('#n-stops input')].map(x=>x.value.trim()).filter(Boolean),neg=$('n-neg').checked;
+  if(neg&&!v('n-v'))return err('Con precio negociado, escribe el valor.');
   const air=$('n-svc').selectedIndex===0;
   const row={service:$('n-svc').value,vehicle:$('n-veh').value,direction:air?$('n-dir').value:null,flight:v('n-fl').toUpperCase()||null,origin:v('n-o'),destination:v('n-d'),
-    trip_date:v('n-f'),trip_time:v('n-h'),pax,bags:Math.max(0,+v('n-m')||0),name:v('n-n'),phone:v('n-t'),email:v('n-e'),comments:v('n-c')||null,
+    trip_date:v('n-f'),trip_time:v('n-h'),pax,bags:Math.max(0,+v('n-m')||0),name:v('n-n'),phone:v('n-t'),email:v('n-e'),comments:[SP.length?'Paradas: '+SP.map((x,n)=>(n+1)+') '+x).join(' · '):null,neg?'Precio negociado':null,v('n-c')||null].filter(Boolean).join('\n')||null,
     fare:v('n-v')?Math.round(+v('n-v')):null,payment:$('n-pay').value,lang:$('n-lang').value,source:'whatsapp',admin_notified:true,
     status:did?'confirmada':'pendiente',driver_id:did};
   $('n-ok').disabled=true;
@@ -656,19 +668,48 @@ const nz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 const FK=Object.keys(FARE).sort((a,b)=>b.length-a.length);
 const findCom=t=>{const n=' '+nz(t).replace(/[^a-z0-9]+/g,' ')+' ';let hit=null;for(const k of FK){const kk=' '+nz(k).replace(/[^a-z0-9]+/g,' ')+' ';if(n.includes(kk)){if(k==='Santiago'&&hit===null){hit=k;continue}if(hit==='Santiago'||hit===null)return k}}return hit};
 let vDirty=false;$('n-v').addEventListener('input',()=>{vDirty=!!$('n-v').value});
+// ---- Valor por km (eventos/turismo) ----
+const GKA='AIzaSyDqrp0UTpHrzzFhyMp5urbcPLJTXPxD_UI',URB=206,kmOf=(st,re)=>st.filter(x=>re.test(x.t)).reduce((a,x)=>a+x.d,0)/1000;
+function tagOf(st){
+  const T=x=>x.t,lat=x=>x.lat;let tag=0;
+  if(st.some(x=>/Ruta 68/.test(x.t)))tag+=4000;                                  // Lo Prado + Zapata (punta)
+  const r5=st.filter(x=>/Ruta 5\b|Panamericana/.test(x.t));
+  const r5s=r5.filter(x=>x.lat<-33.55).reduce((a,x)=>a+x.d,0)/1000,r5n=r5.filter(x=>x.lat>-33.35).reduce((a,x)=>a+x.d,0)/1000;
+  if(r5s>12)tag+=1400; if(r5s>40)tag+=3800;                                        // Río Maipo + Angostura
+  if(r5n>12)tag+=900;  if(r5n>75)tag+=2900;                                        // Lampa + Las Vegas
+  const r57=kmOf(st,/Ruta 57|Libertadores/);if(r57>12)tag+=3300;if(r57>50)tag+=1400; // Chacabuco + Las Canteras
+  const r78=kmOf(st,/Ruta 78|Autop\.? del Sol|Autopista del Sol/);if(r78>3)tag+=Math.round(6012*Math.min(1,r78/95)); // pórticos Ruta 78 (punta)
+  if(st.some(x=>/Ruta 60/.test(x.t)&&/peaje/i.test(x.t)))tag+=8050;              // Troncal Quillota (punta)
+  const urb=kmOf(st.filter(x=>/peaje/i.test(x.t)),/Costanera|Vespucio|Central|Vel[aá]squez|Kennedy|San Crist[oó]bal|Nororiente|AVO|Acceso Vial|Aeropuerto/);
+  tag+=Math.round(urb*URB);
+  return Math.round(tag);
+}
+async function fetchRoute(o,d,via){
+  const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GKA,'X-Goog-FieldMask':'routes.distanceMeters,routes.legs.steps.distanceMeters,routes.legs.steps.endLocation,routes.legs.steps.navigationInstruction.instructions'},
+    body:JSON.stringify({origin:{address:o+', Chile'},destination:{address:d+', Chile'},intermediates:(via||[]).map(x=>({address:x+', Chile'})),travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE',languageCode:'es',regionCode:'cl'})});
+  if(!r.ok)throw new Error(r.status);const j=await r.json(),rt=j.routes&&j.routes[0];if(!rt||!rt.distanceMeters)throw new Error('no route');
+  const st=(rt.legs||[]).flatMap(l=>(l.steps||[]).map(x=>({t:(x.navigationInstruction||{}).instructions||'',d:x.distanceMeters||0,lat:((x.endLocation||{}).latLng||{}).latitude||-33.45})));
+  return {km:rt.distanceMeters/1000,tag:tagOf(st)};
+}
+let kmT=null,kmK='',kmR=null,kmSeq=0;
+function kmShow(h){if(!kmR)return;const via=[...document.querySelectorAll('#n-stops input')].filter(x=>x.value.trim().length>=4);const tx=$('n-svc').selectedIndex===3,vi=$('n-veh').value==='Van'?1:0,base=tx?Math.max(15000,Math.round(kmR.km*950)):Math.max([20000,40000][vi],Math.round(kmR.km*[1100,1800][vi])),leg=Math.ceil((base+kmR.tag)/1000)*1000;
+  h.textContent='Por km · '+$('n-veh').value+': '+kmR.km.toLocaleString('es-CL',{maximumFractionDigits:1})+' km + TAG $'+kmR.tag.toLocaleString('es-CL')+' = $'+leg.toLocaleString('es-CL')+(tx?(via.length?' (incluye '+via.length+' parada'+(via.length>1?'s':'')+')':''):' por tramo (suma retorno y espera $12.000/h si aplica)');if(!vDirty)$('n-v').value=leg}
+function kmAdm(h){const o=$('n-o').value.trim(),d=$('n-d').value.trim(),via=[...document.querySelectorAll('#n-stops input')].map(x=>x.value.trim()).filter(x=>x.length>=4);if(o.length<4||d.length<4){kmR=null;kmK='';h.textContent='Eventos y turismo: escribe origen y destino para calcular por km';return}
+  const key=o+'|'+via.join('|')+'|'+d;if(key===kmK){kmShow(h);return}kmK=key;kmR=null;h.textContent='Calculando ruta…';clearTimeout(kmT);const my=++kmSeq;
+  kmT=setTimeout(async()=>{try{const r=await fetchRoute(o,d,via);if(my!==kmSeq)return;kmR=r;kmShow(h)}catch(e){if(my===kmSeq)h.textContent='No se pudo calcular la ruta: ingresa el valor a mano'}},700)}
 window.nFare=function(){
-  const h=$('n-vh');if($('n-svc').selectedIndex!==0){h.textContent='Eventos y turismo: valor a cotizar';return}
+  const h=$('n-vh');$('n-v').classList.toggle('negon',$('n-neg').checked);if($('n-neg').checked){h.textContent='Se guarda el valor que escribas, sin mínimos ni cálculo.';return}{const tx=$('n-svc').selectedIndex===3,vo=[...$('n-veh').options].find(o=>/van/i.test(o.value||o.text));if(vo)vo.disabled=tx;if(tx&&/van/i.test($('n-veh').value))$('n-veh').value='Sedán'}if($('n-svc').selectedIndex!==0){kmAdm(h);return}
   const el=$('n-dir').selectedIndex===1?$('n-d'):$('n-o'),gc=el.dataset.com&&FARE[el.dataset.com]?el.dataset.com:null,c0=gc||findCom(el.value),com=(!gc&&c0==='Las Condes')?null:c0;
   if(!com){h.textContent=c0==='Las Condes'?'Las Condes: elige la dirección de las sugerencias':'';return}
-  const vi=$('n-veh').value==='Van'?1:0,val=FARE[com][vi],lab=com==='Las Condes'?'Las Condes poniente':com;
-  h.textContent='Tarifa '+lab+' · '+$('n-veh').value+': $'+val.toLocaleString('es-CL');
+  const fbo=/Aviasur|FBO|Cardal/i.test(($('n-dir').selectedIndex===1?$('n-o'):$('n-d')).value),vi=$('n-veh').value==='Van'?1:0,val=FARE[com][vi]+(fbo?10000:0),lab=com==='Las Condes'?'Las Condes poniente':com;
+  h.textContent='Tarifa '+lab+' · '+$('n-veh').value+(fbo?' · FBO +$10.000':'')+': $'+val.toLocaleString('es-CL');
   if(!vDirty)$('n-v').value=val;
 };
 ['n-svc','n-veh','n-dir'].forEach(i=>$(i).addEventListener('change',()=>setTimeout(nFare,0)));
 $('nb').addEventListener('click',()=>{vDirty=false;['n-o','n-d'].forEach(i=>delete $(i).dataset.com);setTimeout(nFare,0)});
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ok=true;
-['n-o','n-d'].forEach(id=>{
+const nAC=id=>{
   const inp=$(id);inp.parentElement.classList.add('nac');
   const ul=document.createElement('ul');ul.className='ac-l';ul.id=id+'-ac';ul.setAttribute('role','listbox');ul.hidden=true;inp.after(ul);
   inp.setAttribute('role','combobox');inp.setAttribute('aria-autocomplete','list');inp.setAttribute('aria-controls',ul.id);inp.setAttribute('aria-expanded','false');
@@ -695,7 +736,15 @@ let ok=true;
     else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}else if(e.key==='Escape'){e.stopPropagation();close()}});
   ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
   inp.addEventListener('blur',()=>setTimeout(close,150));
-});
+};
+['n-o','n-d'].forEach(nAC);
+let nsN=0;const nsLab=()=>{const L=document.querySelectorAll('#n-stops .stp');L.forEach((d,n)=>d.querySelector('label').textContent='Parada '+(n+1));$('n-addst').hidden=L.length>=10};
+$('n-addst').addEventListener('click',()=>{if(document.querySelectorAll('#n-stops .stp').length>=10)return;const id='n-st'+(++nsN),d=document.createElement('div');d.className='stp';
+  d.innerHTML='<div><label for="'+id+'"></label><input id="'+id+'" autocomplete="off" placeholder="Dirección de la parada"></div><button type="button" class="stx" aria-label="Quitar parada">×</button>';
+  $('n-stops').append(d);nsLab();nAC(id);$(id).focus()});
+$('n-stops').addEventListener('click',e=>{const x=e.target.closest('.stx');if(x){x.closest('.stp').remove();nsLab();nFare()}});
+$('n-neg').addEventListener('change',()=>{if(!$('n-neg').checked)vDirty=false;nFare()});
+$('nb').addEventListener('click',()=>{$('n-stops').innerHTML='';nsLab()});
 }
 start();
 }
