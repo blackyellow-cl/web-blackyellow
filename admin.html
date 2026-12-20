@@ -77,6 +77,7 @@ th{color:var(--gold);font-weight:600}
 <div class="tabs" role="group" aria-label="Secciones">
 <button class="btn" data-tab="res" aria-pressed="true">Reservas</button>
 <button class="btn" data-tab="drv" aria-pressed="false">Conductores</button>
+<button class="btn" data-tab="vou" aria-pressed="false">Vales <span id="vcnt"></span></button>
 <button class="btn" data-tab="rep" aria-pressed="false">Informe</button>
 </div>
 
@@ -101,6 +102,10 @@ th{color:var(--gold);font-weight:600}
 <button class="btn gold">Agregar</button>
 </form>
 <table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th></tr></thead><tbody id="dt"></tbody></table>
+</div>
+<div id="t-vou" hidden>
+<div class="bar"><select id="vs" aria-label="Estado del vale"><option value="solicitado">Por revisar</option><option value="aprobado">Aprobados</option><option value="rechazado">Rechazados</option></select><button class="btn" id="vr">Actualizar</button><span class="count" id="vinfo"></span></div>
+<div class="list" id="vlist"></div>
 </div>
 <div id="t-rep" hidden>
 <div class="bar">
@@ -137,7 +142,7 @@ async function start(){
   const {data:adm}=await db.from('admins').select('user_id').eq('user_id',session.user.id);
   if(!adm||!adm.length){$('lm').textContent='Esta cuenta no tiene permisos de administrador.';await db.auth.signOut();$('login').hidden=false;$('app').hidden=true;return}
   $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;$('who').textContent=session.user.email;
-  await loadDrivers();await loadBookings();
+  await loadDrivers();await loadBookings();countVouchers();
   clearInterval(timer);timer=setInterval(loadBookings,60000);
 }
 
@@ -154,7 +159,7 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';if(b.dataset.tab==='rep')loadReport();
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();
 }));
 
 async function loadDrivers(){
@@ -272,6 +277,39 @@ $('rx1').addEventListener('click',async()=>{await loadReport();const a=$('ra').v
 $('rx2').addEventListener('click',async()=>{await loadReport();const a=$('ra').value,b=$('rb').value;
   csv('detalle-servicios_'+a+'_'+b+'.csv',['Fecha','Hora','Conductor','Vehículo','Patente','Servicio','Desde','Hacia','Pasajeros','Cliente','Teléfono','Pago','Valor','Estado','N° reserva'],
     rep.trips.map(x=>[fd(x.trip_date),x.trip_time,x.driver?.name||'',x.vehicle,x.driver?.plate||'',x.service,x.origin,x.destination,x.pax,x.name,x.phone,x.payment||'',x.fare||0,x.status,x.id.slice(0,8).toUpperCase()]))});
+
+// ---- Vales de rendición ----
+async function countVouchers(){const {count}=await db.from('bookings').select('id',{count:'exact',head:true}).eq('voucher_status','solicitado');$('vcnt').textContent=count?'('+count+')':''}
+async function loadVouchers(){
+  const st=$('vs').value;
+  const {data,error}=await db.from('bookings').select('*,driver:drivers(name,plate)').eq('voucher_status',st).order('voucher_requested_at',{ascending:false}).limit(200);
+  if(error){toast('Error al cargar vales');return}
+  countVouchers();
+  $('vinfo').textContent=data.length+(data.length===1?' vale':' vales');
+  if(!data.length){$('vlist').innerHTML='<div class="empty">No hay vales en este estado.</div>';return}
+  $('vlist').innerHTML=data.map(b=>'<article class="bk realizada" data-id="'+b.id+'"><div>'+
+    '<h3><span class="when">'+e(fd(b.trip_date))+' · '+e(b.trip_time)+'</span> · '+e(b.name)+'</h3>'+
+    '<p class="route"><b>Desde:</b> '+e(b.origin)+'<br><b>Hacia:</b> '+e(b.destination)+'</p>'+
+    '<p class="meta">Empresa <b>'+e(b.voucher_company||'—')+'</b> · RUT <b>'+e(b.voucher_rut||'—')+'</b> · Centro de costo <b>'+e(b.voucher_cost_center||'—')+'</b></p>'+
+    (b.voucher_note?'<p class="meta">Comentario: <b>'+e(b.voucher_note)+'</b></p>':'')+
+    '<p class="meta">Conductor <b>'+e(b.driver?.name||'—')+'</b> · Pago <b>'+e(b.payment||'—')+'</b> · '+e(b.email)+'</p>'+
+    '<p class="meta" style="font-size:12px">Pedido el '+e(new Date(b.voucher_requested_at).toLocaleString('es-CL'))+(b.voucher_number?' · Vale N° '+String(b.voucher_number).padStart(6,'0'):'')+'</p></div>'+
+    '<div class="ctl"><div class="fare">'+e(clp(b.fare))+'</div>'+
+    (st==='solicitado'?'<div><label for="ex-'+b.id+'">Adicional (espera, peajes extra…)</label><input id="ex-'+b.id+'" type="number" min="0" step="500" value="0" inputmode="numeric"></div><div class="row"><button class="btn gold" data-va="1">Aprobar y avisar</button><button class="btn red" data-va="0">Rechazar</button></div>':'')+
+    '</div></article>').join('');
+  $('vlist').querySelectorAll('[data-va]').forEach(btn=>btn.addEventListener('click',async()=>{
+    const card=btn.closest('.bk'),id=card.dataset.id,ok=btn.dataset.va==='1';
+    if(!ok&&!confirm('¿Rechazar esta solicitud de vale?'))return;
+    btn.disabled=true;
+    const ex=ok?Math.max(0,parseInt($('ex-'+id).value||'0',10)||0):0;
+    const {error}=await db.rpc('review_voucher',{p_booking:id,p_approve:ok,p_extra:ex});
+    if(error){toast('No se pudo guardar');btn.disabled=false;return}
+    const {data:{session}}=await db.auth.getSession();
+    fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id,action:ok?'voucher_ok':'voucher_no'})}).catch(()=>{});
+    toast(ok?'Vale aprobado. El cliente recibirá un correo.':'Solicitud rechazada');loadVouchers();
+  }));
+}
+$('vs').addEventListener('change',loadVouchers);$('vr').addEventListener('click',loadVouchers);
 
 db.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){$('login').hidden=false;$('app').hidden=true}});
 start();

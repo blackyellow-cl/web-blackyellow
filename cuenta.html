@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi cuenta · Black &amp; Yellow</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0907;--card:#15130f;--line:#3a3224;--ink:#f3eee2;--dim:#9d9682;--gold:#e8b860;--grad:linear-gradient(135deg,#f7d68a,#e8b860 55%,#a8721e);--ok:#5cc882;--no:#eb5a5a;--info:#78aaeb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);background:#060608}
+header .w{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+header img{height:38px;display:block}
+header .sp{flex:1}
+header a.b{color:var(--gold);text-decoration:none;font-weight:500;font-size:14px}
+.w{max-width:980px;margin:0 auto;padding:0 20px}
+main{padding:28px 0 60px}
+h1{font-size:clamp(26px,4vw,34px);margin:0 0 4px}
+h2{font-size:19px;margin:0 0 12px;color:var(--gold)}
+.lead{color:var(--dim);margin:0 0 22px}
+button,input,select,textarea{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:#1d1a14;color:var(--ink);cursor:pointer;font-weight:500;text-decoration:none}
+.btn.gold{background:var(--grad);color:#000;border:0;font-weight:600}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:13px}
+.btn.red{border-color:#6b2a2a;color:#ff9c9c}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0b0a08;color:var(--ink)}
+textarea{min-height:70px}
+label{display:block;font-size:13px;color:var(--dim);margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.auth{max-width:420px;margin:10px auto}
+.tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{flex:1}
+.tabs button[aria-pressed=true]{background:var(--grad);color:#000;border:0;font-weight:600}
+.f{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid .full{grid-column:1/-1}
+.msg{font-size:14px;margin:10px 0 0}
+.msg.err{color:#ff8a7a}.msg.ok{color:var(--ok)}
+.link{background:none;border:0;color:var(--gold);cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
+.hint{font-size:13px;color:var(--dim);margin:4px 0 0}
+.addr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.addr:last-child{border-bottom:0}
+.addr b{display:block}.addr span{color:var(--dim);font-size:14px}
+.addr .x{margin-left:auto}
+.trip{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.trip.confirmada{border-left-color:var(--info)}.trip.realizada{border-left-color:var(--ok)}.trip.cancelada{border-left-color:var(--no);opacity:.75}
+.trip h3{margin:0 0 4px;font-size:16px}
+.when{color:var(--gold)}
+.meta{font-size:14px;color:var(--dim);margin:2px 0}.meta b{color:var(--ink);font-weight:500}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;font-weight:600;color:#000;background:var(--gold);margin:0 6px 6px 0}
+.tag.confirmada{background:var(--info)}.tag.realizada{background:var(--ok)}.tag.cancelada{background:var(--no)}
+.tag.v{background:transparent;color:var(--gold);border:1px solid var(--gold);font-weight:500}
+.acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:150px}
+.fare{font-weight:700;color:var(--gold);font-size:17px;text-align:right}
+.empty{padding:26px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:14px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top .sp{flex:1}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--gold);border-radius:16px;max-width:460px;width:calc(100% - 32px);padding:22px}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1a14;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:9}
+[hidden]{display:none!important}
+#print{display:none}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr)}.trip{grid-template-columns:minmax(0,1fr)}.acts{flex-direction:row;flex-wrap:wrap}.acts .btn{flex:1}.fare{text-align:left}}
+@media print{
+  body{background:#fff;color:#000}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  @page{size:A4;margin:10mm}
+  .v-doc{break-inside:avoid;page-break-inside:avoid}
+}
+.v-doc{font-family:Poppins,Arial,sans-serif;color:#1a1814;width:100%;max-width:760px;margin:0 auto;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.v-band{background:#0b0a08;border-radius:14px 14px 0 0;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.v-band img{height:50px;display:block}
+.v-band .t{text-align:right;color:#f3eee2}
+.v-band .t h2{margin:0;font-size:19px;letter-spacing:.08em;color:#e8b860;font-weight:700}
+.v-band .t .n{font-size:13px;color:#c9c2b2;margin-top:2px}
+.v-band .t .n b{color:#fff;font-size:15px}
+.v-strip{height:6px;background:linear-gradient(90deg,#f7d68a,#e8b860 55%,#a8721e)}
+.v-tag{background:#f6f1e4;color:#6b5a32;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;text-align:center;padding:7px;font-weight:600}
+.v-body{border:1px solid #e6dcc3;border-top:0;border-radius:0 0 14px 14px;padding:14px 24px 14px}
+.v-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.v-grid.c3{grid-template-columns:1fr 1fr 1fr}
+.v-f{border:1px solid #e6dcc3;border-radius:9px;padding:6px 11px;background:#fffdf8}
+.v-f.full{grid-column:1/-1}
+.v-f small{display:block;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#a8721e;font-weight:700;margin-bottom:2px}
+.v-f div{font-size:13.5px;font-weight:500;color:#1a1814;min-height:19px}
+.v-sec{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#1a1814;margin:12px 0 6px;display:flex;align-items:center;gap:10px}
+.v-sec::after{content:'';flex:1;height:1px;background:#e6dcc3}
+.v-money{display:grid;grid-template-columns:1fr 1fr 1fr 1.3fr;gap:10px}
+.v-money .v-f div{text-align:right}
+.v-total{background:#0b0a08!important;border-color:#0b0a08!important}
+.v-total small{color:#e8b860!important}
+.v-total div{color:#fff!important;font-size:19px!important;font-weight:700!important}
+.v-obs div{min-height:30px;font-weight:400}
+.v-sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:74px;align-items:end}
+.v-sign>div{position:relative;border-top:1px solid #9a927f;padding-top:6px;text-align:center;font-size:11px;color:#55503f}
+.v-seal{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%) rotate(-12deg);width:112px;height:112px;opacity:.8;pointer-events:none}
+.v-foot{text-align:center;margin-top:14px;font-size:10.5px;color:#6b6455;line-height:1.6}
+.v-foot b{color:#1a1814;font-size:12.5px;letter-spacing:.06em}
+.v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<header><div class="w"><a href="/"><img src="logo.png" alt="Black &amp; Yellow, volver al inicio"></a><span class="sp"></span><a class="b" href="/#reservar">Reservar un traslado</a></div></header>
+
+<main><div class="w">
+
+<!-- ACCESO -->
+<section id="auth" hidden>
+<div class="auth card">
+<h1 style="font-size:24px">Mi cuenta</h1>
+<p class="lead" style="margin-bottom:16px">Guarda tus datos, revisa tus viajes y pide vales de rendición.</p>
+<div class="tabs" role="group" aria-label="Acceso">
+<button type="button" class="btn" data-t="in" aria-pressed="true">Ingresar</button>
+<button type="button" class="btn" data-t="up" aria-pressed="false">Crear cuenta</button>
+</div>
+
+<form id="f-in">
+<div class="f"><label for="in-e">Correo</label><input id="in-e" type="email" autocomplete="username" required></div>
+<div class="f"><label for="in-p">Contraseña</label><input id="in-p" type="password" autocomplete="current-password" required></div>
+<button class="btn gold" style="width:100%">Ingresar</button>
+<p style="margin:12px 0 0"><button type="button" class="link" id="go-fp">¿Olvidaste tu contraseña?</button></p>
+<p class="msg" id="m-in" role="status"></p>
+</form>
+
+<form id="f-up" hidden>
+<div class="f"><label for="up-n">Nombre y apellido</label><input id="up-n" autocomplete="name" required></div>
+<div class="f"><label for="up-t">Teléfono</label><input id="up-t" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" required></div>
+<div class="f"><label for="up-e">Correo</label><input id="up-e" type="email" autocomplete="email" required></div>
+<div class="f"><label for="up-p">Contraseña (mínimo 8 caracteres)</label><input id="up-p" type="password" autocomplete="new-password" minlength="8" required></div>
+<button class="btn gold" style="width:100%">Crear cuenta</button>
+<p class="hint">Te enviaremos un correo para confirmar tu cuenta. Al crearla aceptas nuestra <a href="/privacidad" style="color:var(--gold)">política de privacidad</a>.</p>
+<p class="msg" id="m-up" role="status"></p>
+</form>
+
+<form id="f-fp" hidden>
+<p class="meta" style="margin-bottom:12px">Escribe tu correo y te enviaremos un enlace para crear una contraseña nueva.</p>
+<div class="f"><label for="fp-e">Correo</label><input id="fp-e" type="email" autocomplete="email" required></div>
+<button class="btn gold" style="width:100%">Enviar enlace</button>
+<p style="margin:12px 0 0"><button type="button" class="link" id="back-in">Volver a ingresar</button></p>
+<p class="msg" id="m-fp" role="status"></p>
+</form>
+
+<form id="f-np" hidden>
+<p class="meta" style="margin-bottom:12px">Crea tu nueva contraseña.</p>
+<div class="f"><label for="np-p">Nueva contraseña (mínimo 8 caracteres)</label><input id="np-p" type="password" autocomplete="new-password" minlength="8" required></div>
+<button class="btn gold" style="width:100%">Guardar contraseña</button>
+<p class="msg" id="m-np" role="status"></p>
+</form>
+</div>
+</section>
+
+<!-- PERFIL -->
+<section id="app" hidden>
+<div class="top"><div><h1 id="hi">Hola</h1><p class="lead" style="margin:0" id="who"></p></div><span class="sp"></span><a class="btn gold" href="/#reservar">Reservar un traslado</a><button class="btn" id="out" type="button">Salir</button></div>
+
+<div class="card">
+<h2>Mis viajes</h2>
+<div id="trips"><p class="meta">Cargando…</p></div>
+</div>
+
+<div class="card">
+<h2>Direcciones frecuentes</h2>
+<p class="meta" style="margin:-6px 0 12px">Aparecerán al reservar para elegirlas con un toque.</p>
+<div id="addrs"></div>
+<form id="f-ad" class="grid" style="margin-top:12px">
+<div><label for="ad-l">Nombre</label><input id="ad-l" placeholder="Casa, Oficina…" required maxlength="40"></div>
+<div><label for="ad-a">Dirección</label><input id="ad-a" placeholder="Calle, número, comuna" required maxlength="200"></div>
+<div class="full"><button class="btn">Agregar dirección</button></div>
+</form>
+</div>
+
+<div class="card">
+<h2>Mis datos</h2>
+<form id="f-pr" class="grid">
+<div><label for="pr-n">Nombre y apellido</label><input id="pr-n" autocomplete="name" required></div>
+<div><label for="pr-t">Teléfono</label><input id="pr-t" type="tel" autocomplete="tel" required></div>
+<div class="full"><p class="meta" style="margin:6px 0 0"><b>Datos de empresa para vales</b> (opcional, si viajas por trabajo)</p></div>
+<div><label for="pr-c">Razón social</label><input id="pr-c" autocomplete="organization"></div>
+<div><label for="pr-r">RUT de la empresa</label><input id="pr-r" placeholder="76.123.456-7"></div>
+<div><label for="pr-cc">Centro de costo</label><input id="pr-cc"></div>
+<div style="align-self:end"><button class="btn gold" style="width:100%">Guardar datos</button></div>
+</form>
+<p class="hint" style="margin-top:14px">Para cambiar tu correo o eliminar tu cuenta, escríbenos a <a href="mailto:contactoblackyellow@gmail.com" style="color:var(--gold)">contactoblackyellow@gmail.com</a>.</p>
+</div>
+</section>
+
+</div></main>
+
+<dialog id="dv">
+<form method="dialog" id="f-v">
+<h2 style="margin-top:0">Pedir vale de rendición</h2>
+<p class="meta" id="dv-trip"></p>
+<div class="f"><label for="v-c">Razón social (opcional)</label><input id="v-c"></div>
+<div class="f"><label for="v-r">RUT de la empresa (opcional)</label><input id="v-r"></div>
+<div class="f"><label for="v-cc">Centro de costo (opcional)</label><input id="v-cc"></div>
+<div class="f"><label for="v-n">Comentario (opcional)</label><textarea id="v-n" maxlength="300" placeholder="Motivo del viaje, proyecto, etc."></textarea></div>
+<p class="hint" style="margin-bottom:12px">Revisaremos tu solicitud y te avisaremos por correo cuando el vale esté listo para descargar.</p>
+<div style="display:flex;gap:10px"><button class="btn" value="cancel" type="button" id="dv-x">Cancelar</button><button class="btn gold" id="dv-ok" type="submit" style="flex:1">Enviar solicitud</button></div>
+</form>
+</dialog>
+
+<div id="print"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+{
+const SB='https://xgbqatipekvydhgsvezu.supabase.co',SBK='sb_publishable_XcnBooUB4HB46CMYTimorA_BKweFW7Q',SITE=location.origin;
+const $=i=>document.getElementById(i);
+const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clp=n=>n?'$'+Number(n).toLocaleString('es-CL'):'Por cotizar';
+const fd=d=>{const[y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3400)};
+const msg=(id,t,ok)=>{const m=$(id);m.textContent=t||'';m.className='msg '+(ok?'ok':'err')};
+if(!window.supabase){$('auth').hidden=false;msg('m-in','No se pudo cargar el sistema de cuentas. Revisa tu conexión y recarga la página.');throw new Error('no supabase')}
+const db=supabase.createClient(SB,SBK);
+let user=null,trips=[],recovering=false;
+
+// ----- pestañas de acceso -----
+const show=f=>{['f-in','f-up','f-fp','f-np'].forEach(x=>$(x).hidden=x!==f);document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.t==='in'&&f==='f-in')||(b.dataset.t==='up'&&f==='f-up')))};
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.t==='in'?'f-in':'f-up')));
+$('go-fp').addEventListener('click',()=>{show('f-fp');$('fp-e').value=$('in-e').value});
+$('back-in').addEventListener('click',()=>show('f-in'));
+if(location.hash==='#crear')show('f-up');
+
+const errText=m=>{m=(m||'').toLowerCase();
+  if(m.includes('invalid login'))return 'Correo o contraseña incorrectos.';
+  if(m.includes('not confirmed'))return 'Primero confirma tu cuenta con el enlace que te enviamos por correo.';
+  if(m.includes('already registered')||m.includes('already been registered'))return 'Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.';
+  if(m.includes('rate limit')||m.includes('security purposes'))return 'Demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.';
+  if(m.includes('password'))return 'La contraseña debe tener al menos 8 caracteres.';
+  return 'No se pudo completar: '+m};
+
+$('f-in').addEventListener('submit',async ev=>{ev.preventDefault();msg('m-in','');
+  const {error}=await db.auth.signInWithPassword({email:$('in-e').value.trim(),password:$('in-p').value});
+  if(error){msg('m-in',errText(error.message));return}
+  $('in-p').value='';});
+
+$('f-up').addEventListener('submit',async ev=>{ev.preventDefault();msg('m-up','');
+  const email=$('up-e').value.trim();
+  const {data,error}=await db.auth.signUp({email,password:$('up-p').value,options:{emailRedirectTo:SITE+'/cuenta.html',data:{name:$('up-n').value.trim(),phone:$('up-t').value.trim()}}});
+  if(error){msg('m-up',errText(error.message));return}
+  if(data.user&&data.user.identities&&data.user.identities.length===0){msg('m-up','Ya existe una cuenta con ese correo. Ingresa o recupera tu contraseña.');return}
+  $('f-up').reset();
+  msg('m-up',data.session?'¡Cuenta creada!':'¡Listo! Te enviamos un correo a '+email+'. Abre el enlace para confirmar tu cuenta y luego ingresa.',true);});
+
+$('f-fp').addEventListener('submit',async ev=>{ev.preventDefault();msg('m-fp','');
+  const {error}=await db.auth.resetPasswordForEmail($('fp-e').value.trim(),{redirectTo:SITE+'/cuenta.html'});
+  if(error){msg('m-fp',errText(error.message));return}
+  msg('m-fp','Si el correo tiene una cuenta, te llegará un enlace en unos minutos. Revisa también spam.',true);});
+
+$('f-np').addEventListener('submit',async ev=>{ev.preventDefault();msg('m-np','');
+  const {error}=await db.auth.updateUser({password:$('np-p').value});
+  if(error){msg('m-np',errText(error.message));return}
+  recovering=false;toast('Contraseña actualizada');start();});
+
+$('out').addEventListener('click',async()=>{await db.auth.signOut();location.href='/'});
+
+// ----- sesión -----
+db.auth.onAuthStateChange((ev,session)=>{
+  if(ev==='PASSWORD_RECOVERY'){recovering=true;$('auth').hidden=false;$('app').hidden=true;show('f-np');return}
+  if(ev==='SIGNED_IN'&&!recovering)start();
+  if(ev==='SIGNED_OUT'){$('auth').hidden=false;$('app').hidden=true}
+});
+
+async function start(){
+  if(recovering)return;
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){$('auth').hidden=false;$('app').hidden=true;return}
+  user=session.user;$('auth').hidden=true;$('app').hidden=false;
+  if(location.hash)history.replaceState(null,'',location.pathname);
+  await loadProfile();loadAddrs();loadTrips();
+}
+
+// ----- perfil -----
+async function loadProfile(){
+  let {data:p}=await db.from('profiles').select('*').eq('user_id',user.id).maybeSingle();
+  if(!p){const md=user.user_metadata||{};p={user_id:user.id,name:md.name||'',phone:md.phone||''};await db.from('profiles').insert(p)}
+  $('hi').textContent='Hola'+(p.name?', '+p.name.split(' ')[0]:'');
+  $('who').textContent=user.email;
+  $('pr-n').value=p.name||'';$('pr-t').value=p.phone||'';$('pr-c').value=p.company_name||'';$('pr-r').value=p.company_rut||'';$('pr-cc').value=p.cost_center||'';
+}
+$('f-pr').addEventListener('submit',async ev=>{ev.preventDefault();
+  const row={user_id:user.id,name:$('pr-n').value.trim(),phone:$('pr-t').value.trim(),company_name:$('pr-c').value.trim()||null,company_rut:$('pr-r').value.trim()||null,cost_center:$('pr-cc').value.trim()||null,updated_at:new Date().toISOString()};
+  const {error}=await db.from('profiles').upsert(row);
+  if(error){toast('No se pudo guardar');return}
+  toast('Datos guardados');$('hi').textContent='Hola'+(row.name?', '+row.name.split(' ')[0]:'');});
+
+// ----- direcciones -----
+async function loadAddrs(){
+  const {data}=await db.from('addresses').select('*').order('created_at');
+  const a=data||[];
+  $('addrs').innerHTML=a.length?a.map(x=>'<div class="addr"><div><b>'+e(x.label)+'</b><span>'+e(x.address)+'</span></div><button class="btn sm red x" data-del="'+x.id+'" type="button" aria-label="Eliminar '+e(x.label)+'">Eliminar</button></div>').join(''):'<p class="meta">Aún no tienes direcciones guardadas.</p>';
+  $('addrs').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',async()=>{await db.from('addresses').delete().eq('id',b.dataset.del);loadAddrs()}));
+}
+$('f-ad').addEventListener('submit',async ev=>{ev.preventDefault();
+  const {error}=await db.from('addresses').insert({user_id:user.id,label:$('ad-l').value.trim(),address:$('ad-a').value.trim()});
+  if(error){toast('No se pudo guardar la dirección');return}
+  $('f-ad').reset();toast('Dirección guardada');loadAddrs();});
+
+// ----- viajes -----
+const ST={pendiente:'Pendiente',confirmada:'Confirmada',realizada:'Realizada',cancelada:'Cancelada'};
+async function loadTrips(){
+  const {data,error}=await db.rpc('my_trips');
+  if(error){$('trips').innerHTML='<p class="meta">No se pudieron cargar tus viajes.</p>';return}
+  trips=data||[];
+  if(!trips.length){$('trips').innerHTML='<div class="empty">Aún no tienes viajes. <a href="/#reservar" style="color:var(--gold)">Reserva tu primer traslado</a>.</div>';return}
+  $('trips').innerHTML=trips.map(t=>{
+    const v=t.voucher_status==='solicitado'?'<span class="tag v">Vale solicitado</span>':t.voucher_status==='aprobado'?'<span class="tag v">Vale disponible</span>':t.voucher_status==='rechazado'?'<span class="tag v">Vale rechazado</span>':'';
+    let acts='<a class="btn sm" href="/?repetir='+t.id+'#reservar">Repetir viaje</a>';
+    if(t.status==='realizada'&&(!t.voucher_status||t.voucher_status==='rechazado'))acts+='<button class="btn sm" type="button" data-v="'+t.id+'">Pedir vale</button>';
+    if(t.voucher_status==='aprobado')acts+='<button class="btn sm gold" type="button" data-p="'+t.id+'">Descargar vale</button>';
+    return '<article class="trip '+e(t.status)+'"><div><span class="tag '+e(t.status)+'">'+e(ST[t.status]||t.status)+'</span>'+v+
+      '<h3><span class="when">'+e(fd(t.trip_date))+' · '+e(t.trip_time)+'</span> · '+e(t.service)+' · '+e(t.vehicle)+'</h3>'+
+      '<p class="meta"><b>Desde:</b> '+e(t.origin)+'<br><b>Hacia:</b> '+e(t.destination)+'</p>'+
+      (t.driver_name&&t.status!=='cancelada'?'<p class="meta">Conductor <b>'+e(t.driver_name)+'</b>'+(t.driver_vehicle?' · '+e(t.driver_vehicle):'')+(t.driver_plate?' · '+e(t.driver_plate):'')+(t.status==='confirmada'&&t.driver_phone?' · <a href="tel:'+e(t.driver_phone.replace(/\s/g,''))+'" style="color:var(--gold)">'+e(t.driver_phone)+'</a>':'')+'</p>':'')+
+      '<p class="meta" style="font-size:12px">N° '+e(t.id.slice(0,8).toUpperCase())+(t.payment?' · Pago: '+e(t.payment):'')+'</p></div>'+
+      '<div class="acts"><div class="fare">'+e(clp(t.fare))+'</div>'+acts+'</div></article>'}).join('');
+  $('trips').querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>askVoucher(trips.find(t=>t.id===b.dataset.v))));
+  $('trips').querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>printVoucher(trips.find(t=>t.id===b.dataset.p))));
+}
+
+// ----- vales -----
+let vt=null;
+function askVoucher(t){vt=t;
+  $('dv-trip').textContent=fd(t.trip_date)+' · '+t.trip_time+' · '+t.origin+' → '+t.destination;
+  $('v-c').value=$('pr-c').value;$('v-r').value=$('pr-r').value;$('v-cc').value=$('pr-cc').value;$('v-n').value='';
+  $('dv').showModal();}
+$('dv-x').addEventListener('click',()=>$('dv').close());
+$('f-v').addEventListener('submit',async ev=>{ev.preventDefault();if(!vt)return;
+  $('dv-ok').disabled=true;
+  const {error}=await db.rpc('request_voucher',{p_booking:vt.id,p_company:$('v-c').value,p_rut:$('v-r').value,p_cost_center:$('v-cc').value,p_note:$('v-n').value});
+  $('dv-ok').disabled=false;
+  if(error){toast(error.message.includes('already')?'Ya pediste un vale para este viaje':'No se pudo enviar la solicitud');return}
+  $('dv').close();toast('Solicitud enviada. Te avisaremos por correo.');
+  const {data:{session}}=await db.auth.getSession();
+  fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:vt.id,action:'voucher_request'})}).catch(()=>{});
+  loadTrips();});
+
+const SEAL='<svg class="v-seal" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="sc" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs><circle cx="100" cy="100" r="94" fill="none" stroke="#a8721e" stroke-width="4"/><circle cx="100" cy="100" r="86" fill="none" stroke="#a8721e" stroke-width="1.5"/><circle cx="100" cy="100" r="54" fill="none" stroke="#a8721e" stroke-width="1.5"/><text font-family="Poppins,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="1.6" fill="#a8721e"><textPath href="#sc">TRANSPORTES BLACK &amp; YELLOW SPA · RUT 77.185.998-4 ·</textPath></text><path d="M112 58 L80 106 L99 106 L88 142 L122 92 L102 92 Z" fill="#a8721e"/><text x="100" y="158" text-anchor="middle" font-family="Poppins,Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1.5" fill="#a8721e">VALIDADO</text></svg>';
+function voucherHTML(t){
+  const n=String(t.voucher_number||0).padStart(6,'0'),ex=+t.voucher_extra||0,tot=(+t.fare||0)+ex;
+  const F=(k,v,c)=>'<div class="v-f'+(c?' '+c:'')+'"><small>'+e(k)+'</small><div>'+e(v||'—')+'</div></div>';
+  const emp=[t.voucher_company,t.voucher_rut?'RUT '+t.voucher_rut:''].filter(Boolean).join(' · ');
+  return '<div class="v-doc"><div class="v-band"><img src="logo.png" alt="Black & Yellow"><div class="t"><h2>COMPROBANTE DE VIAJE</h2><div class="n">N° <b>'+n+'</b> · Emitido el '+e(new Date().toLocaleDateString('es-CL'))+'</div></div></div>'+
+  '<div class="v-strip"></div><div class="v-tag">Aeropuerto · Turismo · Transporte corporativo</div><div class="v-body">'+
+  '<div class="v-sec">Viaje</div><div class="v-grid c3">'+F('Fecha',fd(t.trip_date))+F('Hora',t.trip_time)+F('N° de reserva',t.id.slice(0,8).toUpperCase())+'</div><div class="v-grid" style="margin-top:8px">'+F('Pasajero',t.name)+F('Conductor',t.driver_name)+F('Origen',t.origin,'full')+F('Destino',t.destination,'full')+(t.flight?F('N° de vuelo',t.flight):'')+F('Tipo de servicio',t.service+(t.direction?' · '+t.direction:''),t.flight?'':'full')+'</div>'+
+  '<div class="v-sec">Facturación</div><div class="v-grid">'+F('Empresa',emp)+F('Centro de costo',t.voucher_cost_center)+'</div>'+
+  '<div class="v-money" style="margin-top:8px">'+F('Valor neto',clp(t.fare))+F('TAG','Incluido')+F('Adicional',ex?clp(ex):'$0')+F('Total viaje',clp(tot),'v-total')+'</div>'+
+  '<div class="v-grid" style="margin-top:8px">'+F('Forma de pago',t.payment)+F('Observaciones',t.voucher_note,'v-obs')+'</div>'+
+  '<div class="v-sign"><div>Firma del pasajero</div><div>'+SEAL+'Transportes Black &amp; Yellow SpA</div></div></div>'+
+  '<div class="v-foot"><b>WWW.BLACKYELLOW.CL</b><br>Transportes Black &amp; Yellow SpA · RUT 77.185.998-4 · Las Garzas 510, Quilicura, Santiago<br>Reservas y soporte 24/7: +56 9 5016 0664 · Empresas: +56 9 3451 2127 · contactoblackyellow@gmail.com</div>'+
+  '<div class="v-legal">Este comprobante acredita la realización del servicio para efectos de rendición de gastos. No reemplaza la factura o boleta tributaria.</div></div>';
+}
+function printVoucher(t){$('print').innerHTML=voucherHTML(t);setTimeout(()=>window.print(),300)}
+window.__voucherHTML=voucherHTML;
+
+start();
+}
+</script>
+</body>
+</html>
