@@ -53,6 +53,10 @@ label{display:block;font-size:13px;color:var(--dim);margin:0 0 4px}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);font-size:14px}
 th{color:var(--gold);font-weight:600}
+dialog#nd{background:var(--card);color:var(--ink);border:1px solid var(--gold);border-radius:16px;max-width:760px;width:calc(100% - 24px);padding:20px}
+dialog#nd::backdrop{background:rgba(0,0,0,.7)}
+.nf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}.nf h2{grid-column:1/-1;margin:0 0 4px;font-size:19px}.nf h2 small,.nf label small{color:var(--dim);font-weight:400;font-size:12px}.nf label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}.nf input,.nf select{width:100%}.nf .s2{grid-column:span 2}.nf .s3{grid-column:1/-1}.nf .nbtn{display:flex;justify-content:flex-end;gap:10px}.nf .err{color:#ffb4b4;margin:0;min-height:18px;font-size:13px}
+@media(max-width:640px){.nf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nf .s2{grid-column:1/-1}}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1a14;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:9}
 [hidden]{display:none!important}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -173,11 +177,38 @@ th{color:var(--gold);font-weight:600}
 <select id="fw" aria-label="Fecha"><option value="next">Desde hoy</option><option value="today">Solo hoy</option><option value="all">Todas las fechas</option></select>
 <input id="fq" type="search" placeholder="Buscar cliente, dirección o N°" aria-label="Buscar" style="width:auto;flex:1;min-width:180px">
 <button class="btn" id="rf" title="Actualizar" aria-label="Actualizar">↻</button>
+<button class="btn gold" id="nb" type="button">+ Nueva reserva</button>
 <span class="count" id="cnt"></span>
 </div>
 <div id="list"></div>
 </div>
 
+<dialog id="nd" aria-labelledby="nd-t">
+<form id="nf" class="nf" novalidate>
+<h2 id="nd-t">Nueva reserva <small>(WhatsApp o teléfono)</small></h2>
+<div><label for="n-svc">Servicio</label><select id="n-svc"><option>Aeropuerto</option><option>Evento</option><option>Turismo / viaje fuera de la ciudad</option></select></div>
+<div><label for="n-veh">Vehículo</label><select id="n-veh"><option>Sedán</option><option>Van</option></select></div>
+<div id="w-dir"><label for="n-dir">Trayecto</label><select id="n-dir"><option>Hacia el aeropuerto</option><option>Desde el aeropuerto</option></select></div>
+<div class="s2"><label for="n-o">Desde *</label><input id="n-o" required autocomplete="off"></div>
+<div class="s2"><label for="n-d">Hacia *</label><input id="n-d" required autocomplete="off" list="n-scl"></div>
+<datalist id="n-scl"><option value="Aeropuerto SCL · Terminal Nacional"><option value="Aeropuerto SCL · Terminal Internacional"></datalist>
+<div><label for="n-f">Fecha *</label><input id="n-f" type="date" required></div>
+<div><label for="n-h">Hora de retiro *</label><input id="n-h" type="time" required></div>
+<div><label for="n-fl">N° de vuelo</label><input id="n-fl" placeholder="LA123"></div>
+<div><label for="n-p">Pasajeros *</label><input id="n-p" type="number" min="1" max="7" value="1" required></div>
+<div><label for="n-m">Maletas</label><input id="n-m" type="number" min="0" max="20" value="1"></div>
+<div><label for="n-v">Valor ($)</label><input id="n-v" type="number" min="0" step="500" placeholder="23000"></div>
+<div class="s2"><label for="n-n">Nombre del pasajero *</label><input id="n-n" required></div>
+<div><label for="n-t">Teléfono *</label><input id="n-t" required placeholder="+56 9 ..."></div>
+<div class="s2"><label for="n-e">Correo <small>(para enviarle la confirmación)</small></label><input id="n-e" type="email" placeholder="opcional"></div>
+<div><label for="n-pay">Pago</label><select id="n-pay"><option>Efectivo</option><option>Tarjeta a bordo</option></select></div>
+<div><label for="n-lang">Idioma del cliente</label><select id="n-lang"><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option></select></div>
+<div class="s2"><label for="n-c">Comentarios</label><input id="n-c" placeholder="Silla de bebé, paradas, equipaje especial…"></div>
+<div class="s3"><label for="n-drv">Conductor <small>(si lo eliges, queda confirmada y se envían los correos)</small></label><input id="n-drv" list="dl-n" autocomplete="off" placeholder="Dejar vacío para asignar después"><datalist id="dl-n"></datalist></div>
+<p class="err s3" id="n-err" role="alert"></p>
+<div class="s3 nbtn"><button type="button" class="btn" id="n-x">Cancelar</button><button class="btn gold" id="n-ok">Guardar reserva</button></div>
+</form>
+</dialog>
 <div id="t-drv" hidden>
 <form class="drv" id="df">
 <div><label for="dn">Nombre</label><input id="dn" required></div>
@@ -369,7 +400,7 @@ function render(){
     const air=b.service==='Aeropuerto';
     html+='<article class="rw '+e(st)+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
       '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small></div>'+
-      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
+      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
         '<div><b>'+e(short(b.origin))+'</b><span class="ar">→</span><b>'+e(short(b.destination))+'</b></div>'+
         '<div class="sub">'+e(b.name)+' · '+e(b.pax)+' pax · '+e(b.bags)+' maletas'+(air?'':' · '+e(b.service))+'</div></div>'+
       '<div class="fr">'+e(clp(b.fare))+'<small>'+e(b.payment||'Pago no indicado')+'</small></div>'+
@@ -572,6 +603,42 @@ async function exportVouchers(){
 }
 
 db.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){$('login').hidden=false;$('app').hidden=true}});
+// ---- Nueva reserva manual (WhatsApp / teléfono) ----
+{
+const nd=$('nd'),scl=v=>/aeropuerto/i.test(v);
+function upDir(){const air=$('n-svc').selectedIndex===0;$('w-dir').style.visibility=air?'':'hidden';
+  if(air){const from=$('n-dir').selectedIndex===1,o=$('n-o'),d=$('n-d');
+    if(from){if(!scl(o.value))o.value='Aeropuerto SCL · Terminal Internacional';if(scl(d.value))d.value='';o.setAttribute('list','n-scl');d.removeAttribute('list')}
+    else{if(!scl(d.value))d.value='Aeropuerto SCL · Terminal Nacional';if(scl(o.value))o.value='';d.setAttribute('list','n-scl');o.removeAttribute('list')}}}
+function fillDrv(){const vt=$('n-veh').value,av=drivers.filter(x=>x.active),m=av.filter(x=>(x.vehicle_type||'Sedán')===vt),o=av.filter(x=>(x.vehicle_type||'Sedán')!==vt);
+  $('dl-n').innerHTML=m.concat(o).map(x=>'<option value="'+e(dLabel(x))+'"></option>').join('');$('n-p').max=vt==='Van'?7:4}
+['n-svc','n-dir'].forEach(i=>$(i).addEventListener('change',upDir));$('n-veh').addEventListener('change',fillDrv);
+$('nb').addEventListener('click',()=>{$('nf').reset();$('n-f').value=today();$('n-err').textContent='';upDir();fillDrv();nd.showModal();$('n-o').focus()});
+$('n-x').addEventListener('click',()=>nd.close());
+$('nf').addEventListener('submit',async ev=>{ev.preventDefault();
+  const v=i=>$(i).value.trim(),err=m=>{$('n-err').textContent=m};
+  if(!v('n-o')||!v('n-d')||!v('n-f')||!v('n-h')||!v('n-n')||v('n-t').replace(/\D/g,'').length<7)return err('Completa los campos con * (y un teléfono válido).');
+  const pax=+v('n-p'),mx=$('n-veh').value==='Van'?7:4;if(!pax||pax>mx)return err('El '+($('n-veh').value==='Van'?'van':'sedán')+' lleva hasta '+mx+' pasajeros.');
+  if(v('n-e')&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('n-e')))return err('Revisa el correo o déjalo vacío.');
+  let did=null;if(v('n-drv')){did=drvId(v('n-drv'));if(!did)return err('No encontré ese conductor. Elígelo de la lista o deja el campo vacío.')}
+  const air=$('n-svc').selectedIndex===0;
+  const row={service:$('n-svc').value,vehicle:$('n-veh').value,direction:air?$('n-dir').value:null,flight:v('n-fl').toUpperCase()||null,origin:v('n-o'),destination:v('n-d'),
+    trip_date:v('n-f'),trip_time:v('n-h'),pax,bags:Math.max(0,+v('n-m')||0),name:v('n-n'),phone:v('n-t'),email:v('n-e'),comments:v('n-c')||null,
+    fare:v('n-v')?Math.round(+v('n-v')):null,payment:$('n-pay').value,lang:$('n-lang').value,source:'whatsapp',admin_notified:true,
+    status:did?'confirmada':'pendiente',driver_id:did};
+  $('n-ok').disabled=true;
+  const {data,error}=await db.from('bookings').insert(row).select('id').single();
+  $('n-ok').disabled=false;
+  if(error){console.error(error);return err(/policy|permission/i.test(error.message)?'Falta activar las reservas manuales en Supabase (código 12).':'No se pudo guardar: '+error.message)}
+  nd.close();
+  let msg='Reserva guardada';
+  try{const {data:{session}}=await db.auth.getSession();
+    const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:data.id,action:did?'confirm':'manual'})});const j=await r.json().catch(()=>({}));
+    if(did)msg+=' y confirmada'+(row.email?'. Correo enviado al cliente':'')+(j.driver?' y al conductor.':'.');else msg+=row.email&&j.ok&&!j.skipped?'. Le enviamos el acuse al cliente.':'.';
+  }catch(x){}
+  toast(msg);loadBookings();
+});
+}
 start();
 }
 </script>

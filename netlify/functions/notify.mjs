@@ -148,6 +148,18 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       return json(200, { ok: true });
     }
 
+    // 1b) Reserva cargada a mano en el panel → acuse al cliente (si dejó correo)
+    if (body.action === 'manual') {
+      if (!(await isAdmin(req))) return json(403, { error: 'not admin' });
+      if (!/@/.test(b.email || '')) return json(200, { ok: true, skipped: 'no email' });
+      const L = lng(b), t = TX[L];
+      const ack = `<p style="font-size:15px;color:#333">${esc(t.ackP(b.name, b.fare))}</p>
+<p style="font-size:13px;color:#6b6455">${t.ref}: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>${tripTableL(b, L)}${tripBtn(b, t)}
+<p style="font-size:13px;color:#6b6455;margin-top:18px">${t.help}</p>`;
+      await send(b.email, `${t.ackS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.ackT, ack), process.env.NOTIFY_TO);
+      return json(200, { ok: true });
+    }
+
     // 2) Conductor asignado → correo al cliente (solo un administrador puede pedirlo)
     if (body.action === 'confirm') {
       const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -164,8 +176,10 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
 <table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row(t.drv, d.name)}${row(t.tel, d.phone)}${d.vehicle ? row(t.veh, d.vehicle) : ''}${d.plate ? row(t.plate, d.plate) : ''}</table>
 ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
 <p style="font-size:13px;color:#6b6455;margin-top:18px">${t.ref}: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b> · ${t.help}</p>`;
-      await send(b.email, `${t.okS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.okT, inner), process.env.NOTIFY_TO);
-      await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ client_notified: true }), headers: { Prefer: 'return=minimal' } });
+      if (/@/.test(b.email || '')) {
+        await send(b.email, `${t.okS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.okT, inner), process.env.NOTIFY_TO);
+        await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ client_notified: true }), headers: { Prefer: 'return=minimal' } });
+      }
       // correo al conductor con los datos del pasajero
       let driverSent = false;
       if (d.email) {
@@ -188,6 +202,7 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
         const url = `${SITE}/valorar.html?t=${r.token}`;
         try {
           if (r.role === 'pasajero') {
+            if (!/@/.test(b.email || '')) continue;
             const L = lng(b), t = RT[L];
             const inner = `<p style="font-size:15px;color:#333">${esc(t.p(b.name.split(' ')[0], fdate(b.trip_date), b.driver ? b.driver.name.split(' ')[0] : ''))}</p>${starsRow(url)}<p style="font-size:12px;color:#8a8270;margin:0">${t.h}</p>${btn(url, t.b)}`;
             await send(b.email, `${t.s} · ${fdate(b.trip_date)}`, shellL(L, t.t, inner), process.env.NOTIFY_TO);
