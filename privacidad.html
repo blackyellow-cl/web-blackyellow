@@ -28,6 +28,13 @@ a{color:#e8b860}
 @media(max-width:480px){#back{display:none}}
 footer{border-top:1px solid #3a3224;color:#9d9682;font-size:14px}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0a0907">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Black & Yellow">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
 <header><div class="w"><a href="/"><img src="logo.png" alt="Black &amp; Yellow, volver al inicio"></a><div class="hr"><div class="lg" role="group" aria-label="Idioma / Language"><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button><button type="button" data-l="pt">PT</button></div><a class="b" href="/" id="back">← Volver al sitio</a></div></div></header>
@@ -163,5 +170,6 @@ const set=l=>{if(!B[l])l='es';document.querySelectorAll('[data-lg]').forEach(d=>
 let l='es';try{l=localStorage.getItem('by-lang')||(navigator.language||'es').slice(0,2)}catch(e){}
 document.querySelectorAll('.lg button').forEach(b=>b.addEventListener('click',()=>set(b.dataset.l)));set(l);}
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
 </body>
 </html>

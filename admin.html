@@ -144,6 +144,13 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 .v-foot b{color:#1a1814;font-size:12.5px;letter-spacing:.06em}
 .v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
 </style>
+<link rel="manifest" href="/admin.webmanifest">
+<meta name="theme-color" content="#0a0907">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="B&Y Panel">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
 <header><img src="logo.png" alt="Black &amp; Yellow"><h1>Panel de reservas</h1><span class="sp"></span><span class="count" id="who"></span><button class="btn" id="out" hidden>Salir</button></header>
@@ -694,5 +701,6 @@ start();
 }
 </script>
 <div id="print"></div>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
 </body>
 </html>

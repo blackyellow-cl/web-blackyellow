@@ -130,6 +130,13 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .ac-l li{padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1.35;color:#f3eee2}.ac-l li small{display:block;color:#9d9682;font-size:12px}
 .ac-l li[aria-selected=true],.ac-l li:hover{background:rgba(232,184,96,.14)}.ac-l .pw{cursor:default;text-align:right;font-size:11px;color:#7d776a;padding:4px 8px}.ac-l .pw:hover{background:none}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0a0907">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Black & Yellow">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
 <header><div class="w"><a href="/"><img src="logo.png" alt="Black &amp; Yellow, volver al inicio"></a><span class="sp"></span><div class="lg" role="group" aria-label="Idioma / Language"><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button><button type="button" data-l="pt">PT</button></div><a class="b hb" href="/#reservar">Reservar un traslado</a></div></header>
@@ -473,5 +480,6 @@ if(inp){
 }
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
 </body>
 </html>

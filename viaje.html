@@ -42,6 +42,13 @@ input:focus{outline:2px solid var(--gold);border-color:transparent}
 footer{text-align:center;color:var(--dim);font-size:12.5px;padding:16px}footer a{color:var(--gold)}
 @media(max-width:420px){.row{grid-template-columns:1fr}.acts{grid-template-columns:1fr}}
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0a0907">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Black & Yellow">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
 <header><a href="/"><img src="logo.png" alt="Black &amp; Yellow"></a><span class="sp"></span><div class="lg" role="group" aria-label="Idioma"><button data-l="es" aria-pressed="true">ES</button><button data-l="en" aria-pressed="false">EN</button><button data-l="pt" aria-pressed="false">PT</button></div></header>
@@ -88,5 +95,6 @@ function setL(l){L=l;try{localStorage.setItem('by-lang',l)}catch(x){}document.do
 document.querySelectorAll('.lg button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.l)));
 setL(L);
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
 </body>
 </html>
