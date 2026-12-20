@@ -55,7 +55,8 @@ th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);font-s
 th{color:var(--gold);font-weight:600}
 dialog#nd{background:var(--card);color:var(--ink);border:1px solid var(--gold);border-radius:16px;max-width:760px;width:calc(100% - 24px);padding:20px}
 dialog#nd::backdrop{background:rgba(0,0,0,.7)}
-.nf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}.nf h2{grid-column:1/-1;margin:0 0 4px;font-size:19px}.nf h2 small,.nf label small{color:var(--dim);font-weight:400;font-size:12px}.nf label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}.nf input,.nf select{width:100%}.nf .s2{grid-column:span 2}.nf .s3{grid-column:1/-1}.nf .nbtn{display:flex;justify-content:flex-end;gap:10px}.nf .err{color:#ffb4b4;margin:0;min-height:18px;font-size:13px}
+.nf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}.nf h2{grid-column:1/-1;margin:0 0 4px;font-size:19px}.nf h2 small,.nf label small{color:var(--dim);font-weight:400;font-size:12px}.nf label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}.nf input,.nf select{width:100%}.nf .s2{grid-column:span 2}.nf .s3{grid-column:1/-1}.nf .nbtn{display:flex;justify-content:flex-end;gap:10px}.nf .vh{display:block;color:var(--gold);font-size:11.5px;margin-top:3px;min-height:14px}.nac{position:relative}.ac-l{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:#121110;border:1px solid rgba(232,184,96,.45);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-height:260px;overflow:auto}.ac-l li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;line-height:1.35}.ac-l li small{display:block;color:var(--dim);font-size:12px}.ac-l li[aria-selected=true],.ac-l li:hover{background:rgba(232,184,96,.14)}.ac-l .pw{cursor:default;text-align:right;font-size:11px;color:#7d776a}
+.nf .err{color:#ffb4b4;margin:0;min-height:18px;font-size:13px}
 @media(max-width:640px){.nf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.nf .s2{grid-column:1/-1}}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1a14;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:9}
 [hidden]{display:none!important}
@@ -197,7 +198,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 <div><label for="n-fl">N° de vuelo</label><input id="n-fl" placeholder="LA123"></div>
 <div><label for="n-p">Pasajeros *</label><input id="n-p" type="number" min="1" max="7" value="1" required></div>
 <div><label for="n-m">Maletas</label><input id="n-m" type="number" min="0" max="20" value="1"></div>
-<div><label for="n-v">Valor ($)</label><input id="n-v" type="number" min="0" step="500" placeholder="23000"></div>
+<div><label for="n-v">Valor ($)</label><input id="n-v" type="number" min="0" step="500" placeholder="23000"><small id="n-vh" class="vh"></small></div>
 <div class="s2"><label for="n-n">Nombre del pasajero *</label><input id="n-n" required></div>
 <div><label for="n-t">Teléfono *</label><input id="n-t" required placeholder="+56 9 ..."></div>
 <div class="s2"><label for="n-e">Correo <small>(para enviarle la confirmación)</small></label><input id="n-e" type="email" placeholder="opcional"></div>
@@ -637,6 +638,56 @@ $('nf').addEventListener('submit',async ev=>{ev.preventDefault();
     if(did)msg+=' y confirmada'+(row.email?'. Correo enviado al cliente':'')+(j.driver?' y al conductor.':'.');else msg+=row.email&&j.ok&&!j.skipped?'. Le enviamos el acuse al cliente.':'.';
   }catch(x){}
   toast(msg);loadBookings();
+});
+}
+
+// ---- Google Maps + valor automático en la nueva reserva ----
+{
+const FARE={"Santiago":[23000,40000],"Cerrillos":[21000,40000],"Cerro Navia":[20000,40000],"Conchalí":[20000,40000],"El Bosque":[34000,56000],"Estación Central":[20000,40000],"Huechuraba":[23000,40000],"Independencia":[20000,40000],"La Cisterna":[31000,51000],"La Florida":[36000,59000],"La Granja":[34000,56000],"La Pintana":[40000,66000],"La Reina":[43000,61000],"Las Condes":[34000,56000],"Lo Barnechea":[45000,65000],"Lo Espejo":[26000,44000],"Lo Prado":[20000,40000],"Macul":[33000,55000],"Maipú":[24000,40000],"Ñuñoa":[30000,49000],"Pedro Aguirre Cerda":[23000,40000],"Peñalolén":[45000,65000],"Providencia":[28000,46000],"Pudahuel":[20000,40000],"Quilicura":[20000,40000],"Quinta Normal":[20000,40000],"Recoleta":[22000,40000],"Renca":[20000,40000],"San Joaquín":[30000,49000],"San Miguel":[28000,46000],"San Ramón":[33000,55000],"Vitacura":[30000,49000],"Puente Alto":[47000,79000],"Pirque":[63000,92000],"San José de Maipo":[81000,119000],"Colina":[43000,62000],"Lampa":[33000,48000],"Tiltil":[64000,94000],"San Bernardo":[36000,59000],"Buin":[59000,101000],"Calera de Tango":[47000,66000],"Paine":[72000,124000],"Melipilla":[89000,130000],"Alhué":[133000,196000],"Curacaví":[59000,86000],"María Pinto":[58000,85000],"San Pedro":[128000,188000],"Talagante":[59000,86000],"El Monte":[66000,96000],"Isla de Maipo":[69000,101000],"Padre Hurtado":[35000,51000],"Peñaflor":[44000,64000],"Valparaíso":[122000,212000],"Viña del Mar":[129000,223000],"Concón":[133000,231000],"Quintero":[159000,278000],"Puchuncaví":[161000,281000],"Casablanca":[85000,145000],"Quilpué":[123000,213000],"Villa Alemana":[119000,205000],"Limache":[115000,199000],"Olmué":[110000,190000],"Quillota":[122000,214000],"La Calera":[112000,196000],"Hijuelas":[107000,187000],"La Cruz":[119000,209000],"Nogales":[119000,209000],"San Antonio":[121000,211000],"Cartagena":[119000,207000],"El Tabo":[120000,208000],"El Quisco":[118000,205000],"Algarrobo":[115000,199000],"Santo Domingo":[127000,221000],"San Felipe":[99000,173000],"Llaillay":[92000,160000],"Catemu":[102000,178000],"Panquehue":[102000,178000],"Putaendo":[117000,205000],"Santa María":[105000,184000],"Los Andes":[95000,166000],"Calle Larga":[99000,173000],"Rinconada":[92000,160000],"San Esteban":[102000,178000],"La Ligua":[172000,300000],"Cabildo":[182000,318000],"Papudo":[180000,314000],"Zapallar":[172000,300000],"Petorca":[212000,372000],"Rancagua":[108000,188000],"Codegua":[93000,161000],"Coinco":[122000,214000],"Coltauco":[126000,221000],"Doñihue":[116000,203000],"Graneros":[93000,161000],"Las Cabras":[154000,270000],"Machalí":[116000,203000],"Malloa":[145000,254000],"Mostazal":[78000,134000],"Olivar":[112000,196000],"Peumo":[159000,279000],"Pichidegua":[143000,250000],"Quinta de Tilcoco":[133000,232000],"Rengo":[134000,234000],"Requínoa":[120000,210000],"San Vicente de Tagua Tagua":[154000,270000],"Pichilemu":[264000,468000],"La Estrella":[219000,387000],"Litueche":[209000,369000],"Marchigüe":[234000,414000],"Navidad":[199000,351000],"Paredones":[279000,495000],"San Fernando":[159000,279000],"Chépica":[209000,369000],"Chimbarongo":[174000,306000],"Lolol":[234000,414000],"Nancagua":[189000,333000],"Palmilla":[204000,360000],"Peralillo":[214000,378000],"Placilla":[181000,319000],"Pumanque":[234000,414000],"Santa Cruz":[194000,342000],"Las Condes oriente":[43000,61000]};
+const PH_LON=-70.5455,GK='AIzaSyDqrp0UTpHrzzFhyMp5urbcPLJTXPxD_UI',BIAS={rectangle:{low:{latitude:-35.1,longitude:-72.3},high:{latitude:-32.0,longitude:-69.7}}};
+const nz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const FK=Object.keys(FARE).sort((a,b)=>b.length-a.length);
+const findCom=t=>{const n=' '+nz(t).replace(/[^a-z0-9]+/g,' ')+' ';let hit=null;for(const k of FK){const kk=' '+nz(k).replace(/[^a-z0-9]+/g,' ')+' ';if(n.includes(kk)){if(k==='Santiago'&&hit===null){hit=k;continue}if(hit==='Santiago'||hit===null)return k}}return hit};
+let vDirty=false;$('n-v').addEventListener('input',()=>{vDirty=!!$('n-v').value});
+window.nFare=function(){
+  const h=$('n-vh');if($('n-svc').selectedIndex!==0){h.textContent='Eventos y turismo: valor a cotizar';return}
+  const el=$('n-dir').selectedIndex===1?$('n-d'):$('n-o'),gc=el.dataset.com&&FARE[el.dataset.com]?el.dataset.com:null,c0=gc||findCom(el.value),com=(!gc&&c0==='Las Condes')?null:c0;
+  if(!com){h.textContent=c0==='Las Condes'?'Las Condes: elige la dirección de las sugerencias':'';return}
+  const vi=$('n-veh').value==='Van'?1:0,val=FARE[com][vi],lab=com==='Las Condes'?'Las Condes poniente':com;
+  h.textContent='Tarifa '+lab+' · '+$('n-veh').value+': $'+val.toLocaleString('es-CL');
+  if(!vDirty)$('n-v').value=val;
+};
+['n-svc','n-veh','n-dir'].forEach(i=>$(i).addEventListener('change',()=>setTimeout(nFare,0)));
+$('nb').addEventListener('click',()=>{vDirty=false;['n-o','n-d'].forEach(i=>delete $(i).dataset.com);setTimeout(nFare,0)});
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ok=true;
+['n-o','n-d'].forEach(id=>{
+  const inp=$(id);inp.parentElement.classList.add('nac');
+  const ul=document.createElement('ul');ul.className='ac-l';ul.id=id+'-ac';ul.setAttribute('role','listbox');ul.hidden=true;inp.after(ul);
+  inp.setAttribute('role','combobox');inp.setAttribute('aria-autocomplete','list');inp.setAttribute('aria-controls',ul.id);inp.setAttribute('aria-expanded','false');
+  let t=null,tok=null,items=[],act=-1,seq=0;
+  const close=()=>{ul.hidden=true;inp.setAttribute('aria-expanded','false');act=-1};
+  const mark=()=>[...ul.querySelectorAll('li[data-i]')].forEach((li,i)=>li.setAttribute('aria-selected',i===act));
+  async function pick(i){const it=items[i];if(!it)return;close();inp.value=it.full;delete inp.dataset.com;nFare();
+    try{const r=await fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(it.id)+'?sessionToken='+tok+'&languageCode=es',{headers:{'X-Goog-Api-Key':GK,'X-Goog-FieldMask':'formattedAddress,addressComponents,location'}});
+      tok=null;if(!r.ok)return;const p=await r.json(),cs=p.addressComponents||[],f=ty=>cs.find(c=>(c.types||[]).includes(ty));
+      const com=(f('administrative_area_level_3')||f('locality')||{}).longText;
+      if(p.formattedAddress)inp.value=p.formattedAddress.replace(/, Chile$/,'').replace(/\b\d{7}\s+/,'').replace(/, (Región[^,]*|[^,]*Region)$/i,'');
+      if(com){let k=Object.keys(FARE).find(k=>nz(k)===nz(com));if(k==='Las Condes'){const lo=p.location&&p.location.longitude;k=lo==null?null:(lo>PH_LON?'Las Condes oriente':'Las Condes')}if(k)inp.dataset.com=k}
+      nFare();}catch(e){}}
+  async function search(q){const my=++seq;if(!tok)tok=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+    try{const r=await fetch('https://places.googleapis.com/v1/places:autocomplete',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GK},body:JSON.stringify({input:q,includedRegionCodes:['cl'],languageCode:'es',locationBias:BIAS,sessionToken:tok})});
+      if(!r.ok){ok=false;close();return}const j=await r.json();if(my!==seq)return;
+      items=(j.suggestions||[]).filter(s=>s.placePrediction).slice(0,5).map(s=>{const p=s.placePrediction,m=p.structuredFormat||{};return{id:p.placeId,main:(m.mainText||{}).text||p.text.text,sec:(m.secondaryText||{}).text||'',full:p.text.text.replace(/, Chile$/,'')}});
+      if(!items.length){close();return}
+      ul.innerHTML=items.map((x,i)=>'<li role="option" data-i="'+i+'" aria-selected="false">'+esc(x.main)+(x.sec?'<small>'+esc(x.sec.replace(/, Chile$/,''))+'</small>':'')+'</li>').join('')+'<li class="pw" aria-hidden="true">Google</li>';
+      ul.hidden=false;inp.setAttribute('aria-expanded','true');act=-1;}catch(e){ok=false;close()}}
+  inp.addEventListener('input',()=>{delete inp.dataset.com;nFare();clearTimeout(t);const q=inp.value.trim();if(!ok||q.length<3||/^aeropuerto scl/i.test(q)){close();return}t=setTimeout(()=>search(q),250)});
+  inp.addEventListener('keydown',e=>{if(ul.hidden)return;const n=items.length;
+    if(e.key==='ArrowDown'){e.preventDefault();act=(act+1)%n;mark()}else if(e.key==='ArrowUp'){e.preventDefault();act=(act-1+n)%n;mark()}
+    else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}else if(e.key==='Escape'){e.stopPropagation();close()}});
+  ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
+  inp.addEventListener('blur',()=>setTimeout(close,150));
 });
 }
 start();
