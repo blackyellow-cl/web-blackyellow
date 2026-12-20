@@ -46,7 +46,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <header class="top"><div class="wrap">
 <a href="#inicio" aria-label="Black &amp; Yellow, inicio"><img src="logo.png" alt="Black &amp; Yellow"></a>
 <button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="mnav" aria-label="Menú"><span></span><span></span><span></span></button>
-<nav aria-label="Secciones" id="mnav"><a data-i18n="0" href="#servicios">Servicios</a><a data-i18n="1" href="#turismo">Turismo</a><a data-i18n="2" href="#tarifas">Tarifas</a><a data-i18n="3" href="#reservar">Reservar</a><a data-i18n="4" href="#conductores">Trabaja con nosotros</a><a data-i18n="5" href="#contacto">Contacto</a></nav>
+<nav aria-label="Secciones" id="mnav"><a data-i18n="0" href="#servicios">Servicios</a><a data-i18n="3" href="#reservar">Reservar</a><a data-i18n="1" href="#turismo">Turismo</a><a data-i18n="2" href="#tarifas">Tarifas</a><a data-i18n="4" href="#conductores">Trabaja con nosotros</a><a data-i18n="5" href="#contacto">Contacto</a></nav>
 <div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-l="es" aria-pressed="true">ES</button><button type="button" data-l="en" aria-pressed="false">EN</button><button type="button" data-l="pt" aria-pressed="false">PT</button></div>
 <a class="btn sup" href="https://wa.me/56950160664" target="_blank" rel="noopener" data-i18n="s1">Soporte 24/7</a>
 </div></header>
@@ -153,20 +153,80 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <h2 data-i18n="17">Servicios</h2>
 <p data-i18n="18" class="lead">Cuatro formas de moverte con nosotros. Todos los viajes se coordinan con anticipación y con precio acordado.</p>
 <div class="cards">
-<article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
-<h3 data-i18n="19">Taxi al aeropuerto</h3><p data-i18n="20">Ida y regreso al aeropuerto, coordinando el retiro según el horario de tu vuelo.</p>
-<ul><li data-i18n="21">Retiro en tu casa, hotel u oficina en la RM, V y VI Región</li><li data-i18n="22">Sedán o van, con espacio para maletas</li><li data-i18n="23">Aeropuerto Arturo Merino Benítez (SCL)</li></ul></article>
-<article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M12 2l2.4 5.6L20 8.2l-4.3 3.9 1.3 6L12 15.1 7 18.1l1.3-6L4 8.2l5.6-.6z"/></svg></div>
-<h3 data-i18n="24">Eventos</h3><p data-i18n="25">Matrimonios, cenas, fiestas y eventos corporativos. Llegas y vuelves sin preocuparte de manejar.</p>
-<ul><li data-i18n="26">Traslado de invitados o ejecutivos</li><li data-i18n="27">Viajes de ida, vuelta o por horas</li><li data-i18n="28">Coordinación previa de horarios</li></ul></article>
-<article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M3 20l6-14 4 8 3-5 5 11z"/></svg></div>
-<h3 data-i18n="29">Turismo y viajes especiales</h3><p data-i18n="30">Centros de ski, playas y valles del vino, con conductor dedicado y a tu ritmo. Ideal para turistas que llegan a Chile.</p>
-<ul><li data-i18n="31">Directo desde el aeropuerto o tu hotel</li><li data-i18n="32">Paradas y esperas acordadas</li><li data-i18n="33">Precio cerrado por destino</li></ul></article>
-<article class="card corp"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M9 3h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V5a2 2 0 0 1 2-2zm0 4h6V5H9zm-5 4v2h16v-2z"/></svg></div>
-<h3 data-i18n="34">Servicios corporativos</h3><p data-i18n="35">Soluciones de traslado para empresas, con un canal de atención exclusivo.</p>
+<article class="card"><details><summary><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div><h3 data-i18n="19">Taxi al aeropuerto</h3><span class="chev" aria-hidden="true"></span></summary><div class="cd"><p data-i18n="20">Ida y regreso al aeropuerto, coordinando el retiro según el horario de tu vuelo.</p>
+<ul><li data-i18n="21">Retiro en tu casa, hotel u oficina en la RM, V y VI Región</li><li data-i18n="22">Sedán o van, con espacio para maletas</li><li data-i18n="23">Aeropuerto Arturo Merino Benítez (SCL)</li></ul></div></details></article>
+<article class="card"><details><summary><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M12 2l2.4 5.6L20 8.2l-4.3 3.9 1.3 6L12 15.1 7 18.1l1.3-6L4 8.2l5.6-.6z"/></svg></div><h3 data-i18n="24">Eventos</h3><span class="chev" aria-hidden="true"></span></summary><div class="cd"><p data-i18n="25">Matrimonios, cenas, fiestas y eventos corporativos. Llegas y vuelves sin preocuparte de manejar.</p>
+<ul><li data-i18n="26">Traslado de invitados o ejecutivos</li><li data-i18n="27">Viajes de ida, vuelta o por horas</li><li data-i18n="28">Coordinación previa de horarios</li></ul></div></details></article>
+<article class="card"><details><summary><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M3 20l6-14 4 8 3-5 5 11z"/></svg></div><h3 data-i18n="29">Turismo y viajes especiales</h3><span class="chev" aria-hidden="true"></span></summary><div class="cd"><p data-i18n="30">Centros de ski, playas y valles del vino, con conductor dedicado y a tu ritmo. Ideal para turistas que llegan a Chile.</p>
+<ul><li data-i18n="31">Directo desde el aeropuerto o tu hotel</li><li data-i18n="32">Paradas y esperas acordadas</li><li data-i18n="33">Precio cerrado por destino</li></ul></div></details></article>
+<article class="card corp"><details><summary><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M9 3h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V5a2 2 0 0 1 2-2zm0 4h6V5H9zm-5 4v2h16v-2z"/></svg></div><h3 data-i18n="34">Servicios corporativos</h3><span class="chev" aria-hidden="true"></span></summary><div class="cd"><p data-i18n="35">Soluciones de traslado para empresas, con un canal de atención exclusivo.</p>
 <ul><li data-i18n="36">Traslado de ejecutivos y visitas</li><li data-i18n="37">Servicios recurrentes y convenios</li><li data-i18n="38">Atención dedicada para empresas</li></ul>
-<a data-i18n="39" class="corp-btn" data-wa="corp" href="https://wa.me/56934512127?text=Hola%20Black%20%26%20Yellow%2C%20escribo%20por%20servicios%20corporativos%20para%20mi%20empresa." target="_blank" rel="noopener">Contacto empresas: +56 9 3451 2127</a></article>
+<a data-i18n="39" class="corp-btn" data-wa="corp" href="https://wa.me/56934512127?text=Hola%20Black%20%26%20Yellow%2C%20escribo%20por%20servicios%20corporativos%20para%20mi%20empresa." target="_blank" rel="noopener">Contacto empresas: +56 9 3451 2127</a></div></details></article>
 </div>
+</div></section>
+
+<style>
+#reservar{background:#000;color:#f5f0e4;border-top:4px solid var(--gold)}
+#reservar .lead{color:#c9bfa6}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:40px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.steps li{display:flex;gap:14px;align-items:flex-start}
+.steps b{flex:none;width:36px;height:36px;border-radius:50%;background:var(--gold);color:#000;display:grid;place-items:center}
+form{background:#1a1814;border:1px solid #e8b860;border-radius:20px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+form .full{grid-column:1/-1}
+label{display:block;font-size:14px;color:#c9bfa6;margin-bottom:4px}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid #3a3224;border-radius:12px;background:#0b0a08;color:#f5f0e4;font:16px Poppins,sans-serif}
+textarea{min-height:80px;resize:vertical}
+form .btn{width:100%}
+.hint{font-size:13px;color:#aaa08c;margin:0}
+.req-mark{color:#e8b860}
+label.rq::after{content:" *";color:#e8b860}
+#r-go .wi{width:18px;height:18px}
+#r-go.book{background:var(--grad);color:#000;font-size:17px;letter-spacing:.02em;box-shadow:0 0 0 1px rgba(255,230,170,.5) inset,0 8px 28px rgba(232,184,96,.4)}
+#r-go.quo{background:rgba(232,184,96,.08);color:#f0c674;border:1.5px solid #e8b860;font-size:17px;box-shadow:0 0 22px rgba(232,184,96,.2)}
+#r-go.quo:hover{background:rgba(232,184,96,.16)}
+.fare{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:rgba(232,184,96,.1);border:1px solid rgba(232,184,96,.45);color:#f5f0e4;font-size:15px;text-align:center}
+.fare b{color:#f0c674;font-size:19px}
+.quote{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:rgba(232,184,96,.07);border:1px dashed rgba(232,184,96,.45);color:#e9e1cc;font-size:15px;text-align:center}
+#r-go.book:hover{box-shadow:0 0 0 1px rgba(255,230,170,.7) inset,0 12px 36px rgba(232,184,96,.55)}
+.maps{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#f0c674;text-decoration:none}
+.maps svg{width:14px;height:14px}
+.maps:hover{text-decoration:underline}
+.tel{display:flex;gap:8px}
+.tel #r-pre{flex:0 0 76px;text-align:center}
+.err{margin:6px 0 0;color:#ff8a7a;font-size:14px}
+#r-form-x,[aria-invalid=true]{border-color:#ff8a7a;box-shadow:0 0 0 3px rgba(255,138,122,.18)}
+[hidden]{display:none!important}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="reservar"><div class="wrap split">
+<div>
+<h2 data-i18n="67">Reserva en 1 minuto</h2>
+<p data-i18n="68" class="lead">Completa los datos y se abrirá WhatsApp con tu mensaje listo para enviar. Te respondemos con el valor y la confirmación.</p>
+<aside class="sum" id="r-sum" aria-live="polite"></aside>
+</div>
+<form id="fr" novalidate>
+<datalist id="comunas"><option value="Algarrobo, V Región"><option value="Alhué, RM"><option value="Buin, RM"><option value="Cabildo, V Región"><option value="Calera de Tango, RM"><option value="Calle Larga, V Región"><option value="Cartagena, V Región"><option value="Casablanca, V Región"><option value="Catemu, V Región"><option value="Cerrillos, RM"><option value="Cerro Navia, RM"><option value="Chimbarongo, VI Región"><option value="Chépica, VI Región"><option value="Codegua, VI Región"><option value="Coinco, VI Región"><option value="Colina, RM"><option value="Coltauco, VI Región"><option value="Conchalí, RM"><option value="Concón, V Región"><option value="Curacaví, RM"><option value="Doñihue, VI Región"><option value="El Bosque, RM"><option value="El Monte, RM"><option value="El Quisco, V Región"><option value="El Tabo, V Región"><option value="Estación Central, RM"><option value="Graneros, VI Región"><option value="Hijuelas, V Región"><option value="Huechuraba, RM"><option value="Independencia, RM"><option value="Isla de Maipo, RM"><option value="La Calera, V Región"><option value="La Cisterna, RM"><option value="La Cruz, V Región"><option value="La Estrella, VI Región"><option value="La Florida, RM"><option value="La Granja, RM"><option value="La Ligua, V Región"><option value="La Pintana, RM"><option value="La Reina, RM"><option value="Lampa, RM"><option value="Las Cabras, VI Región"><option value="Las Condes, RM"><option value="Limache, V Región"><option value="Litueche, VI Región"><option value="Llaillay, V Región"><option value="Lo Barnechea, RM"><option value="Lo Espejo, RM"><option value="Lo Prado, RM"><option value="Lolol, VI Región"><option value="Los Andes, V Región"><option value="Machalí, VI Región"><option value="Macul, RM"><option value="Maipú, RM"><option value="Malloa, VI Región"><option value="Marchigüe, VI Región"><option value="María Pinto, RM"><option value="Melipilla, RM"><option value="Mostazal, VI Región"><option value="Nancagua, VI Región"><option value="Navidad, VI Región"><option value="Nogales, V Región"><option value="Olivar, VI Región"><option value="Olmué, V Región"><option value="Padre Hurtado, RM"><option value="Paine, RM"><option value="Palmilla, VI Región"><option value="Panquehue, V Región"><option value="Papudo, V Región"><option value="Paredones, VI Región"><option value="Pedro Aguirre Cerda, RM"><option value="Peralillo, VI Región"><option value="Petorca, V Región"><option value="Peumo, VI Región"><option value="Peñaflor, RM"><option value="Peñalolén, RM"><option value="Pichidegua, VI Región"><option value="Pichilemu, VI Región"><option value="Pirque, RM"><option value="Placilla, VI Región"><option value="Providencia, RM"><option value="Puchuncaví, V Región"><option value="Pudahuel, RM"><option value="Puente Alto, RM"><option value="Pumanque, VI Región"><option value="Putaendo, V Región"><option value="Quilicura, RM"><option value="Quillota, V Región"><option value="Quilpué, V Región"><option value="Quinta Normal, RM"><option value="Quinta de Tilcoco, VI Región"><option value="Quintero, V Región"><option value="Rancagua, VI Región"><option value="Recoleta, RM"><option value="Renca, RM"><option value="Rengo, VI Región"><option value="Requínoa, VI Región"><option value="Rinconada, V Región"><option value="San Antonio, V Región"><option value="San Bernardo, RM"><option value="San Esteban, V Región"><option value="San Felipe, V Región"><option value="San Fernando, VI Región"><option value="San Joaquín, RM"><option value="San José de Maipo, RM"><option value="San Miguel, RM"><option value="San Pedro, RM"><option value="San Ramón, RM"><option value="San Vicente de Tagua Tagua, VI Región"><option value="Santa Cruz, VI Región"><option value="Santa María, V Región"><option value="Santiago, RM"><option value="Santo Domingo, V Región"><option value="Talagante, RM"><option value="Tiltil, RM"><option value="Valparaíso, V Región"><option value="Villa Alemana, V Región"><option value="Vitacura, RM"><option value="Viña del Mar, V Región"><option value="Zapallar, V Región"><option value="Ñuñoa, RM"></datalist>
+<div class="f2 sw" id="w-tipo"><label data-i18n="72" for="r-tipo">Servicio</label><select id="r-tipo"><option data-i18n="73">Aeropuerto</option><option data-i18n="74">Evento</option><option data-i18n="75">Turismo / viaje fuera de la ciudad</option></select></div>
+<div class="f2 sw" id="w-veh"><label class="rq" data-i18n="v3" for="r-veh">Vehículo</label><select id="r-veh"><option data-i18n="v4">Sedán</option><option data-i18n="v5">Van</option></select></div>
+<div class="f2" id="dir-wrap"><label data-i18n="f1" for="r-dir">Trayecto</label><select id="r-dir"><option value="to" data-i18n="f2">Hacia el aeropuerto</option><option value="from" data-i18n="f3">Desde el aeropuerto (llego en vuelo)</option></select></div>
+<div class="f6" id="vuelo-wrap" hidden><label for="r-vuelo"><span data-i18n="f4">Número de vuelo</span> <span class="req-mark">*</span></label><input id="r-vuelo" autocomplete="off" placeholder="Ej: LA800" data-i18n-placeholder="fv" aria-describedby="r-err" style="text-transform:uppercase"><p class="err" id="r-err" data-i18n="f5" hidden>El número de vuelo es obligatorio cuando te recogemos en el aeropuerto: con él coordinamos tu retiro según la llegada.</p></div>
+<div class="f3"><label class="rq" data-i18n="76" for="r-orig">Desde</label><input id="r-orig" list="comunas" autocomplete="street-address" placeholder="Dirección exacta" data-i18n-placeholder="a1"><a class="maps" id="m-orig" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-i18n="mp">Ver en Google Maps</span></a><select id="r-orig-t" hidden><option value="nac" data-i18n="t1">Terminal Nacional</option><option value="int" data-i18n="t2">Terminal Internacional</option></select><p class="err" id="e-orig" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="f3"><label class="rq" data-i18n="77" for="r-dest">Hacia</label><input id="r-dest" list="comunas" placeholder="Aeropuerto, evento o ciudad" data-i18n-placeholder="a2"><a class="maps" id="m-dest" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-i18n="mp">Ver en Google Maps</span></a><select id="r-dest-t" hidden><option value="nac" data-i18n="t1">Terminal Nacional</option><option value="int" data-i18n="t2">Terminal Internacional</option></select><p class="err" id="e-dest" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="f2 m1"><label class="rq" data-i18n="78" for="r-fecha">Fecha</label><input id="r-fecha" type="date"><p class="err" id="e-fecha" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="f2 m1"><label class="rq" for="r-hora"><span data-i18n="79" id="l-hora">Hora de retiro</span><span data-i18n="f6" id="l-lleg" hidden>Hora de llegada del vuelo</span></label><input id="r-hora" type="time"><p class="err" id="e-hora" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="f1 m1"><label class="rq" data-i18n="80" for="r-pax">Pasajeros</label><input id="r-pax" type="number" min="1" max="20" inputmode="numeric" placeholder="Ej: 2" data-i18n-placeholder="a3"><p class="err" id="e-pax" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="f1 m1"><label class="rq" data-i18n="81" for="r-mal">Maletas</label><input id="r-mal" type="number" min="0" max="20" inputmode="numeric" placeholder="Ej: 2" data-i18n-placeholder="a3"><p class="err" id="e-mal" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="f2"><label class="rq" data-i18n="82" for="r-nom">Tu nombre</label><input id="r-nom" autocomplete="name"><p class="err" id="e-nom" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="f2 m1 mf"><label for="r-tel"><span data-i18n="p1">Teléfono</span> <span class="req-mark">*</span></label><div class="tel"><input id="r-pre" value="+56" inputmode="tel" autocomplete="tel-country-code" aria-label="Prefijo" data-i18n-aria-label="pp"><input id="r-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="9 1234 5678" aria-describedby="e-tel"></div><p class="err" id="e-tel" data-i18n="p3" hidden>Ingresa tu teléfono para confirmar la reserva.</p></div>
+<div class="f2 m1 mf"><label for="r-mail"><span data-i18n="p2">Correo electrónico</span> <span class="req-mark">*</span></label><input id="r-mail" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" data-i18n-placeholder="pm" aria-describedby="e-mail"><p class="err" id="e-mail" data-i18n="p4" hidden>Ingresa un correo válido, por ejemplo nombre@correo.com.</p></div>
+<div class="full"><label data-i18n="83" for="r-obs">Comentarios (opcional)</label><textarea id="r-obs" placeholder="Silla de bebé, paradas, equipaje especial…" data-i18n-placeholder="a4"></textarea></div>
+<p class="full quote" id="r-quote" hidden></p>
+<p class="full fare" id="r-fare" hidden></p>
+<div class="full"><a class="btn wa" id="r-go" href="https://wa.me/56950160664" target="_blank" rel="noopener"><svg class="wi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="r-go-t">Enviar por WhatsApp</span></a></div>
+<p data-i18n="85" class="hint full">Atención 24/7. Si WhatsApp no se abre, escríbenos al +56 9 5016 0664.</p>
+</form>
 </div></section>
 
 <style>
@@ -275,69 +335,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 </div>
 </div></section>
 
-<style>
-#reservar{background:#000;color:#f5f0e4;border-top:4px solid var(--gold)}
-#reservar .lead{color:#c9bfa6}
-.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:40px;align-items:start}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:18px}
-.steps li{display:flex;gap:14px;align-items:flex-start}
-.steps b{flex:none;width:36px;height:36px;border-radius:50%;background:var(--gold);color:#000;display:grid;place-items:center}
-form{background:#1a1814;border:1px solid #e8b860;border-radius:20px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-form .full{grid-column:1/-1}
-label{display:block;font-size:14px;color:#c9bfa6;margin-bottom:4px}
-input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid #3a3224;border-radius:12px;background:#0b0a08;color:#f5f0e4;font:16px Poppins,sans-serif}
-textarea{min-height:80px;resize:vertical}
-form .btn{width:100%}
-.hint{font-size:13px;color:#aaa08c;margin:0}
-.req-mark{color:#e8b860}
-label.rq::after{content:" *";color:#e8b860}
-#r-go .wi{width:18px;height:18px}
-#r-go.book{background:var(--grad);color:#000;font-size:17px;letter-spacing:.02em;box-shadow:0 0 0 1px rgba(255,230,170,.5) inset,0 8px 28px rgba(232,184,96,.4)}
-#r-go.quo{background:rgba(232,184,96,.08);color:#f0c674;border:1.5px solid #e8b860;font-size:17px;box-shadow:0 0 22px rgba(232,184,96,.2)}
-#r-go.quo:hover{background:rgba(232,184,96,.16)}
-.fare{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:rgba(232,184,96,.1);border:1px solid rgba(232,184,96,.45);color:#f5f0e4;font-size:15px;text-align:center}
-.fare b{color:#f0c674;font-size:19px}
-.quote{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:rgba(232,184,96,.07);border:1px dashed rgba(232,184,96,.45);color:#e9e1cc;font-size:15px;text-align:center}
-#r-go.book:hover{box-shadow:0 0 0 1px rgba(255,230,170,.7) inset,0 12px 36px rgba(232,184,96,.55)}
-.maps{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#f0c674;text-decoration:none}
-.maps svg{width:14px;height:14px}
-.maps:hover{text-decoration:underline}
-.tel{display:flex;gap:8px}
-.tel #r-pre{flex:0 0 76px;text-align:center}
-.err{margin:6px 0 0;color:#ff8a7a;font-size:14px}
-#r-form-x,[aria-invalid=true]{border-color:#ff8a7a;box-shadow:0 0 0 3px rgba(255,138,122,.18)}
-[hidden]{display:none!important}
-@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){form{grid-template-columns:minmax(0,1fr)}}
-</style>
-<section id="reservar"><div class="wrap split">
-<div>
-<h2 data-i18n="67">Reserva en 1 minuto</h2>
-<p data-i18n="68" class="lead">Completa los datos y se abrirá WhatsApp con tu mensaje listo para enviar. Te respondemos con el valor y la confirmación.</p>
-<aside class="sum" id="r-sum" aria-live="polite"></aside>
-</div>
-<form id="fr" novalidate>
-<datalist id="comunas"><option value="Algarrobo, V Región"><option value="Alhué, RM"><option value="Buin, RM"><option value="Cabildo, V Región"><option value="Calera de Tango, RM"><option value="Calle Larga, V Región"><option value="Cartagena, V Región"><option value="Casablanca, V Región"><option value="Catemu, V Región"><option value="Cerrillos, RM"><option value="Cerro Navia, RM"><option value="Chimbarongo, VI Región"><option value="Chépica, VI Región"><option value="Codegua, VI Región"><option value="Coinco, VI Región"><option value="Colina, RM"><option value="Coltauco, VI Región"><option value="Conchalí, RM"><option value="Concón, V Región"><option value="Curacaví, RM"><option value="Doñihue, VI Región"><option value="El Bosque, RM"><option value="El Monte, RM"><option value="El Quisco, V Región"><option value="El Tabo, V Región"><option value="Estación Central, RM"><option value="Graneros, VI Región"><option value="Hijuelas, V Región"><option value="Huechuraba, RM"><option value="Independencia, RM"><option value="Isla de Maipo, RM"><option value="La Calera, V Región"><option value="La Cisterna, RM"><option value="La Cruz, V Región"><option value="La Estrella, VI Región"><option value="La Florida, RM"><option value="La Granja, RM"><option value="La Ligua, V Región"><option value="La Pintana, RM"><option value="La Reina, RM"><option value="Lampa, RM"><option value="Las Cabras, VI Región"><option value="Las Condes, RM"><option value="Limache, V Región"><option value="Litueche, VI Región"><option value="Llaillay, V Región"><option value="Lo Barnechea, RM"><option value="Lo Espejo, RM"><option value="Lo Prado, RM"><option value="Lolol, VI Región"><option value="Los Andes, V Región"><option value="Machalí, VI Región"><option value="Macul, RM"><option value="Maipú, RM"><option value="Malloa, VI Región"><option value="Marchigüe, VI Región"><option value="María Pinto, RM"><option value="Melipilla, RM"><option value="Mostazal, VI Región"><option value="Nancagua, VI Región"><option value="Navidad, VI Región"><option value="Nogales, V Región"><option value="Olivar, VI Región"><option value="Olmué, V Región"><option value="Padre Hurtado, RM"><option value="Paine, RM"><option value="Palmilla, VI Región"><option value="Panquehue, V Región"><option value="Papudo, V Región"><option value="Paredones, VI Región"><option value="Pedro Aguirre Cerda, RM"><option value="Peralillo, VI Región"><option value="Petorca, V Región"><option value="Peumo, VI Región"><option value="Peñaflor, RM"><option value="Peñalolén, RM"><option value="Pichidegua, VI Región"><option value="Pichilemu, VI Región"><option value="Pirque, RM"><option value="Placilla, VI Región"><option value="Providencia, RM"><option value="Puchuncaví, V Región"><option value="Pudahuel, RM"><option value="Puente Alto, RM"><option value="Pumanque, VI Región"><option value="Putaendo, V Región"><option value="Quilicura, RM"><option value="Quillota, V Región"><option value="Quilpué, V Región"><option value="Quinta Normal, RM"><option value="Quinta de Tilcoco, VI Región"><option value="Quintero, V Región"><option value="Rancagua, VI Región"><option value="Recoleta, RM"><option value="Renca, RM"><option value="Rengo, VI Región"><option value="Requínoa, VI Región"><option value="Rinconada, V Región"><option value="San Antonio, V Región"><option value="San Bernardo, RM"><option value="San Esteban, V Región"><option value="San Felipe, V Región"><option value="San Fernando, VI Región"><option value="San Joaquín, RM"><option value="San José de Maipo, RM"><option value="San Miguel, RM"><option value="San Pedro, RM"><option value="San Ramón, RM"><option value="San Vicente de Tagua Tagua, VI Región"><option value="Santa Cruz, VI Región"><option value="Santa María, V Región"><option value="Santiago, RM"><option value="Santo Domingo, V Región"><option value="Talagante, RM"><option value="Tiltil, RM"><option value="Valparaíso, V Región"><option value="Villa Alemana, V Región"><option value="Vitacura, RM"><option value="Viña del Mar, V Región"><option value="Zapallar, V Región"><option value="Ñuñoa, RM"></datalist>
-<div class="f2 sw" id="w-tipo"><label data-i18n="72" for="r-tipo">Servicio</label><select id="r-tipo"><option data-i18n="73">Aeropuerto</option><option data-i18n="74">Evento</option><option data-i18n="75">Turismo / viaje fuera de la ciudad</option></select></div>
-<div class="f2 sw" id="w-veh"><label class="rq" data-i18n="v3" for="r-veh">Vehículo</label><select id="r-veh"><option data-i18n="v4">Sedán</option><option data-i18n="v5">Van</option></select></div>
-<div class="f2" id="dir-wrap"><label data-i18n="f1" for="r-dir">Trayecto</label><select id="r-dir"><option value="to" data-i18n="f2">Hacia el aeropuerto</option><option value="from" data-i18n="f3">Desde el aeropuerto (llego en vuelo)</option></select></div>
-<div class="f6" id="vuelo-wrap" hidden><label for="r-vuelo"><span data-i18n="f4">Número de vuelo</span> <span class="req-mark">*</span></label><input id="r-vuelo" autocomplete="off" placeholder="Ej: LA800" data-i18n-placeholder="fv" aria-describedby="r-err" style="text-transform:uppercase"><p class="err" id="r-err" data-i18n="f5" hidden>El número de vuelo es obligatorio cuando te recogemos en el aeropuerto: con él coordinamos tu retiro según la llegada.</p></div>
-<div class="f3"><label class="rq" data-i18n="76" for="r-orig">Desde</label><input id="r-orig" list="comunas" autocomplete="street-address" placeholder="Dirección exacta" data-i18n-placeholder="a1"><a class="maps" id="m-orig" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-i18n="mp">Ver en Google Maps</span></a><select id="r-orig-t" hidden><option value="nac" data-i18n="t1">Terminal Nacional</option><option value="int" data-i18n="t2">Terminal Internacional</option></select><p class="err" id="e-orig" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
-<div class="f3"><label class="rq" data-i18n="77" for="r-dest">Hacia</label><input id="r-dest" list="comunas" placeholder="Aeropuerto, evento o ciudad" data-i18n-placeholder="a2"><a class="maps" id="m-dest" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-i18n="mp">Ver en Google Maps</span></a><select id="r-dest-t" hidden><option value="nac" data-i18n="t1">Terminal Nacional</option><option value="int" data-i18n="t2">Terminal Internacional</option></select><p class="err" id="e-dest" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
-<div class="f2 m1"><label class="rq" data-i18n="78" for="r-fecha">Fecha</label><input id="r-fecha" type="date"><p class="err" id="e-fecha" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
-<div class="f2 m1"><label class="rq" for="r-hora"><span data-i18n="79" id="l-hora">Hora de retiro</span><span data-i18n="f6" id="l-lleg" hidden>Hora de llegada del vuelo</span></label><input id="r-hora" type="time"><p class="err" id="e-hora" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
-<div class="f1 m1"><label class="rq" data-i18n="80" for="r-pax">Pasajeros</label><input id="r-pax" type="number" min="1" max="20" inputmode="numeric" placeholder="Ej: 2" data-i18n-placeholder="a3"><p class="err" id="e-pax" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
-<div class="f1 m1"><label class="rq" data-i18n="81" for="r-mal">Maletas</label><input id="r-mal" type="number" min="0" max="20" inputmode="numeric" placeholder="Ej: 2" data-i18n-placeholder="a3"><p class="err" id="e-mal" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
-<div class="f2"><label class="rq" data-i18n="82" for="r-nom">Tu nombre</label><input id="r-nom" autocomplete="name"><p class="err" id="e-nom" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
-<div class="f2 m1 mf"><label for="r-tel"><span data-i18n="p1">Teléfono</span> <span class="req-mark">*</span></label><div class="tel"><input id="r-pre" value="+56" inputmode="tel" autocomplete="tel-country-code" aria-label="Prefijo" data-i18n-aria-label="pp"><input id="r-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="9 1234 5678" aria-describedby="e-tel"></div><p class="err" id="e-tel" data-i18n="p3" hidden>Ingresa tu teléfono para confirmar la reserva.</p></div>
-<div class="f2 m1 mf"><label for="r-mail"><span data-i18n="p2">Correo electrónico</span> <span class="req-mark">*</span></label><input id="r-mail" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" data-i18n-placeholder="pm" aria-describedby="e-mail"><p class="err" id="e-mail" data-i18n="p4" hidden>Ingresa un correo válido, por ejemplo nombre@correo.com.</p></div>
-<div class="full"><label data-i18n="83" for="r-obs">Comentarios (opcional)</label><textarea id="r-obs" placeholder="Silla de bebé, paradas, equipaje especial…" data-i18n-placeholder="a4"></textarea></div>
-<p class="full quote" id="r-quote" hidden></p>
-<p class="full fare" id="r-fare" hidden></p>
-<div class="full"><a class="btn wa" id="r-go" href="https://wa.me/56950160664" target="_blank" rel="noopener"><svg class="wi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="r-go-t">Enviar por WhatsApp</span></a></div>
-<p data-i18n="85" class="hint full">Atención 24/7. Si WhatsApp no se abre, escríbenos al +56 9 5016 0664.</p>
-</form>
-</div></section>
+
 
 <style>
 .req{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 28px;padding:0;list-style:none}
@@ -439,6 +437,21 @@ footer{background:rgba(0,0,0,.6);border-top:1px solid var(--line)}
 .rv{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.hero::before,.band::after{animation:none}}
+</style>
+<style id="svc">
+#servicios .card{padding:0;display:flex;flex-direction:column}
+#servicios details{flex:1}
+#servicios summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:18px 20px}
+#servicios summary::-webkit-details-marker{display:none}
+#servicios summary h3{margin:0;flex:1;font-size:18px}
+#servicios .chev{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;transition:transform .25s,border-color .25s}
+#servicios .chev::before{content:'';width:7px;height:7px;border-right:2px solid #e8b860;border-bottom:2px solid #e8b860;transform:translateY(-2px) rotate(45deg)}
+#servicios details[open] .chev{transform:rotate(180deg);border-color:#e8b860}
+#servicios .cd{padding:0 20px 18px}
+#servicios .cd p{margin:0 0 10px}
+#servicios .corp-btn{margin:14px 0 0}
+#servicios .cards{align-items:start}
+#servicios summary:focus-visible{outline:3px solid #2f6fbf;outline-offset:-3px;border-radius:20px}
 </style>
 <style id="compacto">
 #reservar .split{grid-template-columns:minmax(0,.75fr) minmax(0,1.6fr);gap:36px}
