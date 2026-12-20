@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel de reservas · Black &amp; Yellow</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0907;--card:#15130f;--line:#3a3224;--ink:#f3eee2;--dim:#9d9682;--gold:#e8b860;--grad:linear-gradient(135deg,#f7d68a,#e8b860 55%,#a8721e);--ok:#5cc882;--no:#eb5a5a;--info:#78aaeb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Poppins,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);background:#060608;position:sticky;top:0;z-index:5}
+header img{height:36px}
+header h1{font-size:16px;margin:0;color:var(--gold);font-weight:600}
+header .sp{flex:1}
+main{max-width:1100px;margin:0 auto;padding:20px}
+button,input,select,textarea{font:inherit}
+.btn{min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#1d1a14;color:var(--ink);cursor:pointer;font-weight:500}
+.btn.gold{background:var(--grad);color:#000;border:0;font-weight:600}
+.btn.wa{background:#1f8a4c;border:0;color:#fff}
+.btn.red{border-color:#6b2a2a;color:#ff9c9c}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{width:100%;min-height:42px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0b0a08;color:var(--ink)}
+label{display:block;font-size:13px;color:var(--dim);margin:0 0 4px}
+.login{max-width:380px;margin:60px auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
+.login h2{margin:0 0 16px;font-size:20px}
+.login .f{margin-bottom:12px}
+.msg{font-size:14px;margin-top:10px;color:var(--no)}
+.tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button[aria-pressed=true]{background:var(--grad);color:#000;border:0;font-weight:600}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar select{width:auto}
+.count{color:var(--dim);font-size:14px}
+.list{display:grid;gap:12px}
+.bk{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+.bk.confirmada{border-left-color:var(--info)}.bk.realizada{border-left-color:var(--ok)}.bk.cancelada{border-left-color:var(--no);opacity:.7}
+.bk h3{margin:0 0 4px;font-size:17px}
+.when{color:var(--gold);font-weight:600}
+.meta{font-size:14px;color:var(--dim);margin:2px 0}
+.meta b{color:var(--ink);font-weight:500}
+.route{margin:8px 0;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);margin-right:6px;color:var(--dim)}
+.tag.st{color:#000;background:var(--gold);border:0;font-weight:600}
+.tag.st.confirmada{background:var(--info)}.tag.st.realizada{background:var(--ok)}.tag.st.cancelada{background:var(--no)}
+.ctl{display:grid;gap:8px;align-content:start}
+.ctl .row{display:flex;gap:8px;flex-wrap:wrap}
+.ctl .row .btn{flex:1}
+.fare{font-size:18px;font-weight:700;color:var(--gold)}
+.empty{padding:30px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:14px}
+.drv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--gold);font-weight:600}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d1a14;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:9}
+[hidden]{display:none!important}
+@media(max-width:760px){.bk{grid-template-columns:minmax(0,1fr)}.drv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.drv .btn{grid-column:1/-1}header h1{display:none}}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Black &amp; Yellow"><h1>Panel de reservas</h1><span class="sp"></span><span class="count" id="who"></span><button class="btn" id="out" hidden>Salir</button></header>
+
+<main>
+<section class="login" id="login">
+<h2>Ingreso administradores</h2>
+<form id="lf">
+<div class="f"><label for="le">Correo</label><input id="le" type="email" autocomplete="username" required></div>
+<div class="f"><label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password" required></div>
+<button class="btn gold" style="width:100%">Entrar</button>
+<p class="msg" id="lm"></p>
+</form>
+</section>
+
+<section id="app" hidden>
+<div class="tabs" role="group" aria-label="Secciones">
+<button class="btn" data-tab="res" aria-pressed="true">Reservas</button>
+<button class="btn" data-tab="drv" aria-pressed="false">Conductores</button>
+</div>
+
+<div id="t-res">
+<div class="bar">
+<select id="fs" aria-label="Estado"><option value="pendiente">Pendientes</option><option value="confirmada">Confirmadas</option><option value="realizada">Realizadas</option><option value="cancelada">Canceladas</option><option value="">Todas</option></select>
+<select id="fw" aria-label="Fecha"><option value="next">Desde hoy</option><option value="today">Solo hoy</option><option value="all">Todas las fechas</option></select>
+<button class="btn" id="rf">Actualizar</button>
+<span class="count" id="cnt"></span>
+</div>
+<div class="list" id="list"></div>
+</div>
+
+<div id="t-drv" hidden>
+<form class="drv" id="df">
+<div><label for="dn">Nombre</label><input id="dn" required></div>
+<div><label for="dp">Teléfono</label><input id="dp" required placeholder="+56 9 ..."></div>
+<div><label for="dv">Vehículo</label><input id="dv" placeholder="Hyundai Staria negra"></div>
+<div><label for="dl">Patente</label><input id="dl" placeholder="AB CD 12"></div>
+<button class="btn gold">Agregar</button>
+</form>
+<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Vehículo</th><th>Patente</th><th>Activo</th></tr></thead><tbody id="dt"></tbody></table>
+</div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+{
+const SB='https://xgbqatipekvydhgsvezu.supabase.co',SBK='sb_publishable_XcnBooUB4HB46CMYTimorA_BKweFW7Q';
+const db=supabase.createClient(SB,SBK);
+const $=i=>document.getElementById(i);
+const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clp=n=>n?'$'+Number(n).toLocaleString('es-CL'):'Por cotizar';
+const fd=d=>{const[y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)};
+let drivers=[],timer=null;
+
+async function start(){
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){$('login').hidden=false;$('app').hidden=true;$('out').hidden=true;$('who').textContent='';return}
+  const {data:adm}=await db.from('admins').select('user_id').eq('user_id',session.user.id);
+  if(!adm||!adm.length){$('lm').textContent='Esta cuenta no tiene permisos de administrador.';await db.auth.signOut();$('login').hidden=false;$('app').hidden=true;return}
+  $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;$('who').textContent=session.user.email;
+  await loadDrivers();await loadBookings();
+  clearInterval(timer);timer=setInterval(loadBookings,60000);
+}
+
+$('lf').addEventListener('submit',async ev=>{
+  ev.preventDefault();$('lm').textContent='';
+  const {error}=await db.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});
+  if(error){$('lm').textContent='Correo o contraseña incorrectos.';return}
+  $('lp').value='';start();
+});
+$('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterval(timer);start()});
+
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';
+}));
+
+async function loadDrivers(){
+  const {data,error}=await db.from('drivers').select('*').order('name');
+  if(error){toast('Error al cargar conductores');return}
+  drivers=data||[];
+  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td></tr>').join(''):'<tr><td colspan="5" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
+  $('dt').querySelectorAll('[data-act]').forEach(c=>c.addEventListener('change',async()=>{
+    const {error}=await db.from('drivers').update({active:c.checked}).eq('id',c.dataset.act);
+    if(error)toast('No se pudo guardar');else{toast('Guardado');loadDrivers();loadBookings()}
+  }));
+}
+$('df').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const row={name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null};
+  const {error}=await db.from('drivers').insert(row);
+  if(error){toast('No se pudo agregar');return}
+  $('df').reset();toast('Conductor agregado');loadDrivers();
+});
+
+async function loadBookings(){
+  let q=db.from('bookings').select('*,driver:drivers(id,name,phone,vehicle,plate)').order('trip_date').order('trip_time');
+  const s=$('fs').value,w=$('fw').value;
+  if(s)q=q.eq('status',s);
+  if(w==='today')q=q.eq('trip_date',today());else if(w==='next')q=q.gte('trip_date',today());
+  const {data,error}=await q.limit(300);
+  if(error){toast('Error al cargar reservas');return}
+  $('cnt').textContent=(data.length)+(data.length===1?' reserva':' reservas');
+  if(!data.length){$('list').innerHTML='<div class="empty">No hay reservas con estos filtros.</div>';return}
+  const opts=d=>'<option value="">— Elegir conductor —</option>'+drivers.filter(x=>x.active||x.id===d).map(x=>'<option value="'+x.id+'" '+(x.id===d?'selected':'')+'>'+e(x.name)+(x.plate?' · '+e(x.plate):'')+'</option>').join('');
+  $('list').innerHTML=data.map(b=>'<article class="bk '+e(b.status)+'" data-id="'+b.id+'">'+
+    '<div><span class="tag st '+e(b.status)+'">'+e(b.status)+'</span>'+(b.admin_notified?'':'')+(b.client_notified?'<span class="tag">Cliente avisado por correo</span>':'')+
+    '<h3><span class="when">'+e(fd(b.trip_date))+' · '+e(b.trip_time)+'</span> · '+e(b.service)+' · '+e(b.vehicle)+'</h3>'+
+    (b.direction?'<p class="meta">'+e(b.direction)+(b.flight?' · Vuelo <b>'+e(b.flight)+'</b>':'')+'</p>':'')+
+    '<p class="route"><b>Desde:</b> '+e(b.origin)+'<br><b>Hacia:</b> '+e(b.destination)+'</p>'+
+    '<p class="meta">Pasajeros <b>'+e(b.pax)+'</b> · Maletas <b>'+e(b.bags)+'</b>'+(b.commune?' · Comuna <b>'+e(b.commune)+'</b>':'')+'</p>'+
+    '<p class="meta">Cliente <b>'+e(b.name)+'</b> · <a href="tel:'+e(b.phone.replace(/\s/g,''))+'" style="color:var(--gold)">'+e(b.phone)+'</a> · '+e(b.email)+'</p>'+
+    (b.comments?'<p class="meta">Comentarios: <b>'+e(b.comments)+'</b></p>':'')+
+    '<p class="meta" style="font-size:12px">Recibida '+e(new Date(b.created_at).toLocaleString('es-CL'))+' · N° '+e(b.id.slice(0,8).toUpperCase())+'</p></div>'+
+    '<div class="ctl"><div class="fare">'+e(clp(b.fare))+'</div>'+
+    '<select data-drv aria-label="Conductor">'+opts(b.driver_id)+'</select>'+
+    '<div class="row"><button class="btn gold" data-do="confirm">Confirmar y avisar por correo</button></div>'+
+    '<div class="row"><button class="btn wa" data-do="wa">Avisar por WhatsApp</button></div>'+
+    '<div class="row"><button class="btn" data-do="done">Marcar realizada</button><button class="btn red" data-do="cancel">Cancelar</button></div></div></article>').join('');
+  $('list').querySelectorAll('.bk').forEach(card=>{
+    const b=data.find(x=>x.id===card.dataset.id);
+    card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>act(b,btn.dataset.do,card.querySelector('[data-drv]').value,btn)));
+  });
+}
+$('fs').addEventListener('change',loadBookings);$('fw').addEventListener('change',loadBookings);$('rf').addEventListener('click',loadBookings);
+
+async function act(b,what,drvId,btn){
+  const d=drivers.find(x=>x.id===drvId);
+  if(what==='confirm'||what==='wa'){if(!d){toast('Primero elige un conductor');return}}
+  btn.disabled=true;
+  try{
+    if(what==='confirm'){
+      const {error}=await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id);
+      if(error)throw error;
+      const {data:{session}}=await db.auth.getSession();
+      const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})});
+      const j=await r.json().catch(()=>({}));
+      toast(j.ok?'Confirmada. Correo enviado al cliente.':(j.skipped?'Confirmada. (Correos aún no configurados)':'Confirmada, pero el correo no se pudo enviar'));
+    }else if(what==='wa'){
+      if(b.driver_id!==d.id||b.status==='pendiente'){await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id)}
+      const msg='Hola '+b.name+', tu traslado Black & Yellow del '+fd(b.trip_date)+' a las '+b.trip_time+' está confirmado.\n\nConductor: '+d.name+'\nTeléfono: '+d.phone+(d.vehicle?'\nVehículo: '+d.vehicle:'')+(d.plate?'\nPatente: '+d.plate:'')+'\n\nDesde: '+b.origin+'\nHacia: '+b.destination+(b.fare?'\nValor: '+clp(b.fare):'')+'\n\n¡Gracias por viajar con nosotros!';
+      window.open('https://wa.me/'+b.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank','noopener');
+    }else if(what==='done'){
+      const {error}=await db.from('bookings').update({status:'realizada'}).eq('id',b.id);if(error)throw error;toast('Marcada como realizada');
+    }else if(what==='cancel'){
+      if(!confirm('¿Cancelar esta reserva?'))return;
+      const {error}=await db.from('bookings').update({status:'cancelada'}).eq('id',b.id);if(error)throw error;toast('Reserva cancelada');
+    }
+  }catch(err){toast('No se pudo guardar el cambio')}
+  finally{btn.disabled=false;loadBookings()}
+}
+
+db.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){$('login').hidden=false;$('app').hidden=true}});
+start();
+}
+</script>
+</body>
+</html>

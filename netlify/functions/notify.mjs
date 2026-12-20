@@ -1,0 +1,95 @@
+// Black & Yellow · avisos por correo
+// Variables de entorno (Netlify → Project configuration → Environment variables):
+//   SUPABASE_SERVICE_ROLE_KEY  clave secreta de Supabase (nunca en el código)
+//   RESEND_API_KEY             clave de Resend
+//   NOTIFY_TO                  correo que recibe las reservas (ej. reservasblackyellow@gmail.com)
+//   MAIL_FROM                  remitente verificado en Resend (ej. "Black & Yellow <reservas@blackyellow.cl>")
+
+const SB_URL = 'https://xgbqatipekvydhgsvezu.supabase.co';
+const SITE = 'https://blackyellow.cl';
+
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clp = n => n ? '$' + Number(n).toLocaleString('es-CL') : 'por confirmar';
+const fdate = d => { const [y, m, dd] = String(d).split('-'); return `${dd}-${m}-${y}`; };
+
+async function sb(path, opts = {}) {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const r = await fetch(SB_URL + path, {
+    ...opts,
+    headers: { apikey: key, Authorization: 'Bearer ' + key, 'content-type': 'application/json', ...(opts.headers || {}) }
+  });
+  if (!r.ok) throw new Error('supabase ' + r.status + ' ' + await r.text());
+  return r.status === 204 ? null : r.json();
+}
+
+async function send(to, subject, html, replyTo) {
+  const r = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) })
+  });
+  if (!r.ok) throw new Error('resend ' + r.status + ' ' + await r.text());
+}
+
+const row = (k, v) => `<tr><td style="padding:6px 12px 6px 0;color:#8a8270">${esc(k)}</td><td style="padding:6px 0;color:#111;font-weight:600">${esc(v)}</td></tr>`;
+const shell = (title, inner) => `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e3d9bf;border-radius:12px;overflow:hidden">
+<div style="background:#0b0a08;padding:18px 22px"><img src="${SITE}/logo.png" alt="Black &amp; Yellow" height="40"></div>
+<div style="padding:22px"><h2 style="margin:0 0 14px;color:#111">${esc(title)}</h2>${inner}</div>
+<div style="background:#f5f0e4;padding:12px 22px;font-size:12px;color:#6b6455">Black &amp; Yellow · Traslados al Aeropuerto de Santiago · ${SITE}</div></div>`;
+
+function tripTable(b) {
+  return `<table style="border-collapse:collapse;font-size:14px">
+${row('Servicio', b.service)}${row('Vehículo', b.vehicle)}${b.direction ? row('Trayecto', b.direction) : ''}${b.flight ? row('N° de vuelo', b.flight) : ''}
+${row('Desde', b.origin)}${row('Hacia', b.destination)}${row('Fecha', fdate(b.trip_date))}${row('Hora', b.trip_time)}
+${row('Pasajeros', b.pax)}${row('Maletas', b.bags)}${row('Valor', clp(b.fare))}</table>`;
+}
+
+export default async (req) => {
+  if (req.method !== 'POST') return json(405, { error: 'method' });
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
+  let body; try { body = await req.json(); } catch { return json(400, { error: 'json' }); }
+  const id = String(body.id || '');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return json(400, { error: 'id' });
+
+  try {
+    const [b] = await sb(`/rest/v1/bookings?id=eq.${id}&select=*,driver:drivers(name,phone,vehicle,plate)`);
+    if (!b) return json(404, { error: 'not found' });
+
+    // 1) Nueva reserva → aviso al equipo (una sola vez, solo reservas recientes)
+    if (body.action === 'new') {
+      if (b.admin_notified || Date.now() - new Date(b.created_at).getTime() > 15 * 60 * 1000) return json(200, { ok: true, skipped: true });
+      const inner = tripTable(b) + `<h3 style="margin:18px 0 6px">Cliente</h3><table style="border-collapse:collapse;font-size:14px">
+${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b.comments ? row('Comentarios', b.comments) : ''}</table>
+<p style="margin-top:20px"><a href="${SITE}/admin.html" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Abrir en el panel</a></p>`;
+      await send(process.env.NOTIFY_TO, `Nueva reserva: ${fdate(b.trip_date)} ${b.trip_time} · ${b.name}`, shell('Nueva reserva', inner), b.email);
+      await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ admin_notified: true }), headers: { Prefer: 'return=minimal' } });
+      return json(200, { ok: true });
+    }
+
+    // 2) Conductor asignado → correo al cliente (solo un administrador puede pedirlo)
+    if (body.action === 'confirm') {
+      const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      if (!token) return json(401, { error: 'auth' });
+      const u = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + token } });
+      if (!u.ok) return json(401, { error: 'auth' });
+      const user = await u.json();
+      const adm = await sb(`/rest/v1/admins?user_id=eq.${user.id}&select=user_id`);
+      if (!adm.length) return json(403, { error: 'not admin' });
+      if (!b.driver) return json(400, { error: 'no driver' });
+      const d = b.driver;
+      const inner = `<p style="font-size:15px;color:#333">Hola ${esc(b.name)}, tu traslado está confirmado. Estos son los datos de tu conductor:</p>
+<table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row('Conductor', d.name)}${row('Teléfono', d.phone)}${d.vehicle ? row('Vehículo', d.vehicle) : ''}${d.plate ? row('Patente', d.plate) : ''}</table>
+<h3 style="margin:0 0 6px">Tu viaje</h3>${tripTable(b)}
+<p style="font-size:13px;color:#6b6455;margin-top:18px">¿Dudas? Escríbenos por WhatsApp al +56 9 5016 0664. Atención 24/7.</p>`;
+      await send(b.email, `Traslado confirmado · ${fdate(b.trip_date)} ${b.trip_time}`, shell('Tu traslado está confirmado', inner), process.env.NOTIFY_TO);
+      await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ client_notified: true }), headers: { Prefer: 'return=minimal' } });
+      return json(200, { ok: true });
+    }
+
+    return json(400, { error: 'action' });
+  } catch (e) {
+    console.error(e);
+    return json(500, { error: 'server' });
+  }
+};
