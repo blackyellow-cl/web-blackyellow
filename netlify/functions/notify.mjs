@@ -62,6 +62,24 @@ const TX = {
     vT:'Seu comprovante está pronto', vS:'Seu comprovante de despesas está pronto', vP:(n,d)=>`Olá ${n}, o comprovante da sua viagem de ${d} já está disponível.`, vB:'Baixar em Minha conta', vH:'Entre em Minha conta, encontre a viagem em "Minhas viagens" e toque em "Baixar comprovante".',
     nT:'Pedido de comprovante', nS:'Sobre seu pedido de comprovante', nP:(n,d)=>`Olá ${n}, não foi possível emitir o comprovante da viagem de ${d}. Fale conosco pelo WhatsApp +56 9 5016 0664 ou responda este e-mail.` }
 };
+const RT = {
+  es: { s:'¿Cómo estuvo tu viaje?', t:'¿Cómo estuvo tu viaje?', p:(n,d,dr)=>`Hola ${n}, gracias por viajar con Black & Yellow. ¿Cómo estuvo tu traslado del ${d}${dr?' con '+dr:''}? Tu opinión nos ayuda a mejorar y nos toma 10 segundos.`, b:'Valorar mi viaje', h:'Toca una estrella para empezar.' },
+  en: { s:'How was your trip?', t:'How was your trip?', p:(n,d,dr)=>`Hi ${n}, thank you for riding with Black & Yellow. How was your transfer on ${d}${dr?' with '+dr:''}? Your feedback helps us improve and takes 10 seconds.`, b:'Rate my trip', h:'Tap a star to start.' },
+  pt: { s:'Como foi sua viagem?', t:'Como foi sua viagem?', p:(n,d,dr)=>`Olá ${n}, obrigado por viajar com a Black & Yellow. Como foi seu transfer de ${d}${dr?' com '+dr:''}? Sua opinião nos ajuda a melhorar e leva 10 segundos.`, b:'Avaliar minha viagem', h:'Toque em uma estrela para começar.' }
+};
+const starsRow = url => `<p style="margin:16px 0 6px;font-size:0">${[1,2,3,4,5].map(n=>`<a href="${url}&s=${n}" style="display:inline-block;text-decoration:none;font-size:34px;line-height:1;color:#e8b860;padding:0 4px">★</a>`).join('')}</p>`;
+const btn = (url, label) => `<p style="margin:16px 0"><a href="${url}" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">${esc(label)}</a></p>`;
+
+async function isAdmin(req) {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return false;
+  const u = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + token } });
+  if (!u.ok) return false;
+  const user = await u.json();
+  const adm = await sb(`/rest/v1/admins?user_id=eq.${user.id}&select=user_id`);
+  return adm.length > 0;
+}
+
 const VAL = { en: { 'Aeropuerto':'Airport', 'Evento':'Event', 'Turismo / viaje fuera de la ciudad':'Tourism / out-of-town trip', 'Sedán':'Sedan', 'Hacia el aeropuerto':'To the airport', 'Desde el aeropuerto':'From the airport', 'Efectivo':'Cash', 'Tarjeta a bordo':'Card on board' },
   pt: { 'Aeropuerto':'Aeroporto', 'Turismo / viaje fuera de la ciudad':'Turismo / viagem fora da cidade', 'Sedán':'Sedã', 'Hacia el aeropuerto':'Para o aeroporto', 'Desde el aeropuerto':'Do aeroporto', 'Efectivo':'Dinheiro', 'Tarjeta a bordo':'Cartão a bordo' } };
 const lng = b => (TX[b.lang] ? b.lang : 'es');
@@ -86,6 +104,25 @@ export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
   let body; try { body = await req.json(); } catch { return json(400, { error: 'json' }); }
+
+  // Valoración recibida → alerta al equipo si algo salió mal
+  if (body.action === 'rated') {
+    const tk = String(body.token || '');
+    if (!/^[0-9a-f-]{36}$/i.test(tk)) return json(400, { error: 'token' });
+    try {
+      const [r] = await sb(`/rest/v1/ratings?token=eq.${tk}&select=*,booking:bookings(id,name,phone,email,trip_date,trip_time,origin,destination,driver:drivers(name,phone))`);
+      if (!r || !r.rated_at || r.alert_sent || Date.now() - new Date(r.rated_at).getTime() > 30 * 60 * 1000) return json(200, { ok: true });
+      if (r.stars > 3 && r.ok !== false) return json(200, { ok: true });
+      const b = r.booking, who = r.role === 'pasajero' ? 'El pasajero ' + b.name : 'El conductor ' + (b.driver?.name || '');
+      const inner = `<p style="font-size:15px;color:#333">${esc(who)} valoró el viaje con <b>${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</b>${r.ok === false ? ' e indicó que <b>algo no salió bien</b>' : ''}.</p>
+<table style="border-collapse:collapse;font-size:14px">${row('Comentario', r.comment || '(sin comentario)')}${row('Fecha', fdate(b.trip_date) + ' ' + b.trip_time)}${row('Desde', b.origin)}${row('Hacia', b.destination)}${row('Pasajero', b.name + ' · ' + b.phone)}${row('Conductor', b.driver ? b.driver.name + ' · ' + b.driver.phone : '—')}${row('N° de reserva', b.id.slice(0, 8).toUpperCase())}</table>
+${btn(SITE + '/admin.html', 'Abrir el panel')}`;
+      await send(process.env.NOTIFY_TO, `⚠️ Valoración baja: ${fdate(b.trip_date)} · ${b.name}`, shell('Revisar este viaje', inner));
+      await sb(`/rest/v1/ratings?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ alert_sent: true }), headers: { Prefer: 'return=minimal' } });
+      return json(200, { ok: true, alert: true });
+    } catch (e) { console.error(e); return json(500, { error: 'server' }); }
+  }
+
   const id = String(body.id || '');
   if (!/^[0-9a-f-]{36}$/i.test(id)) return json(400, { error: 'id' });
 
@@ -140,7 +177,31 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       return json(200, { ok: true, driver: driverSent });
     }
 
-    // 3) Vales de rendición
+    // 3) Viaje realizado → pedir valoración al pasajero y al conductor
+    if (body.action === 'done') {
+      if (!(await isAdmin(req))) return json(403, { error: 'not admin' });
+      if (b.status !== 'realizada') return json(400, { error: 'status' });
+      const ins = await sb('/rest/v1/ratings?on_conflict=booking_id,role', { method: 'POST', body: JSON.stringify([{ booking_id: id, role: 'pasajero' }, { booking_id: id, role: 'conductor' }]), headers: { Prefer: 'resolution=ignore-duplicates,return=representation' } });
+      const sent = { pasajero: false, conductor: false };
+      for (const r of ins || []) {
+        const url = `${SITE}/valorar.html?t=${r.token}`;
+        try {
+          if (r.role === 'pasajero') {
+            const L = lng(b), t = RT[L];
+            const inner = `<p style="font-size:15px;color:#333">${esc(t.p(b.name.split(' ')[0], fdate(b.trip_date), b.driver ? b.driver.name.split(' ')[0] : ''))}</p>${starsRow(url)}<p style="font-size:12px;color:#8a8270;margin:0">${t.h}</p>${btn(url, t.b)}`;
+            await send(b.email, `${t.s} · ${fdate(b.trip_date)}`, shellL(L, t.t, inner), process.env.NOTIFY_TO);
+            sent.pasajero = true;
+          } else if (b.driver?.email) {
+            const inner = `<p style="font-size:15px;color:#333">Hola ${esc(b.driver.name.split(' ')[0])}, gracias por el servicio del ${fdate(b.trip_date)} a las ${esc(b.trip_time)} con ${esc(b.name)}. ¿Cómo te fue? Cuéntanos si todo salió bien (puntualidad del pasajero, trato, pago). Te toma 10 segundos.</p>${starsRow(url)}<p style="font-size:12px;color:#8a8270;margin:0">Toca una estrella para empezar.</p>${btn(url, 'Valorar el servicio')}`;
+            await send(b.driver.email, `¿Cómo te fue con el servicio? · ${fdate(b.trip_date)} ${b.trip_time}`, shell('¿Cómo te fue con el servicio?', inner), process.env.NOTIFY_TO);
+            sent.conductor = true;
+          }
+        } catch (e) { console.error('rating mail', e); }
+      }
+      return json(200, { ok: true, sent, again: !(ins || []).length });
+    }
+
+    // 4) Vales de rendición
     if (['voucher_request', 'voucher_ok', 'voucher_no'].includes(body.action)) {
       const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
       if (!token) return json(401, { error: 'auth' });
