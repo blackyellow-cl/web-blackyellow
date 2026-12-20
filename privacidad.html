@@ -24,12 +24,14 @@ p,li{color:#d8d2c4}
 ul{padding-left:22px}
 a{color:#e8b860}
 .box{background:#15130f;border:1px solid #3a3224;border-radius:14px;padding:16px 18px;margin:18px 0}
+.hr{display:flex;align-items:center;gap:14px}.lg{display:flex;border:1px solid #3a3224;border-radius:10px;overflow:hidden}.lg button{background:none;border:0;color:#e9e4d8;padding:7px 10px;font:600 13px Poppins,sans-serif;cursor:pointer}.lg button[aria-pressed=true]{background:#e8b860;color:#000}[hidden]{display:none!important}
+@media(max-width:480px){#back{display:none}}
 footer{border-top:1px solid #3a3224;color:#9d9682;font-size:14px}
 </style>
 </head>
 <body>
-<header><div class="w"><a href="/"><img src="logo.png" alt="Black &amp; Yellow, volver al inicio"></a><a class="b" href="/">← Volver al sitio</a></div></header>
-<main><div class="w">
+<header><div class="w"><a href="/"><img src="logo.png" alt="Black &amp; Yellow, volver al inicio"></a><div class="hr"><div class="lg" role="group" aria-label="Idioma / Language"><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button><button type="button" data-l="pt">PT</button></div><a class="b" href="/" id="back">← Volver al sitio</a></div></div></header>
+<main><div class="w"><div lang="es" data-lg="es">
 <h1>Política de privacidad</h1>
 <p class="up">Última actualización: 20 de diciembre de 2026</p>
 
@@ -44,13 +46,14 @@ footer{border-top:1px solid #3a3224;color:#9d9682;font-size:14px}
 <li><b>Datos del viaje:</b> tipo de servicio y vehículo, dirección de origen y destino, fecha y hora, número de vuelo (si te recogemos en el aeropuerto), cantidad de pasajeros y maletas, y los comentarios que quieras agregar.</li>
 <li><b>Método de pago elegido</b> (efectivo o tarjeta a bordo). No recopilamos ni guardamos números de tarjeta: el pago se realiza directamente en el vehículo.</li>
 </ul>
-<p>Si nos escribes por WhatsApp o correo, también recibimos la información que nos envíes por esos medios.</p>
+<p>Si creas una cuenta, también guardamos tus direcciones frecuentes y, si los agregas, los datos de tu empresa para vales de rendición (razón social, RUT y centro de costo). Si nos escribes por WhatsApp o correo, también recibimos la información que nos envíes por esos medios.</p>
 
 <h2>2. Para qué los usamos</h2>
 <ul>
 <li>Confirmar, coordinar y realizar tu traslado.</li>
 <li>Enviarte por correo la confirmación de tu reserva y los datos del conductor asignado.</li>
 <li>Contactarte si hay cambios o imprevistos relacionados con tu viaje.</li>
+<li>Emitir vales de rendición cuando los solicites.</li>
 <li>Llevar el registro interno de los servicios realizados y cumplir nuestras obligaciones legales y tributarias.</li>
 </ul>
 <p>No vendemos tus datos ni los usamos para enviarte publicidad sin tu consentimiento.</p>
@@ -58,25 +61,107 @@ footer{border-top:1px solid #3a3224;color:#9d9682;font-size:14px}
 <h2>3. Con quién los compartimos</h2>
 <ul>
 <li><b>El conductor asignado</b> a tu viaje recibe tu nombre, teléfono, direcciones, horario, número de vuelo, método de pago y comentarios, solo para realizar el servicio.</li>
-<li><b>Proveedores tecnológicos</b> que nos permiten operar el sitio: alojamiento web (Netlify), base de datos de reservas (Supabase), envío de correos (Resend) y sugerencias de direcciones (Google Maps Platform, que recibe el texto que escribes en los campos de dirección). Estos proveedores pueden almacenar información fuera de Chile y la tratan según sus propias políticas de seguridad.</li>
+<li><b>Proveedores tecnológicos</b> que nos permiten operar el sitio: alojamiento web (Netlify), base de datos de reservas y cuentas de usuario (Supabase), envío de correos (Resend) y sugerencias de direcciones (Google Maps Platform, que recibe el texto que escribes en los campos de dirección). Estos proveedores pueden almacenar información fuera de Chile y la tratan según sus propias políticas de seguridad.</li>
 <li><b>Autoridades</b>, cuando la ley lo exija.</li>
 </ul>
 
 <h2>4. Cuánto tiempo los guardamos</h2>
-<p>Conservamos los datos de tus reservas mientras sean necesarios para prestar el servicio, atender reclamos y cumplir nuestras obligaciones legales y tributarias. Después los eliminamos o los anonimizamos.</p>
+<p>Conservamos los datos de tus reservas mientras sean necesarios para prestar el servicio, atender reclamos y cumplir nuestras obligaciones legales y tributarias. Después los eliminamos o los anonimizamos. Si tienes una cuenta, los datos de tu perfil se mantienen hasta que nos pidas eliminarlos.</p>
 
 <h2>5. Cómo los protegemos</h2>
-<p>El sitio funciona con conexión cifrada (HTTPS). Las reservas se guardan en una base de datos con acceso restringido: solo los administradores autorizados de Black &amp; Yellow pueden verlas, con usuario y contraseña. Cada conductor recibe únicamente los datos de los viajes que tiene asignados.</p>
+<p>El sitio funciona con conexión cifrada (HTTPS). Las reservas se guardan en una base de datos con acceso restringido: solo los administradores autorizados de Black &amp; Yellow pueden verlas, con usuario y contraseña. Cada cliente ve solo sus propios viajes, y cada conductor recibe únicamente los datos de los viajes que tiene asignados.</p>
 
 <h2>6. Cookies y almacenamiento local</h2>
-<p>Nuestro sitio guarda en tu navegador solo tu preferencia de idioma (español, inglés o portugués). Si en el futuro usamos herramientas de medición o publicidad, como Google Ads, actualizaremos esta política para informarlo.</p>
+<p>Nuestro sitio guarda en tu navegador tu preferencia de idioma (español, inglés o portugués) y, si ingresas a tu cuenta, tu sesión, para que no tengas que escribir tu contraseña cada vez. Si en el futuro usamos herramientas de medición o publicidad, como Google Ads, actualizaremos esta política para informarlo.</p>
 
 <h2>7. Tus derechos</h2>
 <p>De acuerdo con la legislación chilena de protección de datos personales, puedes solicitar en cualquier momento el <b>acceso</b>, la <b>rectificación</b>, la <b>eliminación</b> o la <b>oposición</b> al tratamiento de tus datos. Escríbenos a <a href="mailto:contactoblackyellow@gmail.com">contactoblackyellow@gmail.com</a> indicando tu nombre y el correo o teléfono con que reservaste. Te responderemos a la brevedad.</p>
 
 <h2>8. Cambios a esta política</h2>
 <p>Podemos actualizar esta política cuando cambien nuestros servicios o la normativa. Publicaremos siempre la versión vigente en esta página, con su fecha de actualización.</p>
-</div></main>
+</div><div lang="en" data-lg="en" hidden>
+<h1>Privacy policy</h1>
+<p class="up">Last updated: December 20, 2026</p>
+<p>At Black &amp; Yellow we take care of the data you share with us when booking a transfer. This policy explains what information we collect on <a href="https://blackyellow.cl">blackyellow.cl</a>, what we use it for, who we share it with and how you can exercise your rights.</p>
+<div class="box"><b>Data controller:</b> Transportes Black &amp; Yellow SpA, RUT 77.185.998-4, Las Garzas 510, Quilicura, Santiago Metropolitan Region, Chile.<br><b>Contact:</b> <a href="mailto:contactoblackyellow@gmail.com">contactoblackyellow@gmail.com</a> · WhatsApp <a href="https://wa.me/56950160664">+56 9 5016 0664</a></div>
+<h2>1. What data we collect</h2>
+<p>When you book on our website we ask for:</p>
+<ul>
+<li><b>Contact details:</b> name, phone number and email.</li>
+<li><b>Trip details:</b> type of service and vehicle, pickup and drop-off address, date and time, flight number (if we pick you up at the airport), number of passengers and bags, and any comments you add.</li>
+<li><b>Chosen payment method</b> (cash or card on board). We do not collect or store card numbers: payment is made directly in the vehicle.</li>
+</ul>
+<p>If you create an account, we also store your saved addresses and, if you add them, your company details for expense receipts (company name, tax ID and cost center). If you contact us on WhatsApp or by email, we also receive the information you send through those channels.</p>
+<h2>2. What we use it for</h2>
+<ul>
+<li>To confirm, coordinate and carry out your transfer.</li>
+<li>To email you your booking confirmation and your assigned driver's details.</li>
+<li>To contact you about changes or issues related to your trip.</li>
+<li>To issue expense receipts when you request them.</li>
+<li>To keep internal records of completed services and meet our legal and tax obligations.</li>
+</ul>
+<p>We do not sell your data or use it to send you advertising without your consent.</p>
+<h2>3. Who we share it with</h2>
+<ul>
+<li><b>The driver assigned</b> to your trip receives your name, phone number, addresses, schedule, flight number, payment method and comments, only to provide the service.</li>
+<li><b>Technology providers</b> that allow us to run the website: web hosting (Netlify), booking database and user accounts (Supabase), email delivery (Resend) and address suggestions (Google Maps Platform, which receives the text you type in the address fields). These providers may store information outside Chile and handle it under their own security policies.</li>
+<li><b>Authorities</b>, when required by law.</li>
+</ul>
+<h2>4. How long we keep it</h2>
+<p>We keep your booking data for as long as needed to provide the service, handle claims and meet our legal and tax obligations. After that, we delete or anonymize it. If you have an account, your profile data is kept until you ask us to delete it.</p>
+<h2>5. How we protect it</h2>
+<p>The website uses an encrypted connection (HTTPS). Bookings are stored in a database with restricted access: only authorized Black &amp; Yellow administrators can see them, with a username and password. Each customer can only see their own trips, and each driver only receives the details of the trips assigned to them.</p>
+<h2>6. Cookies and local storage</h2>
+<p>Our website stores in your browser your language preference (Spanish, English or Portuguese) and, if you sign in, your session so you don't have to enter your password every time. If we use measurement or advertising tools in the future, such as Google Ads, we will update this policy accordingly.</p>
+<h2>7. Your rights</h2>
+<p>Under Chilean personal data protection law, you may at any time request <b>access</b> to, <b>rectification</b> or <b>deletion</b> of your data, or <b>object</b> to its processing. Write to <a href="mailto:contactoblackyellow@gmail.com">contactoblackyellow@gmail.com</a> with your name and the email or phone number you booked with. We will reply as soon as possible.</p>
+<h2>8. Changes to this policy</h2>
+<p>We may update this policy when our services or the regulations change. The current version will always be published on this page, with its update date.</p>
+</div><div lang="pt" data-lg="pt" hidden>
+<h1>Política de privacidade</h1>
+<p class="up">Última atualização: 20 de dezembro de 2026</p>
+<p>Na Black &amp; Yellow cuidamos dos dados que você nos confia ao reservar um transfer. Esta política explica quais informações coletamos em <a href="https://blackyellow.cl">blackyellow.cl</a>, para que as usamos, com quem as compartilhamos e como você pode exercer seus direitos.</p>
+<div class="box"><b>Responsável pelos dados:</b> Transportes Black &amp; Yellow SpA, RUT 77.185.998-4, Las Garzas 510, Quilicura, Região Metropolitana de Santiago, Chile.<br><b>Contato:</b> <a href="mailto:contactoblackyellow@gmail.com">contactoblackyellow@gmail.com</a> · WhatsApp <a href="https://wa.me/56950160664">+56 9 5016 0664</a></div>
+<h2>1. Quais dados coletamos</h2>
+<p>Quando você faz uma reserva em nosso site, pedimos:</p>
+<ul>
+<li><b>Dados de contato:</b> nome, telefone e e-mail.</li>
+<li><b>Dados da viagem:</b> tipo de serviço e veículo, endereço de origem e destino, data e horário, número do voo (se buscarmos você no aeroporto), quantidade de passageiros e malas, e os comentários que quiser adicionar.</li>
+<li><b>Forma de pagamento escolhida</b> (dinheiro ou cartão a bordo). Não coletamos nem armazenamos números de cartão: o pagamento é feito diretamente no veículo.</li>
+</ul>
+<p>Se você criar uma conta, também guardamos seus endereços frequentes e, se você os informar, os dados da sua empresa para comprovantes (razão social, identificação fiscal e centro de custo). Se você nos escrever pelo WhatsApp ou por e-mail, também recebemos as informações enviadas por esses meios.</p>
+<h2>2. Para que os usamos</h2>
+<ul>
+<li>Confirmar, coordenar e realizar seu transfer.</li>
+<li>Enviar por e-mail a confirmação da sua reserva e os dados do motorista designado.</li>
+<li>Entrar em contato caso haja mudanças ou imprevistos relacionados à sua viagem.</li>
+<li>Emitir comprovantes de despesas quando você os solicitar.</li>
+<li>Manter o registro interno dos serviços realizados e cumprir nossas obrigações legais e tributárias.</li>
+</ul>
+<p>Não vendemos seus dados nem os usamos para enviar publicidade sem o seu consentimento.</p>
+<h2>3. Com quem os compartilhamos</h2>
+<ul>
+<li><b>O motorista designado</b> para sua viagem recebe seu nome, telefone, endereços, horário, número do voo, forma de pagamento e comentários, apenas para realizar o serviço.</li>
+<li><b>Fornecedores de tecnologia</b> que nos permitem operar o site: hospedagem (Netlify), banco de dados de reservas e contas de usuário (Supabase), envio de e-mails (Resend) e sugestões de endereços (Google Maps Platform, que recebe o texto digitado nos campos de endereço). Esses fornecedores podem armazenar informações fora do Chile e as tratam de acordo com suas próprias políticas de segurança.</li>
+<li><b>Autoridades</b>, quando exigido por lei.</li>
+</ul>
+<h2>4. Por quanto tempo os guardamos</h2>
+<p>Guardamos os dados das suas reservas pelo tempo necessário para prestar o serviço, atender reclamações e cumprir nossas obrigações legais e tributárias. Depois, eles são excluídos ou anonimizados. Se você tiver uma conta, os dados do seu perfil são mantidos até que você peça para excluí-los.</p>
+<h2>5. Como os protegemos</h2>
+<p>O site funciona com conexão criptografada (HTTPS). As reservas ficam em um banco de dados com acesso restrito: apenas os administradores autorizados da Black &amp; Yellow podem vê-las, com usuário e senha. Cada cliente vê apenas suas próprias viagens, e cada motorista recebe somente os dados das viagens que lhe foram designadas.</p>
+<h2>6. Cookies e armazenamento local</h2>
+<p>Nosso site guarda no seu navegador sua preferência de idioma (espanhol, inglês ou português) e, se você entrar na sua conta, sua sessão, para que não precise digitar a senha toda vez. Se no futuro usarmos ferramentas de medição ou publicidade, como o Google Ads, atualizaremos esta política.</p>
+<h2>7. Seus direitos</h2>
+<p>De acordo com a legislação chilena de proteção de dados pessoais, você pode solicitar a qualquer momento o <b>acesso</b>, a <b>retificação</b>, a <b>exclusão</b> ou a <b>oposição</b> ao tratamento dos seus dados. Escreva para <a href="mailto:contactoblackyellow@gmail.com">contactoblackyellow@gmail.com</a> informando seu nome e o e-mail ou telefone usado na reserva. Responderemos o quanto antes.</p>
+<h2>8. Alterações desta política</h2>
+<p>Podemos atualizar esta política quando nossos serviços ou a regulamentação mudarem. A versão vigente sempre será publicada nesta página, com a data de atualização.</p>
+</div></div></main>
 <footer><div class="w">© 2026 Transportes Black &amp; Yellow SpA · <a href="/">blackyellow.cl</a></div></footer>
+<script>
+{const B={es:'← Volver al sitio',en:'← Back to site',pt:'← Voltar ao site'},TT={es:'Política de privacidad',en:'Privacy policy',pt:'Política de privacidade'};
+const set=l=>{if(!B[l])l='es';document.querySelectorAll('[data-lg]').forEach(d=>d.hidden=d.dataset.lg!==l);document.documentElement.lang=l;document.getElementById('back').textContent=B[l];document.title=TT[l]+' · Black & Yellow';document.querySelectorAll('.lg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));try{localStorage.setItem('by-lang',l)}catch(e){}};
+let l='es';try{l=localStorage.getItem('by-lang')||(navigator.language||'es').slice(0,2)}catch(e){}
+document.querySelectorAll('.lg button').forEach(b=>b.addEventListener('click',()=>set(b.dataset.l)));set(l);}
+</script>
 </body>
 </html>
