@@ -115,7 +115,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 <filter id="bl" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
 </defs>
 <rect width="560" height="420" rx="24" fill="url(#sky)"/>
-<g fill="#f5f0e4"><circle cx="60" cy="50" r="1.2" opacity=".6"/><circle cx="140" cy="88" r=".9" opacity=".5"/><circle cx="230" cy="40" r="1.1" opacity=".7"/><circle cx="320" cy="72" r=".8" opacity=".5"/><circle cx="410" cy="34" r="1.2" opacity=".6"/><circle cx="500" cy="80" r=".9" opacity=".5"/><circle cx="180" cy="130" r=".8" opacity=".4"/></g>
+<g id="h-stars" fill="#f5f0e4"><circle cx="60" cy="50" r="1.2" opacity=".6"/><circle cx="140" cy="88" r=".9" opacity=".5"/><circle cx="230" cy="40" r="1.1" opacity=".7"/><circle cx="320" cy="72" r=".8" opacity=".5"/><circle cx="410" cy="34" r="1.2" opacity=".6"/><circle cx="500" cy="80" r=".9" opacity=".5"/><circle cx="180" cy="130" r=".8" opacity=".4"/></g>
+<defs><radialGradient id="sunh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".45" stop-color="#f0a940" stop-opacity=".18"/><stop offset="1" stop-color="#f0a940" stop-opacity="0"/></radialGradient><radialGradient id="moonh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f3ead2" stop-opacity=".28"/><stop offset="1" stop-color="#f3ead2" stop-opacity="0"/></radialGradient><mask id="cres"><rect x="430" y="40" width="80" height="80" fill="#fff"/><circle cx="481" cy="73" r="17" fill="#000"/></mask></defs>
+<g id="h-sun" style="display:none"><circle cx="470" cy="82" r="62" fill="url(#sunh)"/><g stroke="#f7d68a" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M470 50v-9M470 114v9M438 82h-9M502 82h9M447 59l-6-6M493 105l6 6M493 59l6-6M447 105l-6 6"><animateTransform attributeName="transform" type="rotate" from="0 470 82" to="360 470 82" dur="60s" repeatCount="indefinite"/></path></g><circle cx="470" cy="82" r="22" fill="url(#g)" style="filter:drop-shadow(0 0 10px #f7c66a)"/></g>
+<g id="h-moon" style="display:none"><circle cx="470" cy="82" r="48" fill="url(#moonh)"/><circle cx="470" cy="82" r="20" fill="#efe4c4" mask="url(#cres)" opacity=".92" style="filter:drop-shadow(0 0 6px rgba(243,234,210,.55))"/><circle cx="462" cy="76" r="2.2" fill="#d6c79e" opacity=".5" mask="url(#cres)"/><circle cx="467" cy="91" r="1.6" fill="#d6c79e" opacity=".45" mask="url(#cres)"/></g>
 <path d="M0 250 L60 214 L110 228 L170 176 L215 200 L270 148 L320 186 L370 132 L420 170 L470 140 L520 178 L560 160 L560 300 L0 300Z" fill="url(#m1)"/>
 <path d="M170 176 L215 200 L270 148 L320 186 L370 132 L420 170 L470 140 L520 178 L560 160" fill="none" stroke="url(#g)" stroke-width="1.4" opacity=".55"/>
 <path d="M262 156 L270 148 L280 158 L272 156Z M362 140 L370 132 L381 144 L371 141Z M463 147 L470 140 L479 150 L470 148Z" fill="#f3e6c4" opacity=".7"/>
@@ -830,6 +833,16 @@ if(raw){
 }
 }
 upd();
+}
+
+// ---- Sol o luna en la ilustración según la hora de Santiago ----
+{
+const SR=[[6.85,20.9],[7.25,20.6],[7.6,20.0],[7.4,18.7],[7.7,18.0],[7.85,17.85],[7.85,18.05],[7.5,18.45],[7.4,19.6],[7.1,20.05],[6.65,20.5],[6.5,20.85]];
+function sky(){try{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',month:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const h=+p.hour+(+p.minute)/60,[a,b]=SR[+p.month-1],day=h>=a&&h<b;
+  const s=document.getElementById('h-sun'),m=document.getElementById('h-moon'),st=document.getElementById('h-stars');
+  if(s)s.style.display=day?'':'none';if(m)m.style.display=day?'none':'';if(st)st.style.opacity=day?'.25':'1';}catch(e){}}
+sky();setInterval(sky,300000);
 }
 </script>
 <script>
