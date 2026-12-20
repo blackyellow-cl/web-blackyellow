@@ -17,7 +17,7 @@ async function sb(path, opts = {}) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const r = await fetch(SB_URL + path, {
     ...opts,
-    headers: { apikey: key, Authorization: 'Bearer ' + key, 'content-type': 'application/json', ...(opts.headers || {}) }
+    headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'content-type': 'application/json', ...(opts.headers || {}) }
   });
   if (!r.ok) throw new Error('supabase ' + r.status + ' ' + await r.text());
   return r.status === 204 ? null : r.json();
@@ -64,6 +64,11 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
 <p style="margin-top:20px"><a href="${SITE}/admin.html" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Abrir en el panel</a></p>`;
       await send(process.env.NOTIFY_TO, `Nueva reserva: ${fdate(b.trip_date)} ${b.trip_time} · ${b.name}`, shell('Nueva reserva', inner), b.email);
       await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ admin_notified: true }), headers: { Prefer: 'return=minimal' } });
+      // acuse de recibo al cliente
+      const ack = `<p style="font-size:15px;color:#333">Hola ${esc(b.name)}, recibimos tu solicitud. ${b.fare ? 'Te enviaremos otro correo con los datos de tu conductor apenas quede asignado.' : 'Te responderemos con un precio fijo a la brevedad.'}</p>
+<p style="font-size:13px;color:#6b6455">N° de reserva: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>${tripTable(b)}
+<p style="font-size:13px;color:#6b6455;margin-top:18px">¿Dudas o cambios? Escríbenos por WhatsApp al +56 9 5016 0664. Atención 24/7.</p>`;
+      try { await send(b.email, `Recibimos tu reserva · ${fdate(b.trip_date)} ${b.trip_time}`, shell('Recibimos tu reserva', ack), process.env.NOTIFY_TO); } catch (e) { console.error('ack', e); }
       return json(200, { ok: true });
     }
 
