@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black &amp; Yellow · Traslados</title>
+<meta name="claude:search" content="Sitio web de Black &amp; Yellow, servicio de traslados en la Región Metropolitana, V y VI Región de Chile: taxi al aeropuerto, transporte para eventos y viajes especiales fuera de la ciudad. Muestra servicios, un buscador de tarifas al aeropuerto por comuna, un formulario que arma la reserva por WhatsApp y una sección para que conductores postulen. Diseño futurista negro con brillos dorados, tarjetas translúcidas y grilla de fondo, como una página de transporte ejecutivo. Disponible en español, inglés y portugués.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf6ec,#0b0a08);--card:light-dark(#fff,#1a1814);--ink:light-dark(#1c1a16,#f5f0e4);--dim:light-dark(#6b6455,#aaa08c);--line:light-dark(#e3d9bf,#3a3224);--acc:light-dark(#8a5a0c,#e8b860);--gold:#e8b860;--wa:#1f8a4c;--grad:linear-gradient(135deg,#f7d68a,#e8b860 55%,#a8721e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Poppins,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+html{scroll-padding-top:84px;scroll-behavior:smooth}
+h1,h2,h3{line-height:1.1;margin:0}
+h2{font-size:clamp(28px,4.5vw,40px);margin-bottom:10px;display:flex;align-items:center;gap:12px}
+h2::before{content:'';flex:none;width:22px;height:34px;background:var(--grad);clip-path:polygon(62% 0,8% 58%,44% 58%,30% 100%,92% 38%,56% 38%)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+section{padding:72px 0}
+.lead{color:var(--dim);max-width:62ch;margin:0 0 32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:12px;background:var(--grad);color:#000;font:600 16px Poppins,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn.wa{background:var(--wa);color:#fff}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #2f6fbf;outline-offset:2px}
+.pend{display:inline-block;background:#fff3c4;color:#5a4200;border:1px dashed #c89b2c;border-radius:6px;padding:0 6px;font-size:.88em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:10;background:#000;border-bottom:1px solid #2a2418}
+.top .wrap{display:flex;align-items:center;gap:20px;height:76px}
+.top img{height:50px;width:auto;display:block}
+.top nav{display:flex;gap:22px;margin-left:auto}
+.top nav a{color:#e9e1cc;text-decoration:none;font-size:15px}
+.top nav a:hover{color:var(--gold)}
+.top .btn{min-height:42px;padding:8px 16px;font-size:15px}
+.lang{display:flex;border:1px solid rgba(232,184,96,.35);border-radius:10px;overflow:hidden}
+.lang button{min-width:40px;min-height:38px;border:0;background:transparent;color:#cfc6ae;font:600 13px Poppins,sans-serif;cursor:pointer}
+.lang button[aria-pressed=true]{background:#e8b860;color:#000}
+@media(max-width:860px){.top nav{display:none}.lang{margin-left:auto}}
+.top .btn.sup{white-space:nowrap}
+@media(max-width:480px){.top .btn.sup{display:none}}
+</style>
+<header class="top"><div class="wrap">
+<a href="#inicio" aria-label="Black &amp; Yellow, inicio"><img src="logo.png" alt="Black &amp; Yellow"></a>
+<button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="mnav" aria-label="Menú"><span></span><span></span><span></span></button>
+<nav aria-label="Secciones" id="mnav"><a data-i18n="0" href="#servicios">Servicios</a><a data-i18n="1" href="#turismo">Turismo</a><a data-i18n="2" href="#tarifas">Tarifas</a><a data-i18n="3" href="#reservar">Reservar</a><a data-i18n="4" href="#conductores">Trabaja con nosotros</a><a data-i18n="5" href="#contacto">Contacto</a></nav>
+<div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-l="es" aria-pressed="true">ES</button><button type="button" data-l="en" aria-pressed="false">EN</button><button type="button" data-l="pt" aria-pressed="false">PT</button></div>
+<a class="btn sup" href="https://wa.me/56950160664" target="_blank" rel="noopener" data-i18n="s1">Soporte 24/7</a>
+</div></header>
+
+<style>
+.hero{background:#000;color:#f5f0e4;padding:48px 0 64px;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;right:-60px;top:-40px;width:420px;height:640px;background:var(--grad);opacity:.07;clip-path:polygon(62% 0,8% 58%,44% 58%,30% 100%,92% 38%,56% 38%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1}
+.hero .bw{position:relative;display:block;width:min(420px,100%);margin:0 0 26px;overflow:hidden;animation:in 1s cubic-bezier(.2,.8,.2,1) both}
+.hero .brand{width:100%;height:auto;display:block;animation:glow 4s ease-in-out 1.2s infinite}
+.hero .bw::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,240,200,.75) 50%,transparent 65%);mix-blend-mode:screen;transform:translateX(-120%);animation:shine 4s ease-in-out 1.2s infinite;pointer-events:none}
+.hero h1,.hero .tag,.hero p,.hero .cta,.hero .chips{animation:in .9s cubic-bezier(.2,.8,.2,1) both}
+.hero .tag{animation-delay:.25s}.hero h1{animation-delay:.35s}.hero p{animation-delay:.45s}.hero .cta{animation-delay:.55s}.hero .chips{animation-delay:.65s}
+.hero::after{animation:bolt 4s ease-in-out 1.2s infinite}
+
+.hero .dash{animation:road 1.6s linear infinite}
+@keyframes road{to{stroke-dashoffset:-48}}
+@keyframes in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes shine{0%{transform:translateX(-120%)}35%,100%{transform:translateX(120%)}}
+@keyframes glow{0%,100%{filter:brightness(1)}18%{filter:brightness(1.25) drop-shadow(0 0 10px rgba(232,184,96,.45))}36%{filter:brightness(1)}}
+@keyframes bolt{0%,100%{opacity:.07}15%{opacity:.16}30%{opacity:.07}}
+.top img{transition:filter .3s}.top a:hover img{filter:brightness(1.25) drop-shadow(0 0 6px rgba(232,184,96,.5))}
+.hero .tag{display:inline-block;border:1px solid #e8b860;color:#e8b860;border-radius:999px;padding:4px 14px;font-size:14px;font-weight:500;margin-bottom:16px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero h1{font-size:clamp(34px,5.4vw,54px);line-height:1.05;margin-bottom:18px}
+.hero p{color:#c9bfa6;font-size:17px;max-width:52ch;margin:0 0 28px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px}
+.hero .chips{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:28px;color:#e8b860;font-size:14px;font-weight:500}
+.hero svg{width:100%;height:auto;display:block}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);gap:28px}.hero svg{order:2;max-height:240px}}
+</style>
+<section class="hero" id="inicio"><div class="wrap">
+<div>
+<span class="bw"><img class="brand" src="logo.png" alt="Black &amp; Yellow"></span>
+<span data-i18n="6" class="tag">Traslados privados</span>
+<h1 data-i18n="7">Tu viaje, con la precisión de <span class="ray">un rayo</span>.</h1>
+<p data-i18n="8" class="kick">Aeropuerto <i>·</i> Eventos <i>·</i> Turismo</p>
+<p data-i18n="9">Sabes cuánto pagas antes de subir. Conductores de confianza, puntualidad y reserva <b>24/7 por WhatsApp</b> en la RM, V y VI Región.</p>
+<div class="cta"><a data-i18n="10" class="btn" href="#tarifas">Ver tarifas</a><a data-i18n="11" class="btn ghost" href="#reservar">Cotizar mi viaje</a></div>
+<div class="chips"><span data-i18n="12">✓ Atención 24/7</span><span data-i18n="13">✓ Puntualidad</span><span data-i18n="14">✓ Precio acordado antes del viaje</span><span data-i18n="15">✓ Conductores evaluados</span></div>
+</div>
+<svg viewBox="0 0 560 420" role="img" aria-label="Ruta dorada iluminada desde Santiago, con la cordillera de los Andes de fondo, hasta el aeropuerto, donde despega un avión">
+<defs>
+<linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fbe3a6"/><stop offset=".5" stop-color="#e8b860"/><stop offset="1" stop-color="#a8721e"/></linearGradient>
+<linearGradient id="sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#050506"/><stop offset=".6" stop-color="#14100a"/><stop offset="1" stop-color="#2a1f10"/></linearGradient>
+<linearGradient id="m1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2b2416"/><stop offset="1" stop-color="#0d0b08"/></linearGradient>
+<linearGradient id="m2" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1a160f"/><stop offset="1" stop-color="#070605"/></linearGradient>
+<radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#e8b860" stop-opacity=".55"/><stop offset="1" stop-color="#e8b860" stop-opacity="0"/></radialGradient>
+<filter id="bl" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<rect width="560" height="420" rx="24" fill="url(#sky)"/>
+<g fill="#f5f0e4"><circle cx="60" cy="50" r="1.2" opacity=".6"/><circle cx="140" cy="88" r=".9" opacity=".5"/><circle cx="230" cy="40" r="1.1" opacity=".7"/><circle cx="320" cy="72" r=".8" opacity=".5"/><circle cx="410" cy="34" r="1.2" opacity=".6"/><circle cx="500" cy="80" r=".9" opacity=".5"/><circle cx="180" cy="130" r=".8" opacity=".4"/></g>
+<path d="M0 250 L60 214 L110 228 L170 176 L215 200 L270 148 L320 186 L370 132 L420 170 L470 140 L520 178 L560 160 L560 300 L0 300Z" fill="url(#m1)"/>
+<path d="M170 176 L215 200 L270 148 L320 186 L370 132 L420 170 L470 140 L520 178 L560 160" fill="none" stroke="url(#g)" stroke-width="1.4" opacity=".55"/>
+<path d="M262 156 L270 148 L280 158 L272 156Z M362 140 L370 132 L381 144 L371 141Z M463 147 L470 140 L479 150 L470 148Z" fill="#f3e6c4" opacity=".7"/>
+<path d="M0 290 L80 262 L150 276 L230 246 L300 268 L380 240 L460 262 L560 236 L560 330 L0 330Z" fill="url(#m2)"/>
+<path d="M0 322 Q280 296 560 300 L560 420 L0 420Z" fill="#060605"/>
+<g fill="#0b0a08" stroke="#3a3224" stroke-width="1">
+<rect x="338" y="286" width="14" height="38"/><rect x="356" y="276" width="18" height="48"/><rect x="378" y="292" width="12" height="32"/>
+<path d="M398 324 L401 214 L405 206 L409 214 L412 324Z"/>
+<rect x="416" y="280" width="16" height="44"/><rect x="436" y="294" width="20" height="30"/><rect x="460" y="286" width="12" height="38"/><rect x="476" y="300" width="22" height="24"/>
+</g>
+<g fill="#e8b860"><circle cx="404" cy="230" r="1.4"/><circle cx="404" cy="250" r="1.2" opacity=".8"/><circle cx="404" cy="270" r="1.2" opacity=".7"/><rect x="360" y="284" width="2" height="2"/><rect x="366" y="296" width="2" height="2" opacity=".7"/><rect x="420" y="290" width="2" height="2"/><rect x="426" y="304" width="2" height="2" opacity=".6"/><rect x="342" y="298" width="2" height="2" opacity=".7"/><rect x="442" y="304" width="2" height="2"/><rect x="464" y="296" width="2" height="2" opacity=".7"/></g>
+<circle cx="404" cy="204" r="4" fill="#f7d68a"><animate attributeName="opacity" values="1;.25;1" dur="2s" repeatCount="indefinite"/></circle>
+<path id="rt" d="M392 336 C330 380 230 386 170 360 S100 322 96 300" fill="none" stroke="#e8b860" stroke-width="10" opacity=".35" filter="url(#bl)"/>
+<path d="M392 336 C330 380 230 386 170 360 S100 322 96 300" fill="none" stroke="url(#g)" stroke-width="2.4" stroke-linecap="round"/>
+<path class="dash" d="M392 336 C330 380 230 386 170 360 S100 322 96 300" fill="none" stroke="#fff6d8" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 22"/>
+<g><animateMotion dur="4.5s" repeatCount="indefinite" calcMode="linear" path="M392 336 C330 380 230 386 170 360 S100 322 96 300"/>
+<circle r="28" fill="url(#halo)"/>
+<path transform="scale(1.5)" d="M2.5 -13 L-7 2 L-1 2 L-3.5 13 L7 -3 L1 -3 L4.5 -13Z" fill="url(#g)" stroke="#fff6d8" stroke-width=".8" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px #f7d68a)"/></g>
+
+<circle cx="392" cy="336" r="26" fill="url(#halo)"/><circle cx="392" cy="336" r="6" fill="#0b0a08" stroke="url(#g)" stroke-width="2.5"/>
+<circle cx="96" cy="300" r="34" fill="url(#halo)"/>
+<circle cx="96" cy="300" r="15" fill="#0b0a08" stroke="url(#g)" stroke-width="2.5"/>
+<path d="M90 303 L102 297 M96 293 L99 305 M92 307 L95 303" stroke="#f0c674" stroke-width="2" stroke-linecap="round"/>
+<g font-family="Poppins,sans-serif" font-size="13" fill="#e9e1cc"><text x="408" y="352" font-weight="600">Santiago</text><text x="83" y="338" font-weight="600">SCL</text></g>
+<path d="M70 268 Q120 200 210 150" fill="none" stroke="#f5f0e4" stroke-width="1.2" stroke-dasharray="3 6" opacity=".35"/>
+<g transform="translate(214 146) rotate(-30)" fill="url(#g)"><path d="M-22 0 Q-22 -3 -18 -3 L16 -2 Q22 0 16 2 L-18 3 Q-22 3 -22 0Z"/><path d="M-4 -2 L6 -16 L10 -16 L4 -2Z M-4 2 L6 16 L10 16 L4 2Z M-19 -1 L-23 -8 L-19 -8 L-14 -1Z"/></g>
+</svg>
+</div></section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:20px;padding:26px}
+.card h3{font-size:21px;margin:14px 0 8px}
+.card p{margin:0 0 12px;color:var(--dim)}
+.card ul{margin:0;padding-left:18px}
+.ico{width:52px;height:52px;border-radius:14px;background:#000;box-shadow:0 0 0 2px #e8b860;display:grid;place-items:center}
+.ico svg{width:28px;height:28px}
+.corp{display:flex;flex-direction:column}
+.corp ul{flex:1}
+.corp-btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:16px;padding:10px 14px;border:1px solid #e8b860;border-radius:12px;color:#f0c674;font-weight:600;font-size:15px;text-decoration:none;text-align:center;transition:background .2s}
+.corp-btn:hover{background:rgba(232,184,96,.1)}
+</style>
+<style>
+.band{background:var(--grad);color:#000;padding:22px 0}
+.band .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px}
+.band strong{font-size:clamp(22px,3.4vw,32px);font-weight:700;letter-spacing:.02em}
+.band span{font-weight:500}
+</style>
+<div class="band"><div class="wrap"><strong>BLACK &amp; YELLOW</strong><span data-i18n="16">Compromiso · Eficiencia · Responsabilidad</span></div></div>
+
+<section id="servicios"><div class="wrap">
+<h2 data-i18n="17">Servicios</h2>
+<p data-i18n="18" class="lead">Cuatro formas de moverte con nosotros. Todos los viajes se coordinan con anticipación y con precio acordado.</p>
+<div class="cards">
+<article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+<h3 data-i18n="19">Taxi al aeropuerto</h3><p data-i18n="20">Ida y regreso al aeropuerto, coordinando el retiro según el horario de tu vuelo.</p>
+<ul><li data-i18n="21">Retiro en tu casa, hotel u oficina en la RM, V y VI Región</li><li data-i18n="22">Sedán o van, con espacio para maletas</li><li data-i18n="23">Aeropuerto Arturo Merino Benítez (SCL)</li></ul></article>
+<article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M12 2l2.4 5.6L20 8.2l-4.3 3.9 1.3 6L12 15.1 7 18.1l1.3-6L4 8.2l5.6-.6z"/></svg></div>
+<h3 data-i18n="24">Eventos</h3><p data-i18n="25">Matrimonios, cenas, fiestas y eventos corporativos. Llegas y vuelves sin preocuparte de manejar.</p>
+<ul><li data-i18n="26">Traslado de invitados o ejecutivos</li><li data-i18n="27">Viajes de ida, vuelta o por horas</li><li data-i18n="28">Coordinación previa de horarios</li></ul></article>
+<article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M3 20l6-14 4 8 3-5 5 11z"/></svg></div>
+<h3 data-i18n="29">Turismo y viajes especiales</h3><p data-i18n="30">Centros de ski, playas y valles del vino, con conductor dedicado y a tu ritmo. Ideal para turistas que llegan a Chile.</p>
+<ul><li data-i18n="31">Directo desde el aeropuerto o tu hotel</li><li data-i18n="32">Paradas y esperas acordadas</li><li data-i18n="33">Precio cerrado por destino</li></ul></article>
+<article class="card corp"><div class="ico"><svg viewBox="0 0 24 24" fill="#e8b860" aria-hidden="true"><path d="M9 3h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V5a2 2 0 0 1 2-2zm0 4h6V5H9zm-5 4v2h16v-2z"/></svg></div>
+<h3 data-i18n="34">Servicios corporativos</h3><p data-i18n="35">Soluciones de traslado para empresas, con un canal de atención exclusivo.</p>
+<ul><li data-i18n="36">Traslado de ejecutivos y visitas</li><li data-i18n="37">Servicios recurrentes y convenios</li><li data-i18n="38">Atención dedicada para empresas</li></ul>
+<a data-i18n="39" class="corp-btn" data-wa="corp" href="https://wa.me/56934512127?text=Hola%20Black%20%26%20Yellow%2C%20escribo%20por%20servicios%20corporativos%20para%20mi%20empresa." target="_blank" rel="noopener">Contacto empresas: +56 9 3451 2127</a></article>
+</div>
+</div></section>
+
+<style>
+.tour{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.dest{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 0 22px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.dest svg{display:block;width:100%;height:150px}
+.dest h3{font-size:21px;margin:16px 22px 6px}
+.dest p{margin:0 22px 10px;color:var(--dim)}
+.dest small{display:block;margin:0 22px;color:#f0c674;font-size:14px;font-weight:500}
+.dest:hover{border-color:rgba(232,184,96,.6);box-shadow:0 14px 40px rgba(0,0,0,.5),var(--glow);transform:translateY(-4px)}
+.intl{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;border:1px solid rgba(232,184,96,.45);border-radius:20px;padding:20px 24px;background:linear-gradient(120deg,rgba(232,184,96,.1),rgba(232,184,96,.02))}
+.intl div{flex:1 1 320px}
+.intl b{display:block;font-size:19px;color:#f5f0e4}
+.intl span{color:var(--dim)}
+</style>
+<section id="turismo"><div class="wrap">
+<h2 data-i18n="40">Turismo: nieve, playa y viñas</h2>
+<p data-i18n="41" class="lead">Recibimos a nuestros pasajeros en el aeropuerto y los llevamos directo a su destino, sin trasbordos ni esperas. También armamos salidas por el día desde Santiago.</p>
+<div class="tour">
+<article class="dest"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#0d0c0a"/><path d="M0 150 L70 60 L110 100 L170 30 L230 95 L265 70 L300 100 L300 150Z" fill="#1d1912"/><path d="M150 54 L170 30 L190 54 L180 50 L170 58 L160 49Z M58 76 L70 60 L84 78 L72 74Z" fill="#f3e6c4"/><path d="M0 150 L70 60 L110 100 L170 30 L230 95 L265 70 L300 100" fill="none" stroke="#e8b860" stroke-width="1.5"/><g fill="#f5f0e4" opacity=".7"><circle cx="40" cy="30" r="1.5"/><circle cx="120" cy="20" r="1.2"/><circle cx="250" cy="28" r="1.5"/><circle cx="210" cy="50" r="1"/><circle cx="90" cy="45" r="1"/></g></svg>
+<h3 data-i18n="42">Nieve</h3><p data-i18n="43">Traslados a los centros de ski de la cordillera, con espacio para equipos.</p><small>Valle Nevado · La Parva · Farellones · Portillo</small></article>
+<article class="dest"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#0d0c0a"/><circle cx="210" cy="70" r="30" fill="#e8b860" opacity=".9"/><circle cx="210" cy="70" r="48" fill="#e8b860" opacity=".12"/><rect y="88" width="300" height="62" fill="#14120d"/><g stroke="#e8b860" stroke-width="2" stroke-linecap="round" fill="none"><path d="M150 100 Q165 96 180 100 T210 100 T240 100" opacity=".8"/><path d="M110 116 Q130 112 150 116 T190 116 T230 116 T270 116" opacity=".5"/><path d="M40 132 Q60 128 80 132 T120 132 T160 132" opacity=".35"/></g><path d="M0 150 L0 112 Q40 104 70 118 L100 150Z" fill="#2a2214"/></svg>
+<h3 data-i18n="44">Playa</h3><p data-i18n="45">Escápate a la costa central en un viaje cómodo, ida y vuelta o por el día.</p><small>Viña del Mar · Valparaíso · Concón · Zapallar · Algarrobo</small></article>
+<article class="dest"><svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="150" fill="#0d0c0a"/><path d="M0 90 Q80 60 160 80 T300 70 L300 150 L0 150Z" fill="#1a160f"/><g stroke="#e8b860" stroke-width="1.6" opacity=".7" fill="none"><path d="M0 110 Q150 86 300 100"/><path d="M0 124 Q150 100 300 114"/><path d="M0 138 Q150 114 300 128"/></g><g fill="#e8b860"><circle cx="220" cy="40" r="5"/><circle cx="230" cy="40" r="5"/><circle cx="225" cy="49" r="5"/><circle cx="215" cy="49" r="5"/><circle cx="235" cy="49" r="5"/><circle cx="220" cy="58" r="5"/><circle cx="230" cy="58" r="5"/><circle cx="225" cy="67" r="5"/></g><path d="M225 35 Q228 24 238 22" stroke="#e8b860" stroke-width="2" fill="none"/></svg>
+<h3 data-i18n="46">Viñas y paseos</h3><p data-i18n="47">Rutas del vino y paseos de día completo, con el conductor esperándote.</p><small>Casablanca · Valle de Colchagua · Cajón del Maipo</small></article>
+</div>
+<div class="intl"><div><b data-i18n="48">¿Vienes de visita a Chile?</b><span data-i18n="49">Te llevamos del aeropuerto a centros de ski, playas y valles del vino. Precio cerrado acordado antes del viaje y reservas 24/7 por WhatsApp.</span></div><a data-i18n="50" class="btn" data-wa="tour" href="https://wa.me/56950160664?text=Hola" target="_blank" rel="noopener">Reservar por WhatsApp</a></div>
+</div></section>
+
+<style>
+#tarifas{background:var(--card);border-block:1px solid var(--line)}
+.tbar{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.seg.veh{border-color:rgba(232,184,96,.55)}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.seg button{min-height:46px;padding:8px 16px;border:0;background:transparent;color:var(--ink);font:500 15px Poppins,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--grad);color:#000;font-weight:600}
+#t-q{flex:1 1 220px;min-height:46px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px Poppins,sans-serif}
+.tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.tr{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:14px;padding:12px 14px}
+.tr div{flex:1}
+.tr b{display:block;font-weight:600}
+.tr small{color:var(--dim);font-size:13px}
+.pr{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.pr small{color:var(--dim);font-size:12px;margin-top:2px}
+.tr strong{font-size:18px;color:var(--acc);white-space:nowrap}
+.tr a{flex:none;position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);color:var(--dim);text-decoration:none;transition:color .2s,border-color .2s,background .2s}
+.tr a::after{content:"";position:absolute;inset:-6px}
+.tr a svg{width:16px;height:16px}
+.tr a:hover,.tr a:focus-visible{color:#f0c674;border-color:#e8b860;background:rgba(232,184,96,.08)}
+.tcount{font-size:14px;color:var(--dim);margin:0 0 12px}
+.note{font-size:15px;color:var(--dim);margin-top:22px;max-width:80ch;border-left:2px solid var(--gold);padding:4px 0 4px 16px}
+.note b{display:block;color:#f5f0e4;font-size:17px;font-weight:600;margin-bottom:4px}
+</style>
+<section id="tarifas"><div class="wrap">
+<h2 data-i18n="51">Tarifas desde y hacia el aeropuerto</h2>
+<p data-i18n="52" class="lead">El mismo valor cerrado para ir desde tu comuna al Aeropuerto Arturo Merino Benítez o para volver del aeropuerto a tu comuna. Elige sedán o van: precio por vehículo y por tramo, con peajes y TAG incluidos.</p>
+<div class="tbar">
+<div class="seg veh" role="group" aria-label="Vehículo" data-i18n-aria-label="vh"><button type="button" data-v="2" aria-pressed="true" data-i18n="v1">Sedán</button><button type="button" data-v="4" aria-pressed="false" data-i18n="v2">Van</button></div>
+<div class="seg reg" role="group" aria-label="Región" data-i18n-aria-label="a6"><button data-i18n="53" type="button" data-r="rm" aria-pressed="true">R. Metropolitana</button><button data-i18n="54" type="button" data-r="v" aria-pressed="false">V Región</button><button data-i18n="55" type="button" data-r="vi" aria-pressed="false">VI Región</button></div>
+<input id="t-q" type="search" placeholder="Busca tu comuna" data-i18n-placeholder="a0" aria-label="Buscar comuna" data-i18n-aria-label="a5" autocomplete="off">
+</div>
+<p class="tcount" id="t-n"></p>
+<div class="tl" id="t-l"></div>
+<p data-i18n="56" class="note"><b>Precio fijo: el valor que ves es el que pagas.</b> Sin recargos por tráfico, desvíos ni peajes, y con el compromiso de un equipo que cumple lo acordado en cada viaje. ¿Tu comuna no aparece o vas a otro destino? Escríbenos por WhatsApp y te damos un precio fijo al instante.</p>
+</div></section>
+
+<style>
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+#confianza{background:#000;color:#f5f0e4}#confianza .lead,#confianza .why p{color:#c9bfa6}#confianza h3{color:#e8b860}
+.why div{border-top:3px solid var(--gold);padding-top:16px}
+.why h3{font-size:19px;margin-bottom:6px}
+.why p{margin:0;color:var(--dim)}
+</style>
+<style>
+#confianza{background:radial-gradient(700px 400px at 15% 30%,rgba(232,184,96,.12),transparent 70%)!important}
+.pact{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:start}
+.pact-l{position:sticky;top:110px}
+.manif{font-size:clamp(30px,4vw,44px);line-height:1.1;font-weight:600;color:#fff;margin:6px 0 18px}
+.manif em{font-style:normal;background:linear-gradient(100deg,#fbe3a6,#e8b860 50%,#a8721e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.seal{width:120px;margin-top:6px;animation:spin 30s linear infinite}
+.seal svg path:last-child{animation:spin 30s linear infinite reverse;transform-origin:60px 60px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vows{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:v}
+.vows li{display:flex;gap:18px;align-items:flex-start;padding:22px 24px;border:1px solid var(--line);border-radius:20px;background:var(--card);backdrop-filter:blur(10px);transition:transform .25s,border-color .25s,box-shadow .25s}
+.vows li:hover{transform:translateX(6px);border-color:rgba(232,184,96,.6);box-shadow:var(--glow)}
+.vk{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#000;font-weight:700;box-shadow:var(--glow)}
+.vows h3{font-size:20px;color:#fff!important;margin:4px 0 6px}
+.vows p{margin:0;color:var(--dim)}
+@media(max-width:860px){.pact{grid-template-columns:minmax(0,1fr)}.pact-l{position:static}.seal{display:none}}
+@media (prefers-reduced-motion:reduce){.seal,.seal svg path:last-child{animation:none}}
+</style>
+<section id="confianza"><div class="wrap">
+<div class="pact">
+<div class="pact-l">
+<h2 data-i18n="57">El código Black &amp; Yellow</h2>
+<p class="manif" data-i18n="w0">No vendemos viajes. <em>Cumplimos promesas.</em></p>
+<p data-i18n="w1" class="lead">Cualquiera puede llevarte del punto A al punto B. Nosotros trabajamos con reglas internas que pocas empresas se atreven a poner por escrito.</p>
+<div class="seal" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="sc" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs><circle cx="60" cy="60" r="56" fill="none" stroke="#e8b860" stroke-width="1.5"/><circle cx="60" cy="60" r="34" fill="none" stroke="#e8b860" stroke-width="1" opacity=".5"/><text font-family="Poppins,sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.6" fill="#e8b860"><textPath href="#sc">COMPROMISO · EFICIENCIA · RESPONSABILIDAD ·</textPath></text><path d="M64 38 L48 64 L58 64 L54 82 L72 56 L62 56 L66 38Z" fill="url(#g)"/></svg></div>
+</div>
+<ol class="vows">
+<li><span class="vk">✓</span><div><h3 data-i18n="w2">Si confirmamos, llegamos.</h3><p data-i18n="w3">Un viaje aceptado no se cancela. Es una regla interna para todo el equipo: si un servicio no se puede cumplir, no se acepta.</p></div></li>
+<li><span class="vk">✓</span><div><h3 data-i18n="w4">Una Torre de Control detrás de tu viaje.</h3><p data-i18n="w5">Durante cada turno, un administrador coordina a los conductores por radio y está atento a cualquier imprevisto.</p></div></li>
+<li><span class="vk">✓</span><div><h3 data-i18n="w6">Conductores que rinden examen.</h3><p data-i18n="w7">Cada conductor estudia nuestra guía de protocolos y se evalúa periódicamente. Presentación, trato y puntualidad no se improvisan.</p></div></li>
+<li><span class="vk">✓</span><div><h3 data-i18n="w8">El precio no se mueve.</h3><p data-i18n="w9">El valor que acordamos es el que pagas. Sin taxímetro, sin tarifa dinámica y sin recargos al llegar.</p></div></li>
+</ol>
+</div>
+</div></section>
+
+<style>
+#reservar{background:#000;color:#f5f0e4;border-top:4px solid var(--gold)}
+#reservar .lead{color:#c9bfa6}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:40px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.steps li{display:flex;gap:14px;align-items:flex-start}
+.steps b{flex:none;width:36px;height:36px;border-radius:50%;background:var(--gold);color:#000;display:grid;place-items:center}
+form{background:#1a1814;border:1px solid #e8b860;border-radius:20px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+form .full{grid-column:1/-1}
+label{display:block;font-size:14px;color:#c9bfa6;margin-bottom:4px}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid #3a3224;border-radius:12px;background:#0b0a08;color:#f5f0e4;font:16px Poppins,sans-serif}
+textarea{min-height:80px;resize:vertical}
+form .btn{width:100%}
+.hint{font-size:13px;color:#aaa08c;margin:0}
+.req-mark{color:#e8b860}
+label.rq::after{content:" *";color:#e8b860}
+#r-go .wi{width:18px;height:18px}
+#r-go.book{background:var(--grad);color:#000;font-size:17px;letter-spacing:.02em;box-shadow:0 0 0 1px rgba(255,230,170,.5) inset,0 8px 28px rgba(232,184,96,.4)}
+#r-go.quo{background:rgba(232,184,96,.08);color:#f0c674;border:1.5px solid #e8b860;font-size:17px;box-shadow:0 0 22px rgba(232,184,96,.2)}
+#r-go.quo:hover{background:rgba(232,184,96,.16)}
+.fare{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:rgba(232,184,96,.1);border:1px solid rgba(232,184,96,.45);color:#f5f0e4;font-size:15px;text-align:center}
+.fare b{color:#f0c674;font-size:19px}
+.quote{margin:4px 0 0;padding:12px 14px;border-radius:12px;background:rgba(232,184,96,.07);border:1px dashed rgba(232,184,96,.45);color:#e9e1cc;font-size:15px;text-align:center}
+#r-go.book:hover{box-shadow:0 0 0 1px rgba(255,230,170,.7) inset,0 12px 36px rgba(232,184,96,.55)}
+.maps{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#f0c674;text-decoration:none}
+.maps svg{width:14px;height:14px}
+.maps:hover{text-decoration:underline}
+.tel{display:flex;gap:8px}
+.tel #r-pre{flex:0 0 76px;text-align:center}
+.err{margin:6px 0 0;color:#ff8a7a;font-size:14px}
+#r-form-x,[aria-invalid=true]{border-color:#ff8a7a;box-shadow:0 0 0 3px rgba(255,138,122,.18)}
+[hidden]{display:none!important}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="reservar"><div class="wrap split">
+<div>
+<h2 data-i18n="67">Reserva en 1 minuto</h2>
+<p data-i18n="68" class="lead">Completa los datos y se abrirá WhatsApp con tu mensaje listo para enviar. Te respondemos con el valor y la confirmación.</p>
+<ol class="steps">
+<li><b>1</b><span data-i18n="69">Indica desde dónde y hacia dónde viajas.</span></li>
+<li><b>2</b><span data-i18n="70">Elige fecha, hora y cuántas personas viajan.</span></li>
+<li><b>3</b><span data-i18n="71">Envía el mensaje y recibe tu cotización.</span></li>
+</ol>
+</div>
+<form id="fr" novalidate>
+<datalist id="comunas"><option value="Algarrobo, V Región"><option value="Alhué, RM"><option value="Buin, RM"><option value="Cabildo, V Región"><option value="Calera de Tango, RM"><option value="Calle Larga, V Región"><option value="Cartagena, V Región"><option value="Casablanca, V Región"><option value="Catemu, V Región"><option value="Cerrillos, RM"><option value="Cerro Navia, RM"><option value="Chimbarongo, VI Región"><option value="Chépica, VI Región"><option value="Codegua, VI Región"><option value="Coinco, VI Región"><option value="Colina, RM"><option value="Coltauco, VI Región"><option value="Conchalí, RM"><option value="Concón, V Región"><option value="Curacaví, RM"><option value="Doñihue, VI Región"><option value="El Bosque, RM"><option value="El Monte, RM"><option value="El Quisco, V Región"><option value="El Tabo, V Región"><option value="Estación Central, RM"><option value="Graneros, VI Región"><option value="Hijuelas, V Región"><option value="Huechuraba, RM"><option value="Independencia, RM"><option value="Isla de Maipo, RM"><option value="La Calera, V Región"><option value="La Cisterna, RM"><option value="La Cruz, V Región"><option value="La Estrella, VI Región"><option value="La Florida, RM"><option value="La Granja, RM"><option value="La Ligua, V Región"><option value="La Pintana, RM"><option value="La Reina, RM"><option value="Lampa, RM"><option value="Las Cabras, VI Región"><option value="Las Condes, RM"><option value="Limache, V Región"><option value="Litueche, VI Región"><option value="Llaillay, V Región"><option value="Lo Barnechea, RM"><option value="Lo Espejo, RM"><option value="Lo Prado, RM"><option value="Lolol, VI Región"><option value="Los Andes, V Región"><option value="Machalí, VI Región"><option value="Macul, RM"><option value="Maipú, RM"><option value="Malloa, VI Región"><option value="Marchigüe, VI Región"><option value="María Pinto, RM"><option value="Melipilla, RM"><option value="Mostazal, VI Región"><option value="Nancagua, VI Región"><option value="Navidad, VI Región"><option value="Nogales, V Región"><option value="Olivar, VI Región"><option value="Olmué, V Región"><option value="Padre Hurtado, RM"><option value="Paine, RM"><option value="Palmilla, VI Región"><option value="Panquehue, V Región"><option value="Papudo, V Región"><option value="Paredones, VI Región"><option value="Pedro Aguirre Cerda, RM"><option value="Peralillo, VI Región"><option value="Petorca, V Región"><option value="Peumo, VI Región"><option value="Peñaflor, RM"><option value="Peñalolén, RM"><option value="Pichidegua, VI Región"><option value="Pichilemu, VI Región"><option value="Pirque, RM"><option value="Placilla, VI Región"><option value="Providencia, RM"><option value="Puchuncaví, V Región"><option value="Pudahuel, RM"><option value="Puente Alto, RM"><option value="Pumanque, VI Región"><option value="Putaendo, V Región"><option value="Quilicura, RM"><option value="Quillota, V Región"><option value="Quilpué, V Región"><option value="Quinta Normal, RM"><option value="Quinta de Tilcoco, VI Región"><option value="Quintero, V Región"><option value="Rancagua, VI Región"><option value="Recoleta, RM"><option value="Renca, RM"><option value="Rengo, VI Región"><option value="Requínoa, VI Región"><option value="Rinconada, V Región"><option value="San Antonio, V Región"><option value="San Bernardo, RM"><option value="San Esteban, V Región"><option value="San Felipe, V Región"><option value="San Fernando, VI Región"><option value="San Joaquín, RM"><option value="San José de Maipo, RM"><option value="San Miguel, RM"><option value="San Pedro, RM"><option value="San Ramón, RM"><option value="San Vicente de Tagua Tagua, VI Región"><option value="Santa Cruz, VI Región"><option value="Santa María, V Región"><option value="Santiago, RM"><option value="Santo Domingo, V Región"><option value="Talagante, RM"><option value="Tiltil, RM"><option value="Valparaíso, V Región"><option value="Villa Alemana, V Región"><option value="Vitacura, RM"><option value="Viña del Mar, V Región"><option value="Zapallar, V Región"><option value="Ñuñoa, RM"></datalist>
+<div class="full"><label data-i18n="72" for="r-tipo">Servicio</label><select id="r-tipo"><option data-i18n="73">Aeropuerto</option><option data-i18n="74">Evento</option><option data-i18n="75">Turismo / viaje fuera de la ciudad</option></select></div>
+<div class="full"><label class="rq" data-i18n="v3" for="r-veh">Vehículo</label><select id="r-veh"><option data-i18n="v4">Sedán</option><option data-i18n="v5">Van</option></select></div>
+<div class="full" id="dir-wrap"><label data-i18n="f1" for="r-dir">Trayecto</label><select id="r-dir"><option value="to" data-i18n="f2">Hacia el aeropuerto</option><option value="from" data-i18n="f3">Desde el aeropuerto (llego en vuelo)</option></select></div>
+<div class="full" id="vuelo-wrap" hidden><label for="r-vuelo"><span data-i18n="f4">Número de vuelo</span> <span class="req-mark">*</span></label><input id="r-vuelo" autocomplete="off" placeholder="Ej: LA800" data-i18n-placeholder="fv" aria-describedby="r-err" style="text-transform:uppercase"><p class="err" id="r-err" data-i18n="f5" hidden>El número de vuelo es obligatorio cuando te recogemos en el aeropuerto: con él coordinamos tu retiro según la llegada.</p></div>
+<div><label class="rq" data-i18n="76" for="r-orig">Desde</label><input id="r-orig" list="comunas" autocomplete="street-address" placeholder="Dirección exacta" data-i18n-placeholder="a1"><a class="maps" id="m-orig" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-i18n="mp">Ver en Google Maps</span></a><select id="r-orig-t" hidden><option value="nac" data-i18n="t1">Terminal Nacional</option><option value="int" data-i18n="t2">Terminal Internacional</option></select><p class="err" id="e-orig" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div><label class="rq" data-i18n="77" for="r-dest">Hacia</label><input id="r-dest" list="comunas" placeholder="Aeropuerto, evento o ciudad" data-i18n-placeholder="a2"><a class="maps" id="m-dest" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span data-i18n="mp">Ver en Google Maps</span></a><select id="r-dest-t" hidden><option value="nac" data-i18n="t1">Terminal Nacional</option><option value="int" data-i18n="t2">Terminal Internacional</option></select><p class="err" id="e-dest" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div><label class="rq" data-i18n="78" for="r-fecha">Fecha</label><input id="r-fecha" type="date"><p class="err" id="e-fecha" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div><label class="rq" for="r-hora"><span data-i18n="79" id="l-hora">Hora de retiro</span><span data-i18n="f6" id="l-lleg" hidden>Hora de llegada del vuelo</span></label><input id="r-hora" type="time"><p class="err" id="e-hora" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div><label class="rq" data-i18n="80" for="r-pax">Pasajeros</label><input id="r-pax" type="number" min="1" max="20" inputmode="numeric" placeholder="Ej: 2" data-i18n-placeholder="a3"><p class="err" id="e-pax" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div><label class="rq" data-i18n="81" for="r-mal">Maletas</label><input id="r-mal" type="number" min="0" max="20" inputmode="numeric" placeholder="Ej: 2" data-i18n-placeholder="a3"><p class="err" id="e-mal" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div class="full"><label class="rq" data-i18n="82" for="r-nom">Tu nombre</label><input id="r-nom" autocomplete="name"><p class="err" id="e-nom" data-i18n="rqm" hidden>Este dato es obligatorio.</p></div>
+<div><label for="r-tel"><span data-i18n="p1">Teléfono</span> <span class="req-mark">*</span></label><div class="tel"><input id="r-pre" value="+56" inputmode="tel" autocomplete="tel-country-code" aria-label="Prefijo" data-i18n-aria-label="pp"><input id="r-tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="9 1234 5678" aria-describedby="e-tel"></div><p class="err" id="e-tel" data-i18n="p3" hidden>Ingresa tu teléfono para confirmar la reserva.</p></div>
+<div><label for="r-mail"><span data-i18n="p2">Correo electrónico</span> <span class="req-mark">*</span></label><input id="r-mail" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com" data-i18n-placeholder="pm" aria-describedby="e-mail"><p class="err" id="e-mail" data-i18n="p4" hidden>Ingresa un correo válido, por ejemplo nombre@correo.com.</p></div>
+<div class="full"><label data-i18n="83" for="r-obs">Comentarios (opcional)</label><textarea id="r-obs" placeholder="Silla de bebé, paradas, equipaje especial…" data-i18n-placeholder="a4"></textarea></div>
+<p class="full quote" id="r-quote" hidden></p>
+<p class="full fare" id="r-fare" hidden></p>
+<div class="full"><a class="btn wa" id="r-go" href="https://wa.me/56950160664" target="_blank" rel="noopener"><svg class="wi" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span id="r-go-t">Enviar por WhatsApp</span></a></div>
+<p data-i18n="85" class="hint full">Atención 24/7. Si WhatsApp no se abre, escríbenos al +56 9 5016 0664.</p>
+</form>
+</div></section>
+
+<style>
+.req{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0 0 28px;padding:0;list-style:none}
+.req li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+</style>
+<style>
+.prof{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:0 0 28px}
+.prof div{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:16px;padding:18px 20px}
+.prof h3{font-size:19px;margin:0 0 6px;color:#fff}
+.prof p{margin:0;color:var(--dim)}
+</style>
+<section id="conductores"><div class="wrap">
+<h2 data-i18n="86">Trabaja con nosotros</h2>
+<p data-i18n="87" class="lead">Buscamos conductores responsables que quieran sumarse a un equipo con protocolos claros, buen trato y viajes de calidad.</p>
+<div class="prof">
+<div><h3 data-i18n="j1">Con vehículo propio</h3><p data-i18n="j2">Sedán, SUV o van, año 2022 en adelante y en excelentes condiciones.</p></div>
+<div><h3 data-i18n="j3">Sin vehículo</h3><p data-i18n="j4">Para conducir nuestras vans de aeropuerto.</p></div>
+</div>
+<a data-i18n="94" class="btn" data-wa="job" href="https://wa.me/56934512127?text=Hola%2C%20quiero%20postular%20como%20conductor%20en%20Black%20%26%20Yellow." target="_blank" rel="noopener">Postular por WhatsApp</a>
+</div></section>
+
+<style>
+#contacto{background:var(--card);border-top:1px solid var(--line)}
+.ct{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.ct div{padding:18px 0;border-top:1px solid var(--line)}
+.ct small{display:block;color:var(--dim);font-size:14px}
+.ct a,.ct strong{font-size:19px;font-weight:600;color:var(--acc);text-decoration:none;overflow-wrap:anywhere}
+footer{background:#000;color:#aaa08c;padding:28px 0;font-size:14px}
+footer{border-top:4px solid var(--gold)}
+footer .wrap{display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+footer img{height:60px;width:auto}
+</style>
+<section id="contacto"><div class="wrap">
+<h2 data-i18n="95">Contacto</h2>
+<p data-i18n="96" class="lead">Escríbenos para reservar, cotizar o resolver cualquier duda. Respondemos por WhatsApp las 24 horas, todos los días.</p>
+<div class="ct">
+<div><small>WhatsApp</small><a href="https://wa.me/56950160664" target="_blank" rel="noopener">+56 9 5016 0664</a></div>
+<div><small data-i18n="97">Horario</small><strong data-i18n="98">24/7 por WhatsApp</strong></div>
+<div><small data-i18n="99">Correo</small><a href="mailto:contactoblackyellow@gmail.com">contactoblackyellow@gmail.com</a></div>
+<div><small>Instagram</small><a href="https://www.instagram.com/black_yellow_cl/" target="_blank" rel="noopener">@black_yellow_cl</a></div>
+<div><small data-i18n="100">Empresas</small><a href="https://wa.me/56934512127" target="_blank" rel="noopener">+56 9 3451 2127</a></div>
+<div><small data-i18n="101">Zona de servicio</small><strong data-i18n="102">Región Metropolitana, V Región y VI Región</strong></div>
+</div>
+</div></section>
+<div class="mbar"><a class="btn" href="#reservar" data-i18n="b1">Reservar</a><a class="btn ghost" href="https://wa.me/56950160664" target="_blank" rel="noopener" data-i18n="s1">Soporte 24/7</a></div>
+<footer><div class="wrap"><img src="logo.png" alt="Black &amp; Yellow"><span><a href="https://www.instagram.com/black_yellow_cl/" target="_blank" rel="noopener" style="color:#e8b860">@black_yellow_cl</a> · contactoblackyellow@gmail.com</span>
+<span>© <span id="yr">2026</span> Black &amp; Yellow · <span data-i18n="103">Traslados al aeropuerto, eventos y viajes especiales</span></span></div></footer>
+
+<style id="futuro">
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#060608;--card:rgba(255,255,255,.035);--ink:#f3eee2;--dim:#9d9682;--line:rgba(232,184,96,.2);--acc:#f0c674;--glow:0 0 24px rgba(232,184,96,.35)}
+body{background:#060608;background-image:radial-gradient(900px 500px at 85% -10%,rgba(232,184,96,.14),transparent 60%),radial-gradient(700px 500px at -10% 40%,rgba(232,184,96,.07),transparent 60%),linear-gradient(rgba(232,184,96,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(232,184,96,.045) 1px,transparent 1px);background-size:auto,auto,48px 48px,48px 48px;background-attachment:fixed}
+h1,h2,h3{font-family:Poppins,system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+h2::before{filter:drop-shadow(0 0 8px rgba(232,184,96,.7))}
+section{position:relative;background:transparent!important;border:0!important}
+section+section::before,.band+section::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(1180px,90%);height:1px;background:linear-gradient(90deg,transparent,rgba(232,184,96,.55),transparent)}
+.top{background:rgba(6,6,8,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.btn{box-shadow:0 0 0 1px rgba(255,230,170,.4) inset,0 6px 24px rgba(232,184,96,.28);transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(255,230,170,.6) inset,0 10px 34px rgba(232,184,96,.45)}
+.btn.wa{box-shadow:0 6px 24px rgba(31,138,76,.35)}
+.btn.ghost{border-color:rgba(232,184,96,.5);color:#f0c674;box-shadow:none;backdrop-filter:blur(6px)}
+.hero{background:transparent;overflow:hidden}
+.hero::before{content:'';position:absolute;left:0;right:0;bottom:-40%;height:80%;background-image:linear-gradient(rgba(232,184,96,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(232,184,96,.25) 1px,transparent 1px);background-size:60px 60px;transform:perspective(500px) rotateX(62deg);transform-origin:top;-webkit-mask-image:linear-gradient(transparent,#000 30%,transparent 90%);mask-image:linear-gradient(transparent,#000 30%,transparent 90%);animation:grid 3s linear infinite;pointer-events:none;opacity:.5}
+@keyframes grid{to{background-position:0 60px,0 0}}
+.hero h1{color:#fff;font-size:clamp(38px,5.6vw,60px)}
+.hero .kick{font-size:clamp(18px,2.2vw,22px);font-weight:600;color:#f5f0e4;margin:0 0 10px;letter-spacing:.01em}
+.hero .kick i{font-style:normal;color:#e8b860;padding:0 6px;text-shadow:0 0 10px rgba(232,184,96,.7)}
+.hero p b{color:#f0c674;font-weight:600}
+.hero h1 .ray{white-space:nowrap;background:linear-gradient(100deg,#fbe3a6,#e8b860 40%,#fff3cf 50%,#e8b860 60%,#a8721e);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ray 4s ease-in-out 1.2s infinite;filter:drop-shadow(0 0 18px rgba(232,184,96,.35))}
+@keyframes ray{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.hero .tag,.hero .chips span{font-size:14px;font-weight:500}
+.hero .tag{box-shadow:var(--glow);background:rgba(232,184,96,.08)}
+.hero .chips span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.03)}
+.hero svg{border-radius:24px;box-shadow:0 0 0 1px rgba(232,184,96,.3),0 30px 80px rgba(0,0,0,.6),0 0 60px rgba(232,184,96,.15)}
+.band{position:relative;overflow:hidden}
+.band strong{letter-spacing:.04em}
+.band::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-100%);animation:sweep 5s ease-in-out infinite}
+@keyframes sweep{0%,60%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.card,.tr,.req li,form,.seg,#t-q{background:var(--card);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card{border-radius:22px;transition:transform .25s,box-shadow .25s,border-color .25s;border-top:1px solid rgba(232,184,96,.55)}
+.card:hover,.tr:hover{transform:translateY(-4px);border-color:rgba(232,184,96,.6);box-shadow:0 14px 40px rgba(0,0,0,.5),var(--glow)}
+.ico{background:linear-gradient(145deg,#1b1710,#0a0907);box-shadow:0 0 0 1px rgba(232,184,96,.6),var(--glow)}
+.tr{border-left:2px solid var(--gold);transition:transform .2s,box-shadow .2s,border-color .2s}
+.pr{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.pr small{color:var(--dim);font-size:12px;margin-top:2px}
+.tr strong{font-size:17px;font-weight:600;color:#f0c674;text-shadow:0 0 12px rgba(232,184,96,.4)}
+.seg button{color:var(--ink)}
+#t-q,input,select,textarea{background:rgba(0,0,0,.45);color:var(--ink);border:1px solid var(--line)}
+#t-q:focus,input:focus,select:focus,textarea:focus{border-color:#e8b860;box-shadow:0 0 0 3px rgba(232,184,96,.18);outline:none}
+form{border-color:rgba(232,184,96,.45);box-shadow:var(--glow)}
+.steps b{box-shadow:var(--glow)}
+.why div{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:18px;padding:20px}
+#confianza h3{color:#f0c674}
+.ct div{border-top:1px solid var(--line)}
+.ct a,.ct strong{color:#f0c674}
+footer{background:rgba(0,0,0,.6);border-top:1px solid var(--line)}
+
+.hero .bw{isolation:auto}
+
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.hero::before,.band::after{animation:none}}
+</style>
+<style id="movil">
+.burger{display:none}
+.mbar{display:none}
+@media(max-width:860px){
+ section{padding:52px 0}
+ .lead{margin-bottom:24px}
+ .top .wrap{height:64px;gap:12px}
+ .top img{height:40px}
+ .burger{display:grid;place-content:center;gap:5px;width:44px;height:44px;margin-left:4px;border:1px solid rgba(232,184,96,.35);border-radius:10px;background:transparent;cursor:pointer}
+ .burger span{display:block;width:20px;height:2px;background:#e8b860;border-radius:2px;transition:transform .25s,opacity .25s}
+ .burger[aria-expanded=true] span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+ .burger[aria-expanded=true] span:nth-child(2){opacity:0}
+ .burger[aria-expanded=true] span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+ .top nav{display:none;position:absolute;left:0;right:0;top:64px;flex-direction:column;gap:0;margin:0;padding:8px 20px 18px;background:rgba(6,6,8,.97);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+ .top nav.open{display:flex}
+ .top nav a{padding:14px 2px;font-size:17px;border-bottom:1px solid rgba(232,184,96,.12)}
+ .top nav a:last-child{border-bottom:0}
+ .top .btn.sup{display:none}
+ .lang{margin-left:auto}
+ .lang button{min-width:36px;min-height:40px}
+ .hero{padding:28px 0 44px}
+ .hero .bw{width:min(280px,80%);margin-bottom:18px}
+ .hero .cta{display:grid;grid-template-columns:1fr 1fr}
+ .hero .cta .btn{width:100%;padding:12px 10px}
+ .hero .chips{gap:8px;margin-top:20px}
+ .band{padding:16px 0}
+ .tbar{gap:10px}
+ .seg{width:100%}
+ .seg button{flex:1;padding:8px 6px;font-size:14px}
+ .seg.reg button{flex:auto;white-space:nowrap;padding:8px 10px}
+ .burger{order:9}
+ #t-q{flex-basis:100%}
+ .pact{gap:24px}
+ .vows li{padding:18px;gap:14px}
+ .ct div{padding:12px 0}
+ .mbar{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(6,6,8,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+ .mbar .btn{width:100%;min-height:48px;padding:10px}
+ body{padding-bottom:78px}
+}
+@media(max-width:380px){.seg button{font-size:13px}.hero .cta{grid-template-columns:1fr}}
+</style>
+<script>
+{
+const D={"D": {"en": {"0": "Services", "1": "Tourism", "2": "Fares", "3": "Book", "4": "Work with us", "5": "Contact", "6": "Private transfers", "7": "Your ride, with the precision of <span class=\"ray\">lightning</span>.", "8": "Airport <i>·</i> Events <i>·</i> Tourism", "9": "You know the price before you get in. Trusted drivers, punctuality and <b>24/7 booking on WhatsApp</b> across the Santiago Metropolitan, Valparaíso and O'Higgins regions.", "10": "See fares", "11": "Get a quote", "12": "✓ 24/7 service", "13": "✓ Punctuality", "14": "✓ Price agreed before the trip", "15": "✓ Vetted drivers", "16": "Commitment · Efficiency · Responsibility", "17": "Services", "18": "Four ways to travel with us. Every trip is arranged in advance at an agreed price.", "19": "Airport taxi", "20": "To and from the airport, with pickup timed to your flight schedule.", "21": "Pickup at your home, hotel or office in the Metropolitan, Valparaíso and O'Higgins regions", "22": "Sedan or van, with room for luggage", "23": "Arturo Merino Benítez Airport (SCL)", "24": "Events", "25": "Weddings, dinners, parties and corporate events. Get there and back without worrying about driving.", "26": "Guest or executive transfers", "27": "One-way, round-trip or hourly", "28": "Schedules arranged in advance", "29": "Tourism and special trips", "30": "Ski resorts, beaches and wine valleys, with a dedicated driver at your own pace. Ideal for visitors arriving in Chile.", "31": "Straight from the airport or your hotel", "32": "Agreed stops and waiting time", "33": "Fixed price per destination", "34": "Corporate services", "35": "Transport solutions for companies, with a dedicated contact channel.", "36": "Executive and visitor transfers", "37": "Recurring services and agreements", "38": "Dedicated service for companies", "39": "Business contact: +56 9 3451 2127", "40": "Tourism: snow, beach and vineyards", "41": "We meet our passengers at the airport and take them straight to their destination, with no transfers or waiting. We also arrange day trips from Santiago.", "42": "Snow", "43": "Transfers to the Andes ski resorts, with room for your gear.", "44": "Beach", "45": "Escape to the central coast in comfort, round trip or for the day.", "46": "Vineyards and day trips", "47": "Wine routes and full-day outings, with your driver waiting for you.", "48": "Visiting Chile?", "49": "Private airport transfers to ski resorts, beaches and wine valleys. Fixed price agreed in advance, booking 24/7 on WhatsApp.", "50": "Book on WhatsApp", "51": "Fares to and from the airport", "52": "The same fixed price to go from your district to Arturo Merino Benítez Airport or to come back from the airport. Choose sedan or van: price per vehicle and per leg, tolls included. US dollar prices are for reference (US$1 = CLP 970); the fare in Chilean pesos (CLP) is shown below each price.", "53": "Santiago Metro Region", "54": "Valparaíso Region", "55": "O'Higgins Region", "56": "<b>Fixed price: what you see is what you pay.</b> No surcharges for traffic, detours or tolls, backed by a team that keeps its word on every trip. District not listed or going somewhere else? Message us on WhatsApp for an instant fixed price.", "57": "The Black &amp; Yellow code", "58": "Commitment, efficiency and responsibility on every trip.", "59": "Punctuality", "60": "We plan your pickup with time to spare so you arrive early for your flight or event.", "61": "Clear price", "62": "You know the price before the trip. No surprises on arrival.", "63": "Trained drivers", "64": "Our team follows service protocols and regular evaluations.", "65": "Direct service", "66": "We are available 24/7 on WhatsApp, with no apps or middlemen.", "67": "Book in 1 minute", "68": "Fill in the details and WhatsApp will open with your message ready to send. We will reply with the price and confirmation.", "69": "Tell us where you are travelling from and to.", "70": "Choose the date, time and number of passengers.", "71": "Send the message and get your quote.", "72": "Service", "73": "Airport", "74": "Event", "75": "Tourism / out-of-town trip", "76": "From", "77": "To", "78": "Date", "79": "Pickup time", "80": "Passengers", "81": "Bags", "82": "Your name", "83": "Comments (optional)", "84": "Send via WhatsApp", "85": "Available 24/7. If WhatsApp does not open, message us at +56 9 5016 0664.", "86": "Work with us", "87": "We are looking for responsible drivers who want to join a team with clear protocols, good treatment and quality trips.", "88": "Driver's licence <span class=\"pend\">class to be confirmed</span>", "89": "Own vehicle: <span class=\"pend\">to be confirmed</span>", "90": "Minimum experience: <span class=\"pend\">to be confirmed</span>", "91": "Good presentation and manner with passengers", "92": "Shift availability: <span class=\"pend\">to be confirmed</span>", "93": "Commitment to service protocols", "94": "Apply via WhatsApp", "95": "Contact", "96": "Message us to book, get a quote or ask anything. We answer on WhatsApp 24 hours a day, every day.", "97": "Hours", "98": "24/7 on WhatsApp", "99": "Email", "100": "Businesses", "101": "Service area", "102": "Santiago Metropolitan, Valparaíso and O'Higgins regions", "103": "Airport transfers, events and special trips", "w0": "We don't sell rides. <em>We keep promises.</em>", "w1": "Anyone can take you from A to B. We work by internal rules that few companies dare to put in writing.", "w2": "Once we confirm, we show up.", "w3": "An accepted trip is never cancelled. It is an internal rule for the whole team: if a job can't be done, it isn't accepted.", "w4": "A Control Tower behind your trip.", "w5": "During every shift, a dispatcher coordinates drivers by radio and watches for anything unexpected.", "w6": "Drivers who pass an exam.", "w7": "Every driver studies our protocol guide and is evaluated regularly. Presentation, manners and punctuality are never improvised.", "w8": "The price doesn't move.", "w9": "The price we agree on is the price you pay. No meter, no surge pricing and no extra charges on arrival.", "f1": "Direction", "f2": "To the airport", "f3": "From the airport (arriving on a flight)", "f4": "Flight number", "f5": "The flight number is required for airport pickups: we use it to time your pickup to your arrival.", "f6": "Flight arrival time", "t1": "Domestic terminal", "t2": "International terminal", "p1": "Phone", "p2": "Email", "p3": "Please enter your phone number to confirm the booking.", "p4": "Please enter a valid email, e.g. name@email.com.", "rqm": "This field is required.", "v1": "Sedan", "v2": "Van", "v3": "Vehicle", "v4": "Sedan", "v5": "Van", "mp": "Check on Google Maps", "j1": "With your own vehicle", "j2": "Sedan, SUV or van, 2022 or newer and in excellent condition.", "j3": "Without a vehicle", "j4": "To drive our airport vans.", "s1": "24/7 Support", "b1": "Book now"}, "pt": {"0": "Serviços", "1": "Turismo", "2": "Tarifas", "3": "Reservar", "4": "Trabalhe conosco", "5": "Contato", "6": "Transfers privados", "7": "Sua viagem, com a precisão de <span class=\"ray\">um raio</span>.", "8": "Aeroporto <i>·</i> Eventos <i>·</i> Turismo", "9": "Você sabe quanto vai pagar antes de embarcar. Motoristas de confiança, pontualidade e reserva <b>24/7 pelo WhatsApp</b> na Região Metropolitana de Santiago, Valparaíso e O'Higgins.", "10": "Ver tarifas", "11": "Fazer orçamento", "12": "✓ Atendimento 24/7", "13": "✓ Pontualidade", "14": "✓ Preço combinado antes da viagem", "15": "✓ Motoristas avaliados", "16": "Compromisso · Eficiência · Responsabilidade", "17": "Serviços", "18": "Quatro formas de viajar conosco. Todas as viagens são combinadas com antecedência e com preço acordado.", "19": "Táxi para o aeroporto", "20": "Ida e volta ao aeroporto, com a busca combinada de acordo com o horário do seu voo.", "21": "Busca em casa, hotel ou escritório na Região Metropolitana, Valparaíso e O'Higgins", "22": "Sedã ou van, com espaço para bagagem", "23": "Aeroporto Arturo Merino Benítez (SCL)", "24": "Eventos", "25": "Casamentos, jantares, festas e eventos corporativos. Vá e volte sem se preocupar em dirigir.", "26": "Transporte de convidados ou executivos", "27": "Só ida, ida e volta ou por hora", "28": "Horários combinados com antecedência", "29": "Turismo e viagens especiais", "30": "Estações de esqui, praias e vales do vinho, com motorista exclusivo e no seu ritmo. Ideal para turistas que chegam ao Chile.", "31": "Direto do aeroporto ou do seu hotel", "32": "Paradas e esperas combinadas", "33": "Preço fechado por destino", "34": "Serviços corporativos", "35": "Soluções de transporte para empresas, com um canal de atendimento exclusivo.", "36": "Transporte de executivos e visitantes", "37": "Serviços recorrentes e convênios", "38": "Atendimento dedicado para empresas", "39": "Contato empresas: +56 9 3451 2127", "40": "Turismo: neve, praia e vinícolas", "41": "Recebemos nossos passageiros no aeroporto e os levamos direto ao destino, sem baldeações nem esperas. Também organizamos passeios de um dia saindo de Santiago.", "42": "Neve", "43": "Transfers para as estações de esqui da cordilheira, com espaço para equipamentos.", "44": "Praia", "45": "Fuja para o litoral central com conforto, ida e volta ou por um dia.", "46": "Vinícolas e passeios", "47": "Rotas do vinho e passeios de dia inteiro, com o motorista esperando por você.", "48": "Visitando o Chile?", "49": "Transfers privados do aeroporto para estações de esqui, praias e vales do vinho. Preço fechado combinado antes, reservas 24/7 pelo WhatsApp.", "50": "Reservar pelo WhatsApp", "51": "Tarifas de e para o aeroporto", "52": "O mesmo valor fechado para ir do seu bairro ao Aeroporto Arturo Merino Benítez ou para voltar do aeroporto. Escolha sedã ou van: preço por veículo e por trecho, pedágios incluídos. Os valores em reais são de referência (R$ 1 = CLP 160); a tarifa em pesos chilenos (CLP) aparece abaixo de cada preço.", "53": "Região Metropolitana", "54": "Região de Valparaíso", "55": "Região de O'Higgins", "56": "<b>Preço fixo: o valor que você vê é o que você paga.</b> Sem acréscimos por trânsito, desvios ou pedágios, com o compromisso de uma equipe que cumpre o combinado em cada viagem. Seu bairro não aparece ou vai para outro destino? Fale conosco pelo WhatsApp e receba um preço fixo na hora.", "57": "O código Black &amp; Yellow", "58": "Compromisso, eficiência e responsabilidade em cada serviço.", "59": "Pontualidade", "60": "Planejamos a busca com folga para você chegar com tempo ao seu voo ou evento.", "61": "Preço claro", "62": "Você sabe o valor antes da viagem. Sem surpresas na chegada.", "63": "Motoristas preparados", "64": "Nossa equipe trabalha com protocolos de serviço e avaliações periódicas.", "65": "Atendimento direto", "66": "Atendemos 24/7 pelo WhatsApp, sem aplicativos nem intermediários.", "67": "Reserve em 1 minuto", "68": "Preencha os dados e o WhatsApp abrirá com sua mensagem pronta para enviar. Respondemos com o valor e a confirmação.", "69": "Informe de onde e para onde você vai.", "70": "Escolha data, hora e quantas pessoas vão viajar.", "71": "Envie a mensagem e receba seu orçamento.", "72": "Serviço", "73": "Aeroporto", "74": "Evento", "75": "Turismo / viagem fora da cidade", "76": "De", "77": "Para", "78": "Data", "79": "Horário de busca", "80": "Passageiros", "81": "Malas", "82": "Seu nome", "83": "Comentários (opcional)", "84": "Enviar pelo WhatsApp", "85": "Atendimento 24/7. Se o WhatsApp não abrir, escreva para +56 9 5016 0664.", "86": "Trabalhe conosco", "87": "Procuramos motoristas responsáveis que queiram fazer parte de uma equipe com protocolos claros, bom tratamento e viagens de qualidade.", "88": "Carteira de motorista <span class=\"pend\">categoria a definir</span>", "89": "Veículo próprio: <span class=\"pend\">a definir</span>", "90": "Experiência mínima: <span class=\"pend\">a definir</span>", "91": "Boa apresentação e trato com os passageiros", "92": "Disponibilidade de turnos: <span class=\"pend\">a definir</span>", "93": "Compromisso com os protocolos de serviço", "94": "Candidatar-se pelo WhatsApp", "95": "Contato", "96": "Escreva para reservar, pedir orçamento ou tirar dúvidas. Respondemos pelo WhatsApp 24 horas por dia, todos os dias.", "97": "Horário", "98": "24/7 pelo WhatsApp", "99": "E-mail", "100": "Empresas", "101": "Área de atendimento", "102": "Região Metropolitana de Santiago, Valparaíso e O'Higgins", "103": "Transfers para o aeroporto, eventos e viagens especiais", "w0": "Não vendemos viagens. <em>Cumprimos promessas.</em>", "w1": "Qualquer um leva você do ponto A ao ponto B. Nós trabalhamos com regras internas que poucas empresas têm coragem de colocar por escrito.", "w2": "Confirmou, nós chegamos.", "w3": "Uma viagem aceita não é cancelada. É uma regra interna para toda a equipe: se um serviço não pode ser cumprido, ele não é aceito.", "w4": "Uma Torre de Controle por trás da sua viagem.", "w5": "Em cada turno, um coordenador acompanha os motoristas por rádio, atento a qualquer imprevisto.", "w6": "Motoristas que fazem prova.", "w7": "Cada motorista estuda nosso guia de protocolos e é avaliado periodicamente. Apresentação, trato e pontualidade não se improvisam.", "w8": "O preço não muda.", "w9": "O valor combinado é o que você paga. Sem taxímetro, sem tarifa dinâmica e sem acréscimos na chegada.", "f1": "Trajeto", "f2": "Para o aeroporto", "f3": "Do aeroporto (chego de voo)", "f4": "Número do voo", "f5": "O número do voo é obrigatório para buscas no aeroporto: com ele combinamos sua busca de acordo com a chegada.", "f6": "Horário de chegada do voo", "t1": "Terminal Nacional", "t2": "Terminal Internacional", "p1": "Telefone", "p2": "E-mail", "p3": "Informe seu telefone para confirmar a reserva.", "p4": "Informe um e-mail válido, por exemplo nome@email.com.", "rqm": "Este campo é obrigatório.", "v1": "Sedã", "v2": "Van", "v3": "Veículo", "v4": "Sedã", "v5": "Van", "mp": "Ver no Google Maps", "j1": "Com veículo próprio", "j2": "Sedã, SUV ou van, ano 2022 ou mais novo e em excelentes condições.", "j3": "Sem veículo", "j4": "Para dirigir nossas vans de aeroporto.", "s1": "Suporte 24/7", "b1": "Reservar"}}, "A": {"en": {"a0": "Search your district", "a1": "Exact address", "a2": "Airport, event or city", "a3": "E.g. 2", "a4": "Baby seat, stops, special luggage…", "a5": "Search district", "a6": "Region", "fv": "E.g. LA800", "pp": "Country code", "pm": "name@email.com", "vh": "Vehicle"}, "pt": {"a0": "Busque seu bairro", "a1": "Endereço exato", "a2": "Aeroporto, evento ou cidade", "a3": "Ex: 2", "a4": "Cadeirinha de bebê, paradas, bagagem especial…", "a5": "Buscar bairro", "a6": "Região", "fv": "Ex: LA800", "pp": "Código do país", "pm": "nome@email.com", "vh": "Veículo"}}};
+const X={
+es:{title:'Black & Yellow · Traslados',main:'Comunas principales, de menor a mayor distancia',found:n=>n+(n===1?' comuna encontrada':' comunas encontradas'),none:'Esa comuna no está en la lista. Escríbenos por WhatsApp y te cotizamos al instante.',rowmsg:(c,p,v)=>'Hola Black & Yellow, quiero reservar un traslado en '+v+' entre '+c+' y el Aeropuerto Arturo Merino Benítez (ida o regreso, tarifa '+p+').',sedan:'sedán',van:'van',rowaria:c=>'Reservar desde '+c+' por WhatsApp',cur:null,
+ form:{hi:'Hola Black & Yellow, quiero cotizar un viaje:',svc:'Servicio',from:'Desde',to:'Hacia',date:'Fecha',time:'Hora de retiro',pax:'Pasajeros',bags:'Maletas',obs:'Comentarios',name:'Mi nombre es',dir:'Trayecto',fare:'Valor',fareask:'Escribe tu dirección con la comuna y verás aquí el valor del traslado.',fareconf:'por confirmar',hibook:'Hola Black & Yellow, quiero reservar un traslado al aeropuerto:',book:'Reservar',send:'Solicitar cotización',qmsg:'Cada evento y cada viaje es distinto. Cuéntanos tu plan y te respondemos con un precio fijo, sin compromiso.',exact:'Dirección exacta',destph:'Aeropuerto, evento o ciudad',veh:'Vehículo',scl:'Aeropuerto SCL',tel:'Teléfono',mail:'Correo',flight:'N° de vuelo',arr:'Hora de llegada del vuelo'},
+ corp:'Hola Black & Yellow, escribo por servicios corporativos para mi empresa.',job:'Hola, quiero postular como conductor en Black & Yellow.',tour:'Hola Black & Yellow, quiero cotizar un traslado turístico.'},
+en:{title:'Black & Yellow · Private transfers in Chile',main:'Main districts, closest first',found:n=>n+(n===1?' district found':' districts found'),none:'That district is not on the list. Message us on WhatsApp for an instant quote.',rowmsg:(c,p,v)=>'Hello Black & Yellow, I would like to book a '+v+' transfer between '+c+' and Arturo Merino Benítez Airport (either direction, fare '+p+' CLP).',sedan:'sedan',van:'van',rowaria:c=>'Book from '+c+' on WhatsApp',cur:{rate:970,f:n=>'US$ '+n.toLocaleString('en-US')},
+ form:{hi:'Hello Black & Yellow, I would like a quote for a trip:',svc:'Service',from:'From',to:'To',date:'Date',time:'Pickup time',pax:'Passengers',bags:'Bags',obs:'Comments',name:'My name is',dir:'Direction',fare:'Fare',fareask:'Type your address including the district to see the fare here.',fareconf:'to be confirmed',hibook:'Hello Black & Yellow, I would like to book an airport transfer:',book:'Book now',send:'Request a quote',qmsg:'Every event and trip is different. Tell us your plan and we will reply with a fixed price, no strings attached.',exact:'Exact address',destph:'Airport, event or city',veh:'Vehicle',scl:'SCL Airport',tel:'Phone',mail:'Email',flight:'Flight number',arr:'Flight arrival time'},
+ corp:'Hello Black & Yellow, I am writing about corporate transport services for my company.',job:'Hello, I would like to apply as a driver at Black & Yellow.',tour:'Hello Black & Yellow, I would like a quote for a private transfer.'},
+pt:{title:'Black & Yellow · Transfers privados no Chile',main:'Principais bairros, do mais próximo ao mais distante',found:n=>n+(n===1?' bairro encontrado':' bairros encontrados'),none:'Esse bairro não está na lista. Fale conosco pelo WhatsApp e fazemos o orçamento na hora.',rowmsg:(c,p,v)=>'Olá Black & Yellow, quero reservar um transfer de '+v+' entre '+c+' e o Aeroporto Arturo Merino Benítez (ida ou volta, tarifa '+p+' CLP).',sedan:'sedã',van:'van',rowaria:c=>'Reservar a partir de '+c+' pelo WhatsApp',cur:{rate:160,f:n=>'R$ '+n.toLocaleString('pt-BR')},
+ form:{hi:'Olá Black & Yellow, quero um orçamento de viagem:',svc:'Serviço',from:'De',to:'Para',date:'Data',time:'Horário de busca',pax:'Passageiros',bags:'Malas',obs:'Comentários',name:'Meu nome é',dir:'Trajeto',fare:'Valor',fareask:'Digite seu endereço com o bairro para ver aqui o valor do transfer.',fareconf:'a confirmar',hibook:'Olá Black & Yellow, quero reservar um transfer para o aeroporto:',book:'Reservar',send:'Pedir orçamento',qmsg:'Cada evento e cada viagem é diferente. Conte seu plano e respondemos com um preço fixo, sem compromisso.',exact:'Endereço exato',destph:'Aeroporto, evento ou cidade',veh:'Veículo',scl:'Aeroporto SCL',tel:'Telefone',mail:'E-mail',flight:'Nº do voo',arr:'Horário de chegada do voo'},
+ corp:'Olá Black & Yellow, escrevo sobre serviços corporativos de transporte para minha empresa.',job:'Olá, quero me candidatar como motorista na Black & Yellow.',tour:'Olá Black & Yellow, quero um orçamento de transfer privado.'}};
+let L='es';
+window.BYt=k=>X[L][k]??X.es[k];
+const orig=new Map(),origA=new Map();
+document.querySelectorAll('[data-i18n]').forEach(e=>orig.set(e,e.innerHTML));
+const AT=['placeholder','aria-label'];
+AT.forEach(a=>document.querySelectorAll('[data-i18n-'+a+']').forEach(e=>origA.set(e.dataset['i18n'+(a==='placeholder'?'Placeholder':'AriaLabel')]+'|'+a+'|'+origA.size,[e,a,e.getAttribute(a)])));
+function setLang(l){
+  L=X[l]?l:'es';
+  document.documentElement.lang=L;
+  document.title=X[L].title;
+  orig.forEach((h,e)=>{const t=L==='es'?h:D.D[L][e.dataset.i18n];if(t!=null)e.innerHTML=t});
+  origA.forEach(([e,a,v])=>{const k=e.getAttribute('data-i18n-'+a);e.setAttribute(a,L==='es'?v:(D.A[L][k]||v))});
+  document.querySelectorAll('[data-wa]').forEach(a=>{const u=new URL(a.href);u.searchParams.set('text',X[L][a.dataset.wa]);a.href=u.toString()});
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+  try{localStorage.setItem('by-lang',L)}catch(e){}
+  dispatchEvent(new Event('bylang'));
+}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
+const bg=document.getElementById('burger'),mn=document.getElementById('mnav');
+bg.addEventListener('click',()=>{const o=bg.getAttribute('aria-expanded')!=='true';bg.setAttribute('aria-expanded',o);mn.classList.toggle('open',o)});
+mn.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{bg.setAttribute('aria-expanded','false');mn.classList.remove('open')}));
+let saved=null;try{saved=localStorage.getItem('by-lang')}catch(e){}
+const nav=(navigator.language||'es').slice(0,2);
+const start=saved||(nav==='en'||nav==='pt'?nav:'es');
+setLang(start);
+}
+</script>
+<script>
+{
+const els=document.querySelectorAll('section:not(.hero) h2,section:not(.hero) .lead,.card,.dest,.intl,.vows li,.manif,.why div,.prof div,.steps li,form,.ct div');
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  els.forEach((e,i)=>{e.classList.add('rv');e.style.transitionDelay=(i%4)*80+'ms'});
+  const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.12});
+  els.forEach(e=>io.observe(e));
+}
+}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const FARE={"Santiago":[23000,40000],"Cerrillos":[21000,40000],"Cerro Navia":[20000,40000],"Conchalí":[20000,40000],"El Bosque":[34000,56000],"Estación Central":[20000,40000],"Huechuraba":[23000,40000],"Independencia":[20000,40000],"La Cisterna":[31000,51000],"La Florida":[36000,59000],"La Granja":[34000,56000],"La Pintana":[40000,66000],"La Reina":[43000,61000],"Las Condes":[34000,56000],"Lo Barnechea":[45000,65000],"Lo Espejo":[26000,44000],"Lo Prado":[20000,40000],"Macul":[33000,55000],"Maipú":[24000,40000],"Ñuñoa":[30000,49000],"Pedro Aguirre Cerda":[23000,40000],"Peñalolén":[45000,65000],"Providencia":[28000,46000],"Pudahuel":[20000,40000],"Quilicura":[20000,40000],"Quinta Normal":[20000,40000],"Recoleta":[22000,40000],"Renca":[20000,40000],"San Joaquín":[30000,49000],"San Miguel":[28000,46000],"San Ramón":[33000,55000],"Vitacura":[30000,49000],"Puente Alto":[47000,79000],"Pirque":[63000,92000],"San José de Maipo":[81000,119000],"Colina":[43000,62000],"Lampa":[33000,48000],"Tiltil":[64000,94000],"San Bernardo":[36000,59000],"Buin":[59000,101000],"Calera de Tango":[47000,66000],"Paine":[72000,124000],"Melipilla":[89000,130000],"Alhué":[133000,196000],"Curacaví":[59000,86000],"María Pinto":[58000,85000],"San Pedro":[128000,188000],"Talagante":[59000,86000],"El Monte":[66000,96000],"Isla de Maipo":[69000,101000],"Padre Hurtado":[35000,51000],"Peñaflor":[44000,64000],"Valparaíso":[122000,212000],"Viña del Mar":[129000,223000],"Concón":[133000,231000],"Quintero":[159000,278000],"Puchuncaví":[161000,281000],"Casablanca":[85000,145000],"Quilpué":[123000,213000],"Villa Alemana":[119000,205000],"Limache":[115000,199000],"Olmué":[110000,190000],"Quillota":[122000,214000],"La Calera":[112000,196000],"Hijuelas":[107000,187000],"La Cruz":[119000,209000],"Nogales":[119000,209000],"San Antonio":[121000,211000],"Cartagena":[119000,207000],"El Tabo":[120000,208000],"El Quisco":[118000,205000],"Algarrobo":[115000,199000],"Santo Domingo":[127000,221000],"San Felipe":[99000,173000],"Llaillay":[92000,160000],"Catemu":[102000,178000],"Panquehue":[102000,178000],"Putaendo":[117000,205000],"Santa María":[105000,184000],"Los Andes":[95000,166000],"Calle Larga":[99000,173000],"Rinconada":[92000,160000],"San Esteban":[102000,178000],"La Ligua":[172000,300000],"Cabildo":[182000,318000],"Papudo":[180000,314000],"Zapallar":[172000,300000],"Petorca":[212000,372000],"Rancagua":[108000,188000],"Codegua":[93000,161000],"Coinco":[122000,214000],"Coltauco":[126000,221000],"Doñihue":[116000,203000],"Graneros":[93000,161000],"Las Cabras":[154000,270000],"Machalí":[116000,203000],"Malloa":[145000,254000],"Mostazal":[78000,134000],"Olivar":[112000,196000],"Peumo":[159000,279000],"Pichidegua":[143000,250000],"Quinta de Tilcoco":[133000,232000],"Rengo":[134000,234000],"Requínoa":[120000,210000],"San Vicente de Tagua Tagua":[154000,270000],"Pichilemu":[264000,468000],"La Estrella":[219000,387000],"Litueche":[209000,369000],"Marchigüe":[234000,414000],"Navidad":[199000,351000],"Paredones":[279000,495000],"San Fernando":[159000,279000],"Chépica":[209000,369000],"Chimbarongo":[174000,306000],"Lolol":[234000,414000],"Nancagua":[189000,333000],"Palmilla":[204000,360000],"Peralillo":[214000,378000],"Placilla":[181000,319000],"Pumanque":[234000,414000],"Santa Cruz":[194000,342000]};
+const nz=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const FK=Object.keys(FARE).sort((a,b)=>b.length-a.length);
+function findCom(t){const n=' '+nz(t).replace(/[^a-z0-9]+/g,' ')+' ';let hit=null;for(const k of FK){const kk=' '+nz(k).replace(/[^a-z0-9]+/g,' ')+' ';if(n.includes(kk)){if(k==='Santiago'&&hit===null){hit=k;continue}if(hit==='Santiago'||hit===null){return k}}}return hit}
+const ids=['r-veh','r-pre','r-tel','r-mail','r-tipo','r-dir','r-vuelo','r-orig-t','r-dest-t','r-orig','r-dest','r-fecha','r-hora','r-pax','r-mal','r-nom','r-obs'];
+const isAir=()=>$('r-tipo').selectedIndex===0;
+const fromAir=()=>isAir()&&$('r-dir').value==='from';
+const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'-'+m+'-'+y};
+function upd(){
+  $('dir-wrap').hidden=!isAir();
+  const fa=fromAir(),ta=isAir()&&!fa;
+  $('r-orig').hidden=fa;$('r-orig-t').hidden=!fa;$('r-dest').hidden=ta;$('r-dest-t').hidden=!ta;
+  document.querySelector('label[data-i18n="76"]').htmlFor=fa?'r-orig-t':'r-orig';document.querySelector('label[data-i18n="77"]').htmlFor=ta?'r-dest-t':'r-dest';$('vuelo-wrap').hidden=!fa;$('l-hora').hidden=fa;$('l-lleg').hidden=!fa;
+  if(!fa){$('r-err').hidden=true;$('r-vuelo').removeAttribute('aria-invalid')}
+  const v=Object.fromEntries(ids.map(i=>[i,$(i).value.trim()]));
+  const f=(window.BYt&&BYt('form'))||{};const g=k=>f[k]||k;
+  $('r-go').classList.remove('wa');$('r-go').classList.toggle('book',isAir());$('r-go').classList.toggle('quo',!isAir());$('r-go-t').textContent=isAir()?g('book'):g('send');$('r-quote').hidden=isAir();$('r-quote').textContent=g('qmsg');
+  const l=[isAir()?g('hibook'):g('hi'),'• '+g('svc')+': '+v['r-tipo'],'• '+g('veh')+': '+v['r-veh']];
+  if(isAir()){const d=$('r-dir');l.push('• '+g('dir')+': '+d.options[d.selectedIndex].text)}
+  if(fa&&v['r-vuelo'])l.push('• '+g('flight')+': '+v['r-vuelo'].toUpperCase());
+  const st=i=>{const e=$(i);return g('scl')+' · '+e.options[e.selectedIndex].text};
+  const o=fa?st('r-orig-t'):v['r-orig'],de=ta?st('r-dest-t'):v['r-dest'];
+  if(!isAir())$('r-dest').placeholder=g('exact');else{const ph=document.querySelector('#r-dest');ph.placeholder=g('destph')}
+  const mu=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+', Chile');
+  [['r-orig','m-orig',!fa],['r-dest','m-dest',!ta]].forEach(([i,m,on])=>{const q=v[i];$(m).hidden=!(on&&q.length>3);if(on&&q)$(m).href=mu(q)});
+  const addr=isAir()?(fa?v['r-dest']:v['r-orig']):'',com=addr?findCom(addr):null,vi=$('r-veh').selectedIndex,fv=com?FARE[com][vi]:null,fp=fv?'$'+fv.toLocaleString('es-CL'):null;
+  $('r-fare').hidden=!isAir();$('r-fare').innerHTML=fp?g('fare')+': <b>'+fp+'</b> · '+v['r-veh']+' · '+com.replace(/[&<>]/g,''):g('fareask');
+  if(o)l.push('• '+g('from')+': '+o+(!fa&&o?' ('+mu(o)+')':''));
+  if(de)l.push('• '+g('to')+': '+de+(!ta&&de?' ('+mu(de)+')':''));
+  if(v['r-fecha'])l.push('• '+g('date')+': '+fd(v['r-fecha']));
+  if(v['r-hora'])l.push('• '+(fa?g('arr'):g('time'))+': '+v['r-hora']);
+  if(v['r-pax'])l.push('• '+g('pax')+': '+v['r-pax']);
+  if(v['r-mal'])l.push('• '+g('bags')+': '+v['r-mal']);
+  if(v['r-obs'])l.push('• '+g('obs')+': '+v['r-obs']);
+  if(isAir())l.push('• '+g('fare')+': '+(fp?fp+' ('+v['r-veh']+', '+com+')':g('fareconf')));
+  if(v['r-nom'])l.push(g('name')+' '+v['r-nom']+'.');
+  if(v['r-tel'])l.push('• '+g('tel')+': '+(v['r-pre']||'+56')+' '+v['r-tel']);
+  if(v['r-mail'])l.push('• '+g('mail')+': '+v['r-mail']);
+  $('r-go').href='https://wa.me/56950160664?text='+encodeURIComponent(l.join('\n'));
+}
+$('fr').addEventListener('input',upd);
+$('fr').addEventListener('change',upd);
+$('fr').addEventListener('submit',e=>e.preventDefault());
+addEventListener('bylang',upd);
+const tx=i=>$(i).value.trim(),num=(i,m)=>$(i).value!==''&&+$(i).value>=m;
+const REQ=[['r-vuelo','r-err',()=>!fromAir()||tx('r-vuelo')],['r-orig','e-orig',()=>fromAir()||tx('r-orig')],['r-dest','e-dest',()=>(isAir()&&!fromAir())||tx('r-dest')],['r-fecha','e-fecha',()=>tx('r-fecha')],['r-hora','e-hora',()=>tx('r-hora')],['r-pax','e-pax',()=>num('r-pax',1)],['r-mal','e-mal',()=>num('r-mal',0)],['r-nom','e-nom',()=>tx('r-nom')],['r-tel','e-tel',()=>$('r-tel').value.replace(/\D/g,'').length>=7],['r-mail','e-mail',()=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('r-mail').value.trim())]];
+const mark=(i,e,ok)=>{$(e).hidden=ok;ok?$(i).removeAttribute('aria-invalid'):$(i).setAttribute('aria-invalid','true')};
+$('r-go').addEventListener('click',ev=>{let first=null;REQ.forEach(([i,e,f])=>{const ok=!!f();mark(i,e,ok);if(!ok&&!first)first=i});if(first){ev.preventDefault();$(first).focus()}});
+REQ.forEach(([i,e,f])=>['input','change'].forEach(x=>$(i).addEventListener(x,()=>{if(f())mark(i,e,true)})));
+['r-tipo','r-dir'].forEach(i=>$(i).addEventListener('change',()=>REQ.forEach(([i2,e,f])=>{if(f())mark(i2,e,true)})));
+$('yr').textContent=new Date().getFullYear();
+upd();
+}
+</script>
+<script>
+{
+const T=[["Santiago","Santiago",23000,"rm",40000,1],["Cerrillos","Santiago",21000,"rm",40000,0],["Cerro Navia","Santiago",20000,"rm",40000,0],["Conchalí","Santiago",20000,"rm",40000,0],["El Bosque","Santiago",34000,"rm",56000,0],["Estación Central","Santiago",20000,"rm",40000,1],["Huechuraba","Santiago",23000,"rm",40000,1],["Independencia","Santiago",20000,"rm",40000,0],["La Cisterna","Santiago",31000,"rm",51000,0],["La Florida","Santiago",36000,"rm",59000,1],["La Granja","Santiago",34000,"rm",56000,0],["La Pintana","Santiago",40000,"rm",66000,0],["La Reina","Santiago",43000,"rm",61000,1],["Las Condes","Santiago",34000,"rm",56000,1],["Lo Barnechea","Santiago",45000,"rm",65000,1],["Lo Espejo","Santiago",26000,"rm",44000,0],["Lo Prado","Santiago",20000,"rm",40000,0],["Macul","Santiago",33000,"rm",55000,1],["Maipú","Santiago",24000,"rm",40000,1],["Ñuñoa","Santiago",30000,"rm",49000,1],["Pedro Aguirre Cerda","Santiago",23000,"rm",40000,0],["Peñalolén","Santiago",45000,"rm",65000,1],["Providencia","Santiago",28000,"rm",46000,1],["Pudahuel","Santiago",20000,"rm",40000,1],["Quilicura","Santiago",20000,"rm",40000,1],["Quinta Normal","Santiago",20000,"rm",40000,0],["Recoleta","Santiago",22000,"rm",40000,1],["Renca","Santiago",20000,"rm",40000,0],["San Joaquín","Santiago",30000,"rm",49000,0],["San Miguel","Santiago",28000,"rm",46000,1],["San Ramón","Santiago",33000,"rm",55000,0],["Vitacura","Santiago",30000,"rm",49000,1],["Puente Alto","Cordillera",47000,"rm",79000,1],["Pirque","Cordillera",63000,"rm",92000,0],["San José de Maipo","Cordillera",81000,"rm",119000,0],["Colina","Chacabuco",43000,"rm",62000,1],["Lampa","Chacabuco",33000,"rm",48000,0],["Tiltil","Chacabuco",64000,"rm",94000,0],["San Bernardo","Maipo",36000,"rm",59000,1],["Buin","Maipo",59000,"rm",101000,0],["Calera de Tango","Maipo",47000,"rm",66000,0],["Paine","Maipo",72000,"rm",124000,0],["Melipilla","Melipilla",89000,"rm",130000,0],["Alhué","Melipilla",133000,"rm",196000,0],["Curacaví","Melipilla",59000,"rm",86000,0],["María Pinto","Melipilla",58000,"rm",85000,0],["San Pedro","Melipilla",128000,"rm",188000,0],["Talagante","Talagante",59000,"rm",86000,0],["El Monte","Talagante",66000,"rm",96000,0],["Isla de Maipo","Talagante",69000,"rm",101000,0],["Padre Hurtado","Talagante",35000,"rm",51000,0],["Peñaflor","Talagante",44000,"rm",64000,0],["Valparaíso","Valparaíso",122000,"v",212000,1],["Viña del Mar","Valparaíso",129000,"v",223000,1],["Concón","Valparaíso",133000,"v",231000,1],["Quintero","Valparaíso",159000,"v",278000,0],["Puchuncaví","Valparaíso",161000,"v",281000,0],["Casablanca","Valparaíso",85000,"v",145000,1],["Quilpué","Marga Marga",123000,"v",213000,1],["Villa Alemana","Marga Marga",119000,"v",205000,1],["Limache","Marga Marga",115000,"v",199000,0],["Olmué","Marga Marga",110000,"v",190000,0],["Quillota","Quillota",122000,"v",214000,1],["La Calera","Quillota",112000,"v",196000,0],["Hijuelas","Quillota",107000,"v",187000,0],["La Cruz","Quillota",119000,"v",209000,0],["Nogales","Quillota",119000,"v",209000,0],["San Antonio","San Antonio",121000,"v",211000,1],["Cartagena","San Antonio",119000,"v",207000,0],["El Tabo","San Antonio",120000,"v",208000,0],["El Quisco","San Antonio",118000,"v",205000,0],["Algarrobo","San Antonio",115000,"v",199000,1],["Santo Domingo","San Antonio",127000,"v",221000,0],["San Felipe","San Felipe de Aconcagua",99000,"v",173000,1],["Llaillay","San Felipe de Aconcagua",92000,"v",160000,0],["Catemu","San Felipe de Aconcagua",102000,"v",178000,0],["Panquehue","San Felipe de Aconcagua",102000,"v",178000,0],["Putaendo","San Felipe de Aconcagua",117000,"v",205000,0],["Santa María","San Felipe de Aconcagua",105000,"v",184000,0],["Los Andes","Los Andes",95000,"v",166000,1],["Calle Larga","Los Andes",99000,"v",173000,0],["Rinconada","Los Andes",92000,"v",160000,0],["San Esteban","Los Andes",102000,"v",178000,0],["La Ligua","Petorca",172000,"v",300000,0],["Cabildo","Petorca",182000,"v",318000,0],["Papudo","Petorca",180000,"v",314000,0],["Zapallar","Petorca",172000,"v",300000,1],["Petorca","Petorca",212000,"v",372000,0],["Rancagua","Cachapoal",108000,"vi",188000,1],["Codegua","Cachapoal",93000,"vi",161000,0],["Coinco","Cachapoal",122000,"vi",214000,0],["Coltauco","Cachapoal",126000,"vi",221000,0],["Doñihue","Cachapoal",116000,"vi",203000,0],["Graneros","Cachapoal",93000,"vi",161000,1],["Las Cabras","Cachapoal",154000,"vi",270000,0],["Machalí","Cachapoal",116000,"vi",203000,1],["Malloa","Cachapoal",145000,"vi",254000,0],["Mostazal","Cachapoal",78000,"vi",134000,0],["Olivar","Cachapoal",112000,"vi",196000,0],["Peumo","Cachapoal",159000,"vi",279000,0],["Pichidegua","Cachapoal",143000,"vi",250000,0],["Quinta de Tilcoco","Cachapoal",133000,"vi",232000,0],["Rengo","Cachapoal",134000,"vi",234000,1],["Requínoa","Cachapoal",120000,"vi",210000,0],["San Vicente de Tagua Tagua","Cachapoal",154000,"vi",270000,0],["Pichilemu","Cardenal Caro",264000,"vi",468000,1],["La Estrella","Cardenal Caro",219000,"vi",387000,0],["Litueche","Cardenal Caro",209000,"vi",369000,0],["Marchigüe","Cardenal Caro",234000,"vi",414000,0],["Navidad","Cardenal Caro",199000,"vi",351000,0],["Paredones","Cardenal Caro",279000,"vi",495000,0],["San Fernando","Colchagua",159000,"vi",279000,1],["Chépica","Colchagua",209000,"vi",369000,0],["Chimbarongo","Colchagua",174000,"vi",306000,0],["Lolol","Colchagua",234000,"vi",414000,0],["Nancagua","Colchagua",189000,"vi",333000,0],["Palmilla","Colchagua",204000,"vi",360000,0],["Peralillo","Colchagua",214000,"vi",378000,0],["Placilla","Colchagua",181000,"vi",319000,0],["Pumanque","Colchagua",234000,"vi",414000,0],["Santa Cruz","Colchagua",194000,"vi",342000,1]];
+const P=n=>'$'+n.toLocaleString('es-CL');
+const esc=x=>x.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const wa='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.3 1.6 2 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>';
+let reg='rm',vi=2;
+const L=document.getElementById('t-l'),N=document.getElementById('t-n'),Q=document.getElementById('t-q');
+function draw(){
+  const q=norm(Q.value.trim());
+  const rows=T.filter(r=>q?norm(r[0]).includes(q):(r[5]&&r[3]===reg)).sort((a,b)=>a[vi]-b[vi]||a[0].localeCompare(b[0],'es'));
+  const t=window.BYt||(k=>k);N.textContent=rows.length?(q?t('found')(rows.length):t('main')):t('none');
+  L.innerHTML=rows.map(r=>{
+    const pr=r[vi],vn=t(vi===4?'van':'sedan');const m=encodeURIComponent(t('rowmsg')(r[0],P(pr),vn));
+    return '<div class="tr"><div><b>'+esc(r[0])+'</b></div>'+(t('cur')?'<span class="pr"><strong>≈ '+t('cur').f(Math.ceil(pr/t('cur').rate))+'</strong><small>CLP '+pr.toLocaleString('es-CL')+'</small></span>':'<strong>'+P(pr)+'</strong>')+'<a href="https://wa.me/56950160664?text='+m+'" target="_blank" rel="noopener" aria-label="'+esc(t('rowaria')(r[0]))+'">'+wa+'</a></div>';
+  }).join('');
+}
+document.querySelectorAll('.seg.reg button').forEach(b=>b.addEventListener('click',()=>{reg=b.dataset.r;Q.value='';document.querySelectorAll('.seg.reg button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}));
+document.querySelectorAll('.seg.veh button').forEach(b=>b.addEventListener('click',()=>{vi=+b.dataset.v;document.querySelectorAll('.seg.veh button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}));
+Q.addEventListener('input',draw);
+addEventListener('bylang',draw);
+draw();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
