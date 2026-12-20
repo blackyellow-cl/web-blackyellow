@@ -75,7 +75,7 @@ th{color:var(--gold);font-weight:600}
 .rh .rt .sub{color:var(--dim);font-size:12.5px;margin-top:2px}
 .rh .fr{text-align:right;font-weight:700;color:var(--gold)}
 .rh .fr small{display:block;font-weight:400;color:var(--dim);font-size:11.5px}
-.rh select{min-height:36px;padding:4px 8px;font-size:13px}
+.rh select,.rh input{min-height:36px;padding:4px 10px;font-size:13px}
 .rh .dn{font-size:13.5px}.rh .dn small{display:block;color:var(--dim);font-size:11.5px}
 .ab{display:flex;gap:6px}
 .ib{min-height:36px;min-width:36px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:#1d1a14;color:var(--ink);cursor:pointer;font:500 13px Poppins,sans-serif;white-space:nowrap}
@@ -140,7 +140,7 @@ th{color:var(--gold);font-weight:600}
 <div><label for="dm">Correo</label><input id="dm" type="email" placeholder="conductor@correo.com"></div>
 <button class="btn gold">Agregar</button>
 </form>
-<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th></tr></thead><tbody id="dt"></tbody></table>
+<table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table>
 </div>
 <div id="t-vou" hidden>
 <div class="bar"><select id="vs" aria-label="Estado del vale"><option value="solicitado">Por revisar</option><option value="aprobado">Aprobados</option><option value="rechazado">Rechazados</option></select><button class="btn" id="vr">Actualizar</button><span class="count" id="vinfo"></span></div>
@@ -205,7 +205,7 @@ async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
   if(error){toast('Error al cargar conductores');return}
   drivers=data||[];
-  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td><select data-typ="'+d.id+'" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="email" data-mail="'+d.id+'" value="'+e(d.email||'')+'" placeholder="Sin correo" aria-label="Correo del conductor" style="min-height:34px;min-width:170px"></td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td></tr>').join(''):'<tr><td colspan="7" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
+  $('dt').innerHTML=drivers.length?drivers.map(d=>'<tr><td>'+e(d.name)+'</td><td>'+e(d.phone)+'</td><td><select data-typ="'+d.id+'" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td><td>'+e(d.vehicle)+'</td><td>'+e(d.plate)+'</td><td><input type="email" data-mail="'+d.id+'" value="'+e(d.email||'')+'" placeholder="Sin correo" aria-label="Correo del conductor" style="min-height:34px;min-width:170px"></td><td><input type="checkbox" data-act="'+d.id+'" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td><td><button class="btn red" type="button" data-rm="'+d.id+'" style="min-height:34px;padding:4px 10px;font-size:13px">Eliminar</button></td></tr>').join(''):'<tr><td colspan="8" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
   $('dt').querySelectorAll('[data-typ]').forEach(c=>c.addEventListener('change',async()=>{
     const {error}=await db.from('drivers').update({vehicle_type:c.value}).eq('id',c.dataset.typ);
     if(error)toast('No se pudo guardar');else{toast('Guardado');loadDrivers();loadBookings()}
@@ -214,6 +214,16 @@ async function loadDrivers(){
     const v=c.value.trim();if(v&&!c.checkValidity()){toast('Correo no válido');return}
     const {error}=await db.from('drivers').update({email:v||null}).eq('id',c.dataset.mail);
     toast(error?'No se pudo guardar':'Correo guardado');if(!error)loadDrivers();
+  }));
+  $('dt').querySelectorAll('[data-rm]').forEach(c=>c.addEventListener('click',async()=>{
+    const d=drivers.find(x=>x.id===c.dataset.rm);if(!d)return;
+    const {count}=await db.from('bookings').select('id',{count:'exact',head:true}).eq('driver_id',d.id);
+    if(count){
+      if(!confirm(d.name+' tiene '+count+(count===1?' viaje':' viajes')+' registrados. Si lo eliminas, esos viajes quedarán sin conductor y no aparecerán en su informe.\n\nRecomendado: desmarcar "Activo" para ocultarlo sin perder el historial.\n\n¿Eliminar de todas formas?'))return;
+    }else if(!confirm('¿Eliminar a '+d.name+' del registro de conductores?'))return;
+    const {error}=await db.from('drivers').delete().eq('id',d.id);
+    if(error){toast('No se pudo eliminar');return}
+    toast('Conductor eliminado');loadDrivers();loadBookings();
   }));
   $('dt').querySelectorAll('[data-act]').forEach(c=>c.addEventListener('change',async()=>{
     const {error}=await db.from('drivers').update({active:c.checked}).eq('id',c.dataset.act);
@@ -229,6 +239,8 @@ $('df').addEventListener('submit',async ev=>{
 });
 
 let BK=[],OPEN=new Set();
+const dLabel=x=>x.name+' · '+(x.vehicle_type||'Sedán')+(x.plate?' · '+x.plate:'');
+const drvId=v=>{v=(v||'').trim().toLowerCase();if(!v)return '';const m=drivers.find(x=>dLabel(x).toLowerCase()===v)||drivers.filter(x=>x.active&&dLabel(x).toLowerCase().includes(v)).sort((a,b)=>a.name.length-b.name.length)[0];return m?m.id:''};
 const DOW=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const dayLabel=d=>{const t=today(),[y,m,dd]=d.split('-').map(Number),dt=new Date(y,m-1,dd),td=new Date(t),tm=new Date(td);tm.setDate(td.getDate()+1);
   const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -256,16 +268,17 @@ function render(){
   const data=f?BK.filter(b=>[b.name,b.email,b.phone,b.origin,b.destination,b.id.slice(0,8),b.commune,b.flight].join(' ').toLowerCase().includes(f)):BK;
   $('cnt').textContent=data.length+(data.length===1?' reserva':' reservas');
   if(!data.length){$('list').innerHTML='<div class="empty">No hay reservas con estos filtros.</div>';return}
-  const o1=(x,d)=>'<option value="'+x.id+'" '+(x.id===d?'selected':'')+'>'+e(x.name)+' · '+e(x.vehicle_type||'Sedán')+(x.plate?' · '+e(x.plate):'')+'</option>';
-  const opts=(d,vt)=>{const av=drivers.filter(x=>x.active||x.id===d),m=av.filter(x=>(x.vehicle_type||'Sedán')===vt),o=av.filter(x=>(x.vehicle_type||'Sedán')!==vt);
-    return '<option value="">Asignar conductor ('+e(vt)+')</option>'+(m.length?'<optgroup label="'+e(vt)+'">'+m.map(x=>o1(x,d)).join('')+'</optgroup>':'')+(o.length?'<optgroup label="Otro tipo de vehículo">'+o.map(x=>o1(x,d)).join('')+'</optgroup>':'')};
+  const lists={};
+  const dl=vt=>{const id='dl-'+(vt==='Van'?'van':'sed');if(!lists[id]){const av=drivers.filter(x=>x.active),m=av.filter(x=>(x.vehicle_type||'Sedán')===vt),o=av.filter(x=>(x.vehicle_type||'Sedán')!==vt);
+    lists[id]='<datalist id="'+id+'">'+m.concat(o).map(x=>'<option value="'+e(dLabel(x))+'"></option>').join('')+'</datalist>'}return id};
+  const opts=(d,vt)=>{const cur=drivers.find(x=>x.id===d);return 'list="'+dl(vt)+'" placeholder="Buscar conductor ('+e(vt)+')…" value="'+(cur?e(dLabel(cur)):'')+'"'};
   let html='',cur='';
   data.forEach(b=>{
     if(b.trip_date!==cur){cur=b.trip_date;html+='<div class="day">'+dayLabel(cur)+'</div>'}
     const st=b.status,drv=b.driver;
     let dcol,acts;
     if(st==='pendiente'){
-      dcol='<select data-drv aria-label="Conductor">'+opts(b.driver_id,b.vehicle)+'</select>';
+      dcol='<input data-drv aria-label="Buscar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="min-height:36px;font-size:13px">';
       acts='<button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
     }else if(st==='confirmada'){
       dcol='<div class="dn">'+e(drv?drv.name:'—')+'<small>'+e(drv?[drv.vehicle,drv.plate].filter(Boolean).join(' · '):'')+'</small></div>';
@@ -291,18 +304,18 @@ function render(){
         (b.comments?'<div class="full">Comentarios: <b>'+e(b.comments)+'</b></div>':'')+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
         '<div class="more">'+
-          (st==='confirmada'?'<select data-drv aria-label="Cambiar conductor" style="width:auto;min-height:36px;font-size:13px">'+opts(b.driver_id,b.vehicle)+'</select><button class="ib" data-do="confirm">Reenviar correos</button>':'')+
+          (st==='confirmada'?'<input data-drv aria-label="Cambiar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="width:260px;min-height:36px;font-size:13px"><button class="ib" data-do="confirm">Guardar y reenviar correos</button>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
           (st==='pendiente'?'<button class="ib" data-do="done">Marcar realizada</button>':'')+
         '</div></div></article>';
   });
-  $('list').innerHTML=html;
+  $('list').innerHTML=html+Object.values(lists).join('');
   $('list').querySelectorAll('.rw').forEach(card=>{
     const b=BK.find(x=>x.id===card.dataset.id);
-    card.querySelector('[data-tg]').addEventListener('click',ev=>{if(ev.target.closest('button,select,a'))return;const d=card.querySelector('.rd');d.hidden=!d.hidden;d.hidden?OPEN.delete(b.id):OPEN.add(b.id)});
+    card.querySelector('[data-tg]').addEventListener('click',ev=>{if(ev.target.closest('button,select,a,input'))return;const d=card.querySelector('.rd');d.hidden=!d.hidden;d.hidden?OPEN.delete(b.id):OPEN.add(b.id)});
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');
-      act(b,btn.dataset.do,sel?sel.value:b.driver_id,btn)}));
+      act(b,btn.dataset.do,sel?drvId(sel.value):b.driver_id,btn)}));
   });
 }
 document.querySelectorAll('#fsp button').forEach(p=>p.addEventListener('click',()=>{document.querySelectorAll('#fsp button').forEach(x=>x.setAttribute('aria-pressed',x===p));$('fs').value=p.dataset.s;loadBookings()}));
