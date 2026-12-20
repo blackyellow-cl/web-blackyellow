@@ -41,21 +41,21 @@ const shell = (title, inner) => `<div style="font-family:Arial,sans-serif;max-wi
 // ---- Textos para clientes en español, inglés y portugués ----
 const TX = {
   es: { svc:'Servicio', veh:'Vehículo', dir:'Trayecto', fl:'N° de vuelo', from:'Desde', to:'Hacia', date:'Fecha', time:'Hora', pax:'Pasajeros', bags:'Maletas', fare:'Valor', pay:'Pago', quote:'por confirmar',
-    foot:'Traslados al Aeropuerto de Santiago', ref:'N° de reserva', drv:'Conductor', tel:'Teléfono', plate:'Patente', trip:'Tu viaje',
+    foot:'Traslados al Aeropuerto de Santiago', mv:'Ver mi viaje y mi conductor', ref:'N° de reserva', drv:'Conductor', tel:'Teléfono', plate:'Patente', trip:'Tu viaje',
     ackT:'Recibimos tu reserva', ackS:'Recibimos tu reserva', ackP:(n,f)=>`Hola ${n}, recibimos tu solicitud. ${f?'Te enviaremos otro correo con los datos de tu conductor apenas quede asignado.':'Te responderemos con un precio fijo a la brevedad.'}`,
     help:'¿Dudas o cambios? Escríbenos por WhatsApp al +56 9 5016 0664. Atención 24/7.',
     okT:'Tu traslado está confirmado', okS:'Traslado confirmado', okP:n=>`Hola ${n}, tu traslado está confirmado. Estos son los datos de tu conductor:`,
     vT:'Tu vale está listo', vS:'Tu vale de rendición está listo', vP:(n,d)=>`Hola ${n}, tu comprobante de viaje del ${d} ya está disponible.`, vB:'Descargar en Mi cuenta', vH:'Ingresa a Mi cuenta, busca el viaje en "Mis viajes" y toca "Descargar vale".',
     nT:'Solicitud de vale', nS:'Sobre tu solicitud de vale', nP:(n,d)=>`Hola ${n}, no pudimos emitir el vale del viaje del ${d}. Escríbenos por WhatsApp al +56 9 5016 0664 o responde este correo y lo revisamos contigo.` },
   en: { svc:'Service', veh:'Vehicle', dir:'Direction', fl:'Flight number', from:'From', to:'To', date:'Date', time:'Time', pax:'Passengers', bags:'Bags', fare:'Fare', pay:'Payment', quote:'to be confirmed',
-    foot:'Private transfers to Santiago Airport', ref:'Booking ref.', drv:'Driver', tel:'Phone', plate:'Plate', trip:'Your trip',
+    foot:'Private transfers to Santiago Airport', mv:'See my trip and driver', ref:'Booking ref.', drv:'Driver', tel:'Phone', plate:'Plate', trip:'Your trip',
     ackT:'We received your booking', ackS:'We received your booking', ackP:(n,f)=>`Hi ${n}, we received your request. ${f?'We will send you another email with your driver details as soon as one is assigned.':'We will reply shortly with a fixed price.'}`,
     help:'Questions or changes? Message us on WhatsApp at +56 9 5016 0664. Available 24/7.',
     okT:'Your transfer is confirmed', okS:'Transfer confirmed', okP:n=>`Hi ${n}, your transfer is confirmed. Here are your driver's details:`,
     vT:'Your receipt is ready', vS:'Your expense receipt is ready', vP:(n,d)=>`Hi ${n}, your trip receipt for ${d} is now available.`, vB:'Download in My account', vH:'Sign in to My account, find the trip under "My trips" and tap "Download receipt".',
     nT:'Receipt request', nS:'About your receipt request', nP:(n,d)=>`Hi ${n}, we could not issue the receipt for your trip on ${d}. Message us on WhatsApp at +56 9 5016 0664 or reply to this email and we will look into it.` },
   pt: { svc:'Serviço', veh:'Veículo', dir:'Trajeto', fl:'Número do voo', from:'De', to:'Para', date:'Data', time:'Horário', pax:'Passageiros', bags:'Malas', fare:'Valor', pay:'Pagamento', quote:'a confirmar',
-    foot:'Transfers privados no Aeroporto de Santiago', ref:'Nº da reserva', drv:'Motorista', tel:'Telefone', plate:'Placa', trip:'Sua viagem',
+    foot:'Transfers privados no Aeroporto de Santiago', mv:'Ver minha viagem e motorista', ref:'Nº da reserva', drv:'Motorista', tel:'Telefone', plate:'Placa', trip:'Sua viagem',
     ackT:'Recebemos sua reserva', ackS:'Recebemos sua reserva', ackP:(n,f)=>`Olá ${n}, recebemos sua solicitação. ${f?'Enviaremos outro e-mail com os dados do seu motorista assim que ele for designado.':'Responderemos em breve com um preço fixo.'}`,
     help:'Dúvidas ou alterações? Fale conosco pelo WhatsApp +56 9 5016 0664. Atendimento 24/7.',
     okT:'Seu transfer está confirmado', okS:'Transfer confirmado', okP:n=>`Olá ${n}, seu transfer está confirmado. Estes são os dados do seu motorista:`,
@@ -83,6 +83,7 @@ async function isAdmin(req) {
 const VAL = { en: { 'Aeropuerto':'Airport', 'Evento':'Event', 'Turismo / viaje fuera de la ciudad':'Tourism / out-of-town trip', 'Sedán':'Sedan', 'Hacia el aeropuerto':'To the airport', 'Desde el aeropuerto':'From the airport', 'Efectivo':'Cash', 'Tarjeta a bordo':'Card on board' },
   pt: { 'Aeropuerto':'Aeroporto', 'Turismo / viaje fuera de la ciudad':'Turismo / viagem fora da cidade', 'Sedán':'Sedã', 'Hacia el aeropuerto':'Para o aeroporto', 'Desde el aeropuerto':'Do aeroporto', 'Efectivo':'Dinheiro', 'Tarjeta a bordo':'Cartão a bordo' } };
 const lng = b => (TX[b.lang] ? b.lang : 'es');
+const tripBtn = (b, t) => `<p style="margin:18px 0 4px"><a href="${SITE}/viaje.html?r=${b.id.slice(0, 8).toUpperCase()}" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">${esc(t.mv)}</a></p>`;
 const tv = (L, v) => (VAL[L] && VAL[L][v]) || v;
 const shellL = (L, title, inner) => shell(title, inner).replace('Traslados al Aeropuerto de Santiago', TX[L].foot);
 function tripTableL(b, L) {
@@ -141,7 +142,7 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       // acuse de recibo al cliente
       const L = lng(b), t = TX[L];
       const ack = `<p style="font-size:15px;color:#333">${esc(t.ackP(b.name, b.fare))}</p>
-<p style="font-size:13px;color:#6b6455">${t.ref}: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>${tripTableL(b, L)}
+<p style="font-size:13px;color:#6b6455">${t.ref}: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>${tripTableL(b, L)}${tripBtn(b, t)}
 <p style="font-size:13px;color:#6b6455;margin-top:18px">${t.help}</p>`;
       try { await send(b.email, `${t.ackS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.ackT, ack), process.env.NOTIFY_TO); } catch (e) { console.error('ack', e); }
       return json(200, { ok: true });
@@ -161,8 +162,8 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       const L = lng(b), t = TX[L];
       const inner = `<p style="font-size:15px;color:#333">${esc(t.okP(b.name))}</p>
 <table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row(t.drv, d.name)}${row(t.tel, d.phone)}${d.vehicle ? row(t.veh, d.vehicle) : ''}${d.plate ? row(t.plate, d.plate) : ''}</table>
-<h3 style="margin:0 0 6px">${t.trip}</h3>${tripTableL(b, L)}
-<p style="font-size:13px;color:#6b6455;margin-top:18px">${t.help}</p>`;
+${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
+<p style="font-size:13px;color:#6b6455;margin-top:18px">${t.ref}: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b> · ${t.help}</p>`;
       await send(b.email, `${t.okS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.okT, inner), process.env.NOTIFY_TO);
       await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ client_notified: true }), headers: { Prefer: 'return=minimal' } });
       // correo al conductor con los datos del pasajero

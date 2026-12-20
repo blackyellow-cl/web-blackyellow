@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi viaje · Black &amp; Yellow</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a0907;--card:#15130f;--line:#3a3224;--ink:#f3eee2;--dim:#9d9682;--gold:#e8b860;--grad:linear-gradient(135deg,#f7d68a,#e8b860 55%,#a8721e);--ok:#5cc882;--no:#eb5a5a;--info:#78aaeb}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{border-bottom:1px solid var(--line);background:#060608;padding:12px 20px;display:flex;align-items:center;gap:12px}
+header img{height:36px}header .sp{flex:1}
+.lg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lg button{background:none;border:0;color:var(--ink);font:600 12px Poppins,sans-serif;padding:7px 10px;cursor:pointer;min-width:40px;min-height:36px}
+.lg button[aria-pressed=true]{background:var(--grad);color:#000}
+main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:28px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 22px;width:100%;max-width:480px}
+h1{font-size:22px;margin:0 0 4px}
+.lead{color:var(--dim);margin:0 0 18px;font-size:14px}
+label{display:block;font-size:13px;color:var(--dim);margin:0 0 6px}
+input{width:100%;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0e0d0a;color:var(--ink);font:16px Poppins,sans-serif;padding:10px 12px;letter-spacing:.04em}
+input:focus{outline:2px solid var(--gold);border-color:transparent}
+.row{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:10px;border:1px solid var(--line);background:#0e0d0a;color:var(--ink);font:600 15px Poppins,sans-serif;padding:0 16px;cursor:pointer;text-decoration:none}
+.btn.gold{background:var(--grad);color:#000;border:0}.btn.wa{background:#1f8a4c;border:0;color:#fff}
+.btn:disabled{opacity:.5}
+.full{width:100%}
+.err{color:#ffb4b4;font-size:13.5px;min-height:20px;margin-top:10px}
+.st{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;font-weight:600;color:#000;background:var(--gold)}
+.st.confirmada{background:var(--info)}.st.realizada{background:var(--ok)}.st.cancelada{background:var(--no)}
+.when{font-size:24px;font-weight:700;color:var(--gold);margin:10px 0 2px}
+.route{margin:6px 0 16px;font-size:14.5px}.route b{color:var(--ink);font-weight:500}.route span{color:var(--dim)}
+.drv{border:1px solid var(--gold);border-radius:14px;padding:16px;background:rgba(232,184,96,.06);margin-bottom:14px}
+.drv h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.drv .n{font-size:19px;font-weight:700}.drv .c{color:var(--dim);font-size:14px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.note{color:var(--dim);font-size:13.5px;border-left:2px solid var(--gold);padding:2px 0 2px 12px;margin:0 0 14px}
+.meta{color:var(--dim);font-size:13px}
+footer{text-align:center;color:var(--dim);font-size:12.5px;padding:16px}footer a{color:var(--gold)}
+@media(max-width:420px){.row{grid-template-columns:1fr}.acts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><a href="/"><img src="logo.png" alt="Black &amp; Yellow"></a><span class="sp"></span><div class="lg" role="group" aria-label="Idioma"><button data-l="es" aria-pressed="true">ES</button><button data-l="en" aria-pressed="false">EN</button><button data-l="pt" aria-pressed="false">PT</button></div></header>
+<main><div class="card" id="c"></div></main>
+<footer><a href="https://wa.me/56950160664">WhatsApp +56 9 5016 0664</a> · <a href="/">blackyellow.cl</a></footer>
+<script>
+const SB='https://xgbqatipekvydhgsvezu.supabase.co',KEY='sb_publishable_XcnBooUB4HB46CMYTimorA_BKweFW7Q';
+const T={
+ es:{t:'Mi viaje',l:'Escribe tu número de reserva y los últimos 4 dígitos de tu teléfono para ver tu conductor.',ref:'N° de reserva',refh:'Ej: 3F2A9C1E',ph:'Últimos 4 dígitos',go:'Ver mi viaje',nf:'No encontramos un viaje con esos datos. Revisa el N° de reserva (está en tu correo) y los 4 dígitos.',er:'No se pudo consultar. Revisa tu conexión e inténtalo de nuevo.',hi:'Hola',st:{pendiente:'Pendiente',confirmada:'Confirmado',realizada:'Realizado',cancelada:'Cancelado'},drv:'Tu conductor',call:'Llamar',wa:'WhatsApp',pend:'Estamos asignando tu conductor. Te llegará un correo con sus datos apenas quede confirmado.',done:'Este viaje ya fue realizado. ¡Gracias por viajar con nosotros!',canc:'Este viaje fue cancelado. Si es un error, escríbenos por WhatsApp.',from:'Desde',to:'Hacia',fl:'Vuelo',pay:'Pago',other:'Consultar otro viaje',help:'Ayuda por WhatsApp',wam:(n,r)=>'Hola '+n+', soy tu pasajero de Black & Yellow (reserva '+r+').'},
+ en:{t:'My trip',l:'Enter your booking number and the last 4 digits of your phone to see your driver.',ref:'Booking number',refh:'E.g. 3F2A9C1E',ph:'Last 4 digits',go:'See my trip',nf:'We could not find a trip with those details. Check the booking number (it is in your email) and the 4 digits.',er:'Could not check. Check your connection and try again.',hi:'Hi',st:{pendiente:'Pending',confirmada:'Confirmed',realizada:'Completed',cancelada:'Cancelled'},drv:'Your driver',call:'Call',wa:'WhatsApp',pend:'We are assigning your driver. You will get an email with their details as soon as it is confirmed.',done:'This trip has been completed. Thank you for riding with us!',canc:'This trip was cancelled. If this is a mistake, message us on WhatsApp.',from:'From',to:'To',fl:'Flight',pay:'Payment',other:'Check another trip',help:'Help on WhatsApp',wam:(n,r)=>'Hi '+n+', I am your Black & Yellow passenger (booking '+r+').'},
+ pt:{t:'Minha viagem',l:'Digite o número da reserva e os últimos 4 dígitos do seu telefone para ver seu motorista.',ref:'Nº da reserva',refh:'Ex: 3F2A9C1E',ph:'Últimos 4 dígitos',go:'Ver minha viagem',nf:'Não encontramos uma viagem com esses dados. Confira o número da reserva (está no seu e-mail) e os 4 dígitos.',er:'Não foi possível consultar. Verifique sua conexão e tente novamente.',hi:'Olá',st:{pendiente:'Pendente',confirmada:'Confirmada',realizada:'Realizada',cancelada:'Cancelada'},drv:'Seu motorista',call:'Ligar',wa:'WhatsApp',pend:'Estamos designando seu motorista. Você receberá um e-mail com os dados assim que for confirmado.',done:'Esta viagem já foi realizada. Obrigado por viajar conosco!',canc:'Esta viagem foi cancelada. Se for um erro, fale conosco pelo WhatsApp.',from:'De',to:'Para',fl:'Voo',pay:'Pagamento',other:'Consultar outra viagem',help:'Ajuda pelo WhatsApp',wam:(n,r)=>'Olá '+n+', sou seu passageiro da Black & Yellow (reserva '+r+').'}};
+const VAL={en:{'Efectivo':'Cash','Tarjeta a bordo':'Card on board'},pt:{'Efectivo':'Dinheiro','Tarjeta a bordo':'Cartão a bordo'}};
+let L='es';try{L=localStorage.getItem('by-lang')||'es'}catch(e){}if(!T[L])L='es';
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd=d=>{const [y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
+const C=document.getElementById('c'),P=new URLSearchParams(location.search);
+let last=null,refV=(P.get('r')||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,8),digV='';
+function form(msg){const t=T[L];last=null;
+  C.innerHTML='<h1>'+t.t+'</h1><p class="lead">'+t.l+'</p><form id="f" novalidate><div class="row"><div><label for="r">'+t.ref+'</label><input id="r" autocomplete="off" autocapitalize="characters" maxlength="8" placeholder="'+t.refh+'" value="'+e(refV)+'"></div><div><label for="d">'+t.ph+'</label><input id="d" inputmode="numeric" maxlength="4" placeholder="1234" value="'+e(digV)+'"></div></div><button class="btn gold full" id="go">'+t.go+'</button><div class="err" id="err" role="alert">'+(msg||'')+'</div></form>';
+  document.getElementById('f').addEventListener('submit',look);
+  document.getElementById(refV?'d':'r').focus();
+}
+async function look(ev){ev&&ev.preventDefault();const t=T[L];
+  refV=document.getElementById('r').value.toUpperCase().replace(/[^0-9A-F]/g,'');digV=document.getElementById('d').value.replace(/\D/g,'');
+  if(refV.length!==8||digV.length!==4){document.getElementById('err').textContent=t.nf;return}
+  const b=document.getElementById('go');b.disabled=true;
+  try{const r=await fetch(SB+'/rest/v1/rpc/trip_lookup',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_ref:refV,p_last4:digV})});
+    if(!r.ok)throw 0;const j=await r.json();if(!j.length){b.disabled=false;document.getElementById('err').textContent=t.nf;return}
+    last=j[0];if(!localStorage.getItem('by-lang')&&T[last.lang])L=last.lang;show();
+  }catch(x){b.disabled=false;document.getElementById('err').textContent=t.er}
+}
+function show(){const t=T[L],v=last,val=x=>(VAL[L]&&VAL[L][x])||x;
+  let h='<span class="st '+e(v.status)+'">'+e(t.st[v.status]||v.status)+'</span><div class="when">'+e(fd(v.trip_date))+' · '+e(v.trip_time)+'</div><p class="meta">'+t.hi+' '+e(v.name)+' · N° '+e(v.ref)+'</p>'+
+    '<p class="route"><span>'+t.from+':</span> <b>'+e(v.origin)+'</b><br><span>'+t.to+':</span> <b>'+e(v.destination)+'</b>'+(v.flight?'<br><span>'+t.fl+':</span> <b>'+e(v.flight)+'</b>':'')+(v.payment?'<br><span>'+t.pay+':</span> <b>'+e(val(v.payment))+'</b>':'')+'</p>';
+  if(v.status==='confirmada'&&v.driver_name){const ph=String(v.driver_phone||'').replace(/[^\d+]/g,''),wn=ph.replace(/\D/g,'');
+    h+='<div class="drv"><h2>'+t.drv+'</h2><div class="n">'+e(v.driver_name)+'</div><div class="c">'+e([v.driver_vehicle,v.driver_plate].filter(Boolean).join(' · '))+'</div><div class="c">'+e(v.driver_phone)+'</div>'+
+       '<div class="acts"><a class="btn gold" href="tel:'+e(ph)+'">📞 '+t.call+'</a><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/'+e(wn)+'?text='+encodeURIComponent(t.wam(v.driver_name.split(' ')[0],v.ref))+'">'+t.wa+'</a></div></div>';
+  }else h+='<p class="note">'+(v.status==='realizada'?t.done:v.status==='cancelada'?t.canc:t.pend)+'</p>';
+  h+='<a class="btn full" href="https://wa.me/56950160664" target="_blank" rel="noopener" style="margin-bottom:10px">'+t.help+'</a><button class="btn full" id="ot" type="button">'+t.other+'</button>';
+  C.innerHTML=h;document.getElementById('ot').addEventListener('click',()=>{refV='';digV='';form()});
+}
+function setL(l){L=l;try{localStorage.setItem('by-lang',l)}catch(x){}document.documentElement.lang=l;document.title=T[l].t+' · Black & Yellow';
+  document.querySelectorAll('.lg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));last?show():form()}
+document.querySelectorAll('.lg button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.l)));
+setL(L);
+</script>
+</body>
+</html>
