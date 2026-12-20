@@ -106,6 +106,9 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .v-foot{text-align:center;margin-top:14px;font-size:10.5px;color:#6b6455;line-height:1.6}
 .v-foot b{color:#1a1814;font-size:12.5px;letter-spacing:.06em}
 .v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
+.ac{position:relative}.ac-l{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:#121110;border:1px solid rgba(232,184,96,.45);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-height:280px;overflow:auto}
+.ac-l li{padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1.35;color:#f3eee2}.ac-l li small{display:block;color:#9d9682;font-size:12px}
+.ac-l li[aria-selected=true],.ac-l li:hover{background:rgba(232,184,96,.14)}.ac-l .pw{cursor:default;text-align:right;font-size:11px;color:#7d776a;padding:4px 8px}.ac-l .pw:hover{background:none}
 </style>
 </head>
 <body>
@@ -384,6 +387,49 @@ document.querySelectorAll('.lg button').forEach(b=>b.addEventListener('click',()
 applyLang(LG);
 
 start();
+}
+
+// ---- Google Places: sugerencias de dirección ----
+{
+const GK='AIzaSyDqrp0UTpHrzzFhyMp5urbcPLJTXPxD_UI';
+const BIAS={rectangle:{low:{latitude:-35.1,longitude:-72.3},high:{latitude:-32.0,longitude:-69.7}}};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inp=document.getElementById('ad-a');
+if(inp){
+  let ok=true;inp.parentElement.classList.add('ac');
+  const ul=document.createElement('ul');ul.className='ac-l';ul.id='ad-a-ac';ul.setAttribute('role','listbox');ul.hidden=true;inp.after(ul);
+  inp.setAttribute('role','combobox');inp.setAttribute('aria-autocomplete','list');inp.setAttribute('aria-controls',ul.id);inp.setAttribute('aria-expanded','false');inp.setAttribute('autocomplete','off');
+  let t=null,tok=null,items=[],act=-1,seq=0;
+  const close=()=>{ul.hidden=true;inp.setAttribute('aria-expanded','false');act=-1};
+  const mark=()=>[...ul.querySelectorAll('li[data-i]')].forEach((li,i)=>li.setAttribute('aria-selected',i===act));
+  async function pick(i){
+    const it=items[i];if(!it)return;close();inp.value=it.full;
+    try{
+      const r=await fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(it.id)+'?sessionToken='+tok+'&languageCode=es',{headers:{'X-Goog-Api-Key':GK,'X-Goog-FieldMask':'formattedAddress'}});
+      tok=null;if(!r.ok)return;const p=await r.json();
+      if(p.formattedAddress)inp.value=p.formattedAddress.replace(/, Chile$/,'').replace(/\b\d{7}\s+/,'').replace(/, (Región[^,]*|[^,]*Region)$/i,'');
+    }catch(e){}
+  }
+  async function search(q){
+    const my=++seq;if(!tok)tok=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();
+    try{
+      const r=await fetch('https://places.googleapis.com/v1/places:autocomplete',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GK},
+        body:JSON.stringify({input:q,includedRegionCodes:['cl'],languageCode:document.documentElement.lang||'es',locationBias:BIAS,sessionToken:tok})});
+      if(!r.ok){ok=false;close();return}
+      const j=await r.json();if(my!==seq)return;
+      items=(j.suggestions||[]).filter(s=>s.placePrediction).slice(0,5).map(s=>{const p=s.placePrediction,m=p.structuredFormat||{};return{id:p.placeId,main:(m.mainText||{}).text||p.text.text,sec:(m.secondaryText||{}).text||'',full:p.text.text.replace(/, Chile$/,'')}});
+      if(!items.length){close();return}
+      ul.innerHTML=items.map((x,i)=>'<li role="option" data-i="'+i+'" aria-selected="false">'+esc(x.main)+(x.sec?'<small>'+esc(x.sec.replace(/, Chile$/,''))+'</small>':'')+'</li>').join('')+'<li class="pw" aria-hidden="true">Google</li>';
+      ul.hidden=false;inp.setAttribute('aria-expanded','true');act=-1;
+    }catch(e){ok=false;close()}
+  }
+  inp.addEventListener('input',()=>{clearTimeout(t);const q=inp.value.trim();if(!ok||q.length<3){close();return}t=setTimeout(()=>search(q),250)});
+  inp.addEventListener('keydown',e=>{if(ul.hidden)return;const n=items.length;
+    if(e.key==='ArrowDown'){e.preventDefault();act=(act+1)%n;mark()}else if(e.key==='ArrowUp'){e.preventDefault();act=(act-1+n)%n;mark()}
+    else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}else if(e.key==='Escape'){close()}});
+  ul.addEventListener('mousedown',e=>{const li=e.target.closest('li[data-i]');if(li){e.preventDefault();pick(+li.dataset.i)}});
+  inp.addEventListener('blur',()=>setTimeout(close,150));
+}
 }
 </script>
 </body>
