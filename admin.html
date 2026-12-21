@@ -145,6 +145,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 .v-foot{text-align:center;margin-top:14px;font-size:10.5px;color:#6b6455;line-height:1.6}
 .v-foot b{color:#1a1814;font-size:12.5px;letter-spacing:.06em}
 .v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
+.chip.fcw{background:rgba(255,120,90,.16);color:#ffb4a0;border-color:rgba(255,120,90,.5)}.fcw-t{color:#ffb4a0;font-weight:600}.fcok-t{color:#8fd19e}
 </style>
 <link rel="manifest" href="/admin.webmanifest">
 <meta name="theme-color" content="#0a0907">
@@ -411,7 +412,7 @@ function render(){
     const air=b.service==='Aeropuerto';
     html+='<article class="rw '+e(st)+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
       '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small></div>'+
-      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
+      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
         '<div><b>'+e(short(b.origin))+'</b><span class="ar">→</span><b>'+e(short(b.destination))+'</b></div>'+
         '<div class="sub">'+e(b.name)+' · '+e(b.pax)+' pax · '+e(b.bags)+' maletas'+(air?'':' · '+e(b.service))+'</div></div>'+
       '<div class="fr">'+e(clp(b.fare))+'<small>'+e(b.payment||'Pago no indicado')+'</small></div>'+
@@ -424,7 +425,7 @@ function render(){
         '<div class="full">Desde <b>'+e(b.origin)+'</b> → Hacia <b>'+e(b.destination)+'</b></div>'+
         (b.direction?'<div>'+e(b.direction)+'</div>':'')+
         (b.comments?'<div class="full">Comentarios: <b>'+e(b.comments)+'</b></div>':'')+
-        rateTxt(b)+
+        rateTxt(b)+fcLine(b)+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
         '<div class="more">'+
           (st==='confirmada'&&drv?'<button class="ib wa" data-do="wad">WhatsApp al conductor</button>':'')+
@@ -489,6 +490,42 @@ async function act(b,what,drvId,btn){
     }
   }catch(err){toast('No se pudo guardar el cambio')}
   finally{btn.disabled=false;loadBookings()}
+}
+
+// ---- Verificación del valor de reservas web ----
+const FCK={};
+const money=n=>'$'+Number(n).toLocaleString('es-CL');
+function fcSync(b){
+  if(b.source==='whatsapp'||/Precio negociado/.test(b.comments||'')||b.fare==null||!['pendiente','confirmada'].includes(b.status))return{};
+  const vi=/van/i.test(b.vehicle||'')?1:0;
+  if(b.service==='Aeropuerto'){
+    if(!b.commune||!(window.BYFARE||{})[b.commune])return{};
+    const exp=(window.BYFARE||{})[b.commune][vi]+(/Aviasur|FBO|Cardal/i.test((b.origin||'')+' '+(b.destination||''))?10000:0);
+    return b.fare===exp?{ok:true,exp}:{bad:true,exp,msg:'La tarifa de '+b.commune+' en '+(vi?'van':'sedán')+' es '+money(exp)};
+  }
+  const min=b.service==='Taxi'?15000:[20000,40000][vi];
+  if(b.fare<min)return{bad:true,exp:min,msg:'Está bajo el mínimo de '+money(min)};
+  return{km:true};
+}
+function fcLine(b){
+  const r=fcSync(b),id=b.id;
+  if(r.bad)return '<div class="full fcw-t">⚠ Valor '+money(b.fare)+' no coincide. '+e(r.msg)+'. Revísalo antes de confirmar.</div>';
+  if(r.ok)return '<div class="full fcok-t">✓ Valor según tarifa</div>';
+  if(!r.km||!['pendiente','confirmada'].includes(b.status))return '';
+  if(FCK[id])return FCK[id];
+  if(!FCK['_'+id]&&window.BYroute){FCK['_'+id]=1;
+    const via=((b.comments||'').match(/Paradas: (.*)/)||[,''])[1].split(' · ').map(x=>x.replace(/^\d+\) /,'').trim()).filter(Boolean);
+    const ret=/^Retorno de la reserva/.test(b.comments||'');
+    BYroute(b.origin,b.destination,via).then(rt=>{
+      const tx=b.service==='Taxi',vi=/van/i.test(b.vehicle||'')?1:0,km=Math.round(rt.km*10)/10;
+      const base=tx?Math.max(15000,Math.round(km*950)):Math.max([20000,40000][vi],Math.round(km*[1100,1800][vi]));
+      const wh=ret?0:+(((b.comments||'').match(/Espera (\d+) h/)||[,0])[1]);
+      const exp=Math.ceil((base+rt.tag)/1000)*1000+wh*12000;
+      FCK[id]=b.fare>=exp*0.9?'<div class="full fcok-t">✓ Valor revisado con la ruta ('+km.toLocaleString('es-CL')+' km, '+money(exp)+')</div>'
+        :'<div class="full fcw-t">⚠ Valor '+money(b.fare)+' bajo lo esperado: según la ruta ('+km.toLocaleString('es-CL')+' km) debería ser cerca de '+money(exp)+'. Revísalo antes de confirmar.</div>';
+    }).catch(()=>{FCK[id]='<div class="full" style="color:var(--dim)">No se pudo revisar el valor con la ruta.</div>'}).finally(()=>{const el=document.querySelector('[data-fc="'+id+'"]');if(el)el.outerHTML=FCK[id]});
+  }
+  return '<div class="full" data-fc="'+id+'" style="color:var(--dim)">Revisando el valor con la ruta…</div>';
 }
 
 // ---- Informe por conductor ----
@@ -691,6 +728,7 @@ async function fetchRoute(o,d,via){
   const st=(rt.legs||[]).flatMap(l=>(l.steps||[]).map(x=>({t:(x.navigationInstruction||{}).instructions||'',d:x.distanceMeters||0,lat:((x.endLocation||{}).latLng||{}).latitude||-33.45})));
   return {km:rt.distanceMeters/1000,tag:tagOf(st)};
 }
+window.BYroute=fetchRoute;window.BYFARE=FARE;
 let kmT=null,kmK='',kmR=null,kmSeq=0;
 function kmShow(h){if(!kmR)return;const via=[...document.querySelectorAll('#n-stops input')].filter(x=>x.value.trim().length>=4);const tx=$('n-svc').selectedIndex===3,vi=$('n-veh').value==='Van'?1:0,base=tx?Math.max(15000,Math.round(kmR.km*950)):Math.max([20000,40000][vi],Math.round(kmR.km*[1100,1800][vi])),leg=Math.ceil((base+kmR.tag)/1000)*1000;
   h.textContent='Por km · '+$('n-veh').value+': '+kmR.km.toLocaleString('es-CL',{maximumFractionDigits:1})+' km + TAG $'+kmR.tag.toLocaleString('es-CL')+' = $'+leg.toLocaleString('es-CL')+(tx?(via.length?' (incluye '+via.length+' parada'+(via.length>1?'s':'')+')':''):' por tramo (suma retorno y espera $12.000/h si aplica)');if(!vDirty)$('n-v').value=leg}
