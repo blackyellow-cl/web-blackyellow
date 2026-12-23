@@ -449,6 +449,7 @@ function render(){
           (st==='confirmada'?'<span style="font-size:13px;color:var(--dim)">Reasignar conductor:</span> <input data-drv aria-label="Reasignar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="width:260px;min-height:36px;font-size:13px"><button class="ib" data-do="confirm">Guardar y reenviar correos</button>':'')+
           (st==='realizada'&&(b.ratings||[]).some(x=>!x.rated_at)?'<button class="ib" data-do="rate">Reenviar valoración por correo</button>':'')+
           (st==='realizada'&&(b.ratings||[]).some(x=>x.role==='pasajero'&&!x.rated_at&&x.token)?'<a class="ib wa" target="_blank" rel="noopener" href="https://wa.me/'+String(b.phone).replace(/\D/g,'')+'?text='+encodeURIComponent('Hola '+String(b.name).split(' ')[0]+', gracias por viajar con Black & Yellow. ¿Nos cuentas cómo te fue? Califica tu viaje aquí: https://blackyellow.cl/valorar.html?t='+(b.ratings.find(x=>x.role==='pasajero').token))+'">Valoración al pasajero por WhatsApp</a>':'')+
+          (st==='confirmada'&&b.driver_id?'<button class="ib" data-do="unassign" title="La reserva vuelve a Pendientes, sin conductor">Quitar conductor</button>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
           (st==='pendiente'?'<button class="ib" data-do="done">Marcar realizada</button>':'')+
         '</div></div></article>';
@@ -506,6 +507,13 @@ async function act(b,what,drvId,btn){
       try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'rate_resend'})});const j=await r.json();
         if(j.none)msg='Ya respondieron la valoración';else if(j.sent){const w=[j.sent.pasajero?'al pasajero':'',j.sent.conductor?'al conductor':''].filter(Boolean);msg=w.length?'Valoración reenviada '+w.join(' y ')+'.':'No se envió ningún correo.';const why=j.why||{};if(why.pasajero)msg+=' Pasajero: '+why.pasajero+'.';if(why.conductor)msg+=' Conductor: '+why.conductor+'.';}}catch(x){}
       toast(msg);
+    }else if(what==='unassign'){
+      if(b.trip_state&&!confirm('El conductor ya marcó un avance en este servicio. ¿Quitarlo igual?'))return;
+      if(!confirm('¿Quitar al conductor '+(b.driver?.name||'')+'? La reserva vuelve a Pendientes, sin conductor, y desaparece de su app.'))return;
+      const full={driver_id:null,status:'pendiente',accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false};
+      let {error}=await db.from('bookings').update(full).eq('id',b.id);
+      if(error)({error}=await db.from('bookings').update({driver_id:null,status:'pendiente'}).eq('id',b.id));
+      if(error)throw error;toast('Conductor quitado: la reserva volvió a Pendientes');
     }else if(what==='cancel'){
       const web=/online|webpay\)/i.test(b.payment||'')||!!b.paid_at,when=new Date(b.trip_date+'T'+String(b.trip_time||'00:00').slice(0,5)),hrs=(when-Date.now())/36e5,ok=hrs>=2;
       const note=web?(ok?'Cancelada con '+Math.floor(hrs)+' h de anticipación: corresponde reembolso total del pago web.':'Cancelada con menos de 2 h de anticipación: según las condiciones, no corresponde reembolso del pago web.'):'';
