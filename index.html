@@ -697,7 +697,7 @@ const AIRRE=/aeropuerto|airport|aeroporto|\bSCL\b|arturo merino|pudahuel.*aero/i
 const fromAir=()=>isAir()&&$('r-dir').value==='from';
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'-'+m+'-'+y};
 // Tarifa especial temporal: +35% para viajes entre el 24-12 a las 22:00 y el 25-12 a las 22:00 (hora del viaje)
-const SURGES=[{from:'2026-12-24T22:00',to:'2026-12-25T22:00',pct:0.35,t:{es:'Tarifa especial de Navidad (+35%)',en:'Christmas special fare (+35%)',pt:'Tarifa especial de Natal (+35%)'}}];
+const SURGES=[{from:'2026-12-24T22:00',to:'2026-12-25T22:00',pct:0.35,t:{es:'Valor especial por Navidad, feriado irrenunciable en Chile.',en:'Special Christmas rate: Dec 25 is a mandatory public holiday in Chile.',pt:'Valor especial de Natal: 25 de dezembro é feriado obrigatório no Chile.'}}];
 const surgeAt=(d,h)=>{if(!d||!h)return null;const k=d+'T'+String(h).slice(0,5);return SURGES.find(x=>k>=x.from&&k<x.to)||null};
 const SG=(x,d,h)=>{const z=surgeAt(d,h);return z&&x?Math.round(x*(1+z.pct)/500)*500:x};
 const surgeTxt=z=>z?(z.t[document.documentElement.lang]||z.t.es):'';
