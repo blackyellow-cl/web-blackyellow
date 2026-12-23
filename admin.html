@@ -614,7 +614,7 @@ function comOf(addr){const a=String(addr||'');
   const parts=a.split(',').map(x=>x.trim()).filter(Boolean).filter(x=>!/regi[oó]n|chile|^\d/i.test(x));return parts.length>1?parts[parts.length-1]:(parts[0]||'—')}
 function offerMsg(b){const D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],dt=new Date(b.trip_date+'T12:00:00');
   const L=['🚘 *Servicio disponible · Black & Yellow*','','📅 '+D[dt.getDay()]+' '+fd(b.trip_date)+' · 🕐 '+String(b.trip_time||'').slice(0,5)+(b.flight?' (vuelo '+b.flight+')':''),
-    '🛣️ '+(b.service||'')+(b.direction?' · '+b.direction:''),'🚗 '+(b.vehicle||'')+' · '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas',
+    '🛣️ '+(b.direction||b.service||''),'🚗 '+(b.vehicle||'')+' · '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas',
     '📍 Desde: *'+comOf(b.origin)+'*','🏁 Hacia: *'+comOf(b.destination)+'*'];
   const sp=(String(b.comments||'').match(/Paradas: ([^\n]+)/)||[])[1];if(sp)L.push('🛑 Con paradas');
   if(b.fare)L.push('💰 Valor: *'+clp(b.fare)+'*'+(b.payment?(PAGA_BY(b)?' · Paga B&Y (no se cobra al pasajero)':' · '+b.payment):''));
@@ -622,7 +622,7 @@ function offerMsg(b){const D=['Domingo','Lunes','Martes','Miércoles','Jueves','
 // ---- Copiar todos los datos del viaje (respaldo si falla el servidor: se pega en WhatsApp al conductor) ----
 function tripText(b){const d=b.driver||null;
   const L=['🚘 *Servicio Black & Yellow* · N° '+b.id.slice(0,8).toUpperCase(),'','📅 '+fd(b.trip_date)+' · 🕐 '+String(b.trip_time||'').slice(0,5)+(b.flight?' · ✈️ Vuelo '+b.flight:''),
-    '🛣️ '+(b.service||'')+(b.direction?' · '+b.direction:'')+' · '+(b.vehicle||''),'📍 Desde: '+(b.origin||''),'🏁 Hacia: '+(b.destination||''),
+    '🛣️ '+(b.direction||b.service||'')+' · '+(b.vehicle||''),'📍 Desde: '+(b.origin||''),'🏁 Hacia: '+(b.destination||''),
     '👤 Pasajero: '+(b.name||'')+' · '+(b.phone||''),'👥 '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
   if(b.fare)L.push('💰 Valor: '+clp(b.fare)+(b.payment?(PAGA_BY(b)?' · PAGADO POR B&Y – NO cobrar al pasajero':' · Cobrar: '+b.payment):''));
   if(b.comments)L.push('📝 '+String(b.comments).replace(/\n+/g,' · '));
