@@ -109,7 +109,7 @@ let db=null,ME=null,TRIPS=[],TAB='up',OPEN=null,watchId=null,lastLoc=0,wake=null
 const STATES=['en_camino','llegue','en_viaje','finalizado'];
 const NEXT={'':['en_camino','Voy en camino'],en_camino:['llegue','Llegué al punto de retiro'],llegue:['en_viaje','Iniciar viaje'],en_viaje:['finalizado','Finalizar viaje']};
 const SLAB={en_camino:['En camino','c-go'],llegue:['En el punto de retiro','c-go'],en_viaje:['En viaje','c-go'],finalizado:['Finalizado','c-ok']};
-const PBY=t=>/online|paga b&y|transferencia/i.test(t.payment||'');
+const PBY=t=>/online|paga b&y|transferencia|cortes|factura mensual/i.test(t.payment||'');
 const clp=n=>n?'$'+Number(n).toLocaleString('es-CL'):'Por confirmar';
 const fd=d=>{const[y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});
@@ -208,7 +208,7 @@ function renderDet(t){
   let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="chip">'+e(dayLab(t.trip_date))+' · '+e(fd(t.trip_date))+'</span>'+chipOf(t)+'</div>';
   h+='<h3>'+e(t.trip_time)+' · '+e(t.service)+'</h3><div style="color:var(--dim);font-size:14px">'+e(t.vehicle)+(t.direction?' · '+e(t.direction):'')+' · N° '+e(t.id.slice(0,8).toUpperCase())+'</div>';
   if(active)h+='<div class="steps" aria-hidden="true">'+STATES.map((s,i)=>'<i class="'+(i<=idx?'on':'')+'"></i>').join('')+'</div>';
-  h+=PBY(t)?'<div class="banner b-bny">Pagado por B&amp;Y: NO cobres al pasajero. Este viaje se te paga en la liquidación semanal.</div>':'<div class="banner" style="background:#1d1914;border:1px solid var(--line)">Cobrar al pasajero: <b style="color:var(--gold)">'+e(clp(t.fare))+'</b> · '+e(t.payment||'Pago no indicado')+'</div>';
+  h+=PBY(t)?'<div class="banner b-bny">'+(/cortes/i.test(t.payment||'')?'Cortesía de B&amp;Y':/factura mensual/i.test(t.payment||'')?'Empresa con factura mensual':'Pagado por B&amp;Y')+': NO cobres al pasajero. Este viaje se te paga en la liquidación semanal.</div>':'<div class="banner" style="background:#1d1914;border:1px solid var(--line)">Cobrar al pasajero: <b style="color:var(--gold)">'+e(clp(t.fare))+'</b> · '+e(t.payment||'Pago no indicado')+'</div>';
   h+='<div class="kv"><span>Retiro</span><b>'+e(t.origin)+'</b>'+(!cityPickup(t)?'<span>Encuentro</span><b style="color:var(--gold)">📍 '+e(meetPt(t))+'</b>':'')+(stops.length?'<span>Paradas</span><ol class="stops">'+stops.map(s=>'<li>'+e(s)+'</li>').join('')+'</ol>':'')+'<span>Destino</span><b>'+e(t.destination)+'</b>'+
     (t.flight?'<span>Vuelo</span><span style="color:var(--ink)">'+e(t.flight)+' · <a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(t.flight)+'" target="_blank" rel="noopener" style="color:var(--gold)">Ver estado del vuelo</a></span>':'')+
     '<span>Pasajero</span><span style="color:var(--ink)">'+e(t.name)+'</span><span>Pasajeros</span><span style="color:var(--ink)">'+e(t.pax)+' · Maletas: '+e(t.bags??0)+'</span>'+(rc?'<span>Comentarios</span><span style="color:var(--ink);white-space:pre-line">'+e(rc)+'</span>':'')+'</div>';

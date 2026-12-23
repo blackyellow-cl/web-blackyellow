@@ -45,7 +45,9 @@ async function sendRatings(b, rows) {
   return { sent, why };
 }
 
-const PBY = b => /online|paga b&y|transferencia/i.test(b.payment || '');
+const PBY = b => /online|paga b&y|transferencia|cortes|factura mensual/i.test(b.payment || '');
+const CORT = b => /cortes/i.test(b.payment || '');
+const FACT = b => /factura mensual/i.test(b.payment || '');
 
 async function send(to, subject, html, replyTo, tries = 0) {
   const r = await fetch('https://api.resend.com/emails', {
@@ -137,11 +139,11 @@ const tripBtn = (b, t) => `<p style="margin:18px 0 4px"><a href="${SITE}/viaje.h
 const tv = (L, v) => (VAL[L] && VAL[L][v]) || v;
 const shellL = (L, title, inner) => shell(title, inner).replace('Traslados al Aeropuerto de Santiago', TX[L].foot);
 function tripTableL(b, L) {
-  const t = TX[L], money = b.fare ? clp(b.fare) : t.quote;
+  const t = TX[L], money = CORT(b) ? ({ es: 'Sin costo (cortesía de Black & Yellow)', en: 'Free of charge (courtesy of Black & Yellow)', pt: 'Sem custo (cortesia da Black & Yellow)' })[L] : b.fare ? clp(b.fare) : t.quote;
   return `<table style="border-collapse:collapse;font-size:14px">
 ${row(t.svc, tv(L, b.service))}${row(t.veh, tv(L, b.vehicle))}${b.direction ? row(t.dir, tv(L, b.direction)) : ''}${b.flight ? row(t.fl, b.flight) : ''}
 ${row(t.from, b.origin)}${row(t.to, b.destination)}${row(t.date, fdate(b.trip_date))}${row(t.time, b.trip_time)}
-${row(t.pax, b.pax)}${row(t.bags, b.bags)}${row(t.fare, money)}${b.payment ? row(t.pay, PBY(b) ? ({ es: 'Pagado (no se cobra a bordo)', en: 'Paid (nothing to pay on board)', pt: 'Pago (nada a pagar a bordo)' })[L] || 'Pagado' : tv(L, b.payment)) : ''}</table>`;
+${row(t.pax, b.pax)}${row(t.bags, b.bags)}${row(t.fare, money)}${b.payment ? row(t.pay, PBY(b) ? (CORT(b) ? ({ es: 'Cortesía (no se cobra a bordo)', en: 'Courtesy (nothing to pay on board)', pt: 'Cortesia (nada a pagar a bordo)' })[L] : FACT(b) ? ({ es: 'Factura mensual de tu empresa (no se cobra a bordo)', en: 'Monthly invoice to your company (nothing to pay on board)', pt: 'Fatura mensal da sua empresa (nada a pagar a bordo)' })[L] : ({ es: 'Pagado (no se cobra a bordo)', en: 'Paid (nothing to pay on board)', pt: 'Pago (nada a pagar a bordo)' })[L]) || 'Pagado' : tv(L, b.payment)) : ''}</table>`;
 }
 
 function tripTable(b) {

@@ -185,6 +185,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 <button class="btn" data-tab="drv" aria-pressed="false">Conductores</button>
 <button class="btn" data-tab="vou" aria-pressed="false">Vales<span class="bd" id="vcnt"></span></button>
 <button class="btn" data-tab="rep" aria-pressed="false">Informe</button>
+<button class="btn" data-tab="emp" aria-pressed="false">Empresas</button>
 </div>
 
 <div id="t-res">
@@ -223,7 +224,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 <div class="s2"><label for="n-n">Nombre del pasajero *</label><input id="n-n" required></div>
 <div><label for="n-t">Teléfono *</label><input id="n-t" required placeholder="+56 9 ..."></div>
 <div class="s2"><label for="n-e">Correo <small>(para enviarle la confirmación)</small></label><input id="n-e" type="email" placeholder="opcional"></div>
-<div><label for="n-pay">Pago</label><select id="n-pay"><option>Efectivo</option><option>Tarjeta a bordo</option><option value="Paga B&amp;Y">Paga B&amp;Y (online o transferencia)</option></select></div>
+<div><label for="n-pay">Pago</label><select id="n-pay"><option>Efectivo</option><option>Tarjeta a bordo</option><option value="Paga B&amp;Y">Paga B&amp;Y (online o transferencia)</option><option value="Cortesía B&amp;Y">Cortesía B&amp;Y (sin costo para el cliente)</option></select></div>
 <div><label for="n-lang">Idioma del cliente</label><select id="n-lang"><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option></select></div>
 <div class="s2"><label for="n-c">Comentarios</label><input id="n-c" placeholder="Silla de bebé, paradas, equipaje especial…"></div>
 <div class="s3"><label for="n-drv">Conductor <small>(si lo eliges, queda confirmada y se envían los correos)</small></label><input id="n-drv" list="dl-n" autocomplete="off" placeholder="Dejar vacío para asignar después"><datalist id="dl-n"></datalist></div>
@@ -253,6 +254,17 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 </div>
 <div class="vsum" id="vsum"></div>
 <div id="vlist"></div>
+</div>
+<div id="t-emp" hidden>
+<form class="drv" id="ef">
+<div><label for="en">Empresa</label><input id="en" required placeholder="Nombre de la empresa"></div>
+<div><label for="er">RUT</label><input id="er" placeholder="76.123.456-7"></div>
+<div><label for="eb">Cobro</label><select id="eb"><option value="por_viaje">Pago por viaje</option><option value="mensual">Factura mensual</option></select></div>
+<div><label for="el">Límite mensual empresa ($)</label><input id="el" type="number" min="0" step="1000" placeholder="Sin límite"></div>
+<button class="btn gold">Crear empresa</button>
+</form>
+<div class="bar"><select id="em" aria-label="Mes de los informes" style="width:auto"></select><span class="count" id="einfo"></span></div>
+<div id="elist"></div>
 </div>
 <div id="t-rep" hidden>
 <div class="bar">
@@ -312,7 +324,7 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();
 }));
 
 let EDIT=null;
@@ -381,7 +393,7 @@ const short=x=>String(x||'').replace(/^Aeropuerto SCL · Terminal /,'SCL ').repl
 const baseTitle=()=>{const n=+($('c-pendiente').textContent||0);return (n?'('+n+') ':'')+'Panel de reservas · Black & Yellow'};
 let lastPend=null;
 function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.5);o.start();o.stop(c.currentTime+.55)}catch(e){}}
-let RATINGS=true;
+let RATINGS=true,COMP=true;
 const stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 function rateTxt(b){const rs=b.ratings||[];if(!rs.length)return '';return rs.map(r=>'<div'+(r.role==='pasajero'?' class="full"':' class="full"')+'>'+(r.role==='pasajero'?'Valoración del pasajero':'Valoración del conductor')+': '+(r.rated_at?'<b style="color:'+(r.stars<=3||r.ok===false?'var(--no)':'var(--gold)')+'">'+stars(r.stars)+'</b>'+(r.ok===false?' <b style="color:var(--no)">· algo salió mal</b>':'')+(r.comment?' · “'+e(r.comment)+'”':''):'<b>enviada, sin respuesta aún</b>')+'</div>').join('')}
 async function loadKpis(){
@@ -399,7 +411,8 @@ async function loadBookings(){
   if(s)q=q.eq('status',s);
   if(w==='today')q=q.eq('trip_date',today());else if(w==='next')q=q.gte('trip_date',today());
   return q.limit(300)};
-  let {data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':''));
+  let {data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(COMP?',company:companies(name)':'')+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':''));
+  if(error&&COMP){COMP=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':'')))}
   if(error&&RATINGS){RATINGS=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'))}
   if(error){toast('Error al cargar reservas');return}
   BK=data;render();loadKpis();
@@ -430,7 +443,7 @@ function render(){
     const air=b.service==='Aeropuerto';
     html+='<article class="rw '+e(st)+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
       '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small></div>'+
-      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(st==='confirmada'&&b.trip_state&&b.trip_state!=='finalizado'?'<span class="chip go">'+({en_camino:'🚗 En camino',llegue:'📍 Llegó al retiro',en_viaje:'🛣 En viaje',no_show:'🚫 Pasajero no se presentó'})[b.trip_state]+'</span>':st==='confirmada'&&b.accepted_at?'<span class="chip">✓ Aceptado</span>':st==='confirmada'&&b.driver_id&&'accepted_at' in b?'<span class="chip">Sin aceptar</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
+      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/cortes/i.test(b.payment||'')?'<span class="chip bny">Cortesía</span>':/factura mensual/i.test(b.payment||'')?'<span class="chip bny">Factura empresa</span>':/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(st==='confirmada'&&b.trip_state&&b.trip_state!=='finalizado'?'<span class="chip go">'+({en_camino:'🚗 En camino',llegue:'📍 Llegó al retiro',en_viaje:'🛣 En viaje',no_show:'🚫 Pasajero no se presentó'})[b.trip_state]+'</span>':st==='confirmada'&&b.accepted_at?'<span class="chip">✓ Aceptado</span>':st==='confirmada'&&b.driver_id&&'accepted_at' in b?'<span class="chip">Sin aceptar</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
         '<div><b>'+e(short(b.origin))+'</b><span class="ar">→</span><b>'+e(short(b.destination))+'</b></div>'+
         '<div class="sub">'+e(b.name)+' · '+e(b.pax)+' pax · '+e(b.bags)+' maletas'+(air?'':' · '+e(b.service))+'</div></div>'+
       '<div class="fr">'+e(clp(b.fare))+'<small>'+e(b.payment||'Pago no indicado')+'</small></div>'+
@@ -444,11 +457,12 @@ function render(){
         (b.direction?'<div>'+e(b.direction)+'</div>':'')+
         (b.comments?'<div class="full">Comentarios: <b>'+e(b.comments)+'</b></div>':'')+
         rateTxt(b)+fcLine(b)+
+        (b.company?'<div class="full" style="font-size:13px">🏢 <b>'+e(b.company.name)+'</b>'+(b.cost_center?' · Centro de costo: '+e(b.cost_center):'')+(b.booked_by?' · Reservó: '+e(b.booked_by):'')+'</div>':'')+
         (b.end_dist_m!=null?'<div class="full" style="font-size:13px;color:'+(b.end_ok===false?'var(--no)':'var(--dim)')+'">🏁 Viaje finalizado a '+(b.end_dist_m>=1000?(b.end_dist_m/1000).toFixed(1).replace('.',',')+' km':b.end_dist_m+' m')+' del destino'+(b.end_ok===false?' (fuera del radio)':'')+'</div>':'')+
         (b.arrive_dist_m!=null?'<div class="full" style="font-size:13px;color:'+(b.arrive_ok===false?'var(--no)':'var(--dim)')+'">📍 Llegada marcada a '+(b.arrive_dist_m>=1000?(b.arrive_dist_m/1000).toFixed(1).replace('.',',')+' km':b.arrive_dist_m+' m')+' del punto de retiro'+(b.arrive_ok===false?' (fuera del radio)':'')+'</div>':'')+
         (b.trip_state?'<div class="full"><button class="ib" type="button" data-chat="'+b.id+'">💬 Ver chat del viaje</button><div class="chatlog" hidden></div></div>':'')+
         (b.driver_lat&&st==='confirmada'&&['en_camino','llegue','en_viaje'].includes(b.trip_state)?'<div class="full"><a class="ib" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+b.driver_lat+','+b.driver_lng+'">📍 Ver ubicación del conductor</a> <small style="color:var(--dim)">actualizada '+e(new Date(b.driver_loc_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small></div>':'')+
-        (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y'].map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':(!PAGA_BY(b)&&!['Efectivo','Tarjeta a bordo'].includes(b.payment)?'<option value="" selected>'+e(b.payment)+'</option>':''))+'</select></label></div>':'')+
+        (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y','Cortesía B&Y'].concat(/factura mensual/i.test(b.payment||'')?['Factura mensual (empresa)']:[]).map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b)&&!/cortes|factura mensual/i.test(b.payment||''):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':o==='Cortesía B&Y'?'Cortesía B&amp;Y (sin costo para el cliente)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':(!PAGA_BY(b)&&!['Efectivo','Tarjeta a bordo'].includes(b.payment)?'<option value="" selected>'+e(b.payment)+'</option>':''))+'</select></label></div>':'')+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
         '<div class="more">'+
           (st==='confirmada'&&drv?'<button class="ib wa" data-do="wad">WhatsApp al conductor</button>':'')+
@@ -569,7 +583,7 @@ function fcLine(b){
 
 
 // ---- Pago semanal a conductores (viajes que pagó B&Y) ----
-const PAGA_BY=x=>/online|paga b&y|transferencia/i.test(x.payment||'');
+const PAGA_BY=x=>/online|paga b&y|transferencia|cortes|factura mensual/i.test(x.payment||'');
 // Pasajero no se presentó: solo si B&Y recibió el pago (online o transferencia) se le paga completo al conductor y cuenta como servicio con comisión; con pago a bordo no hay pago
 let NOSHOW=true;
 const stF=q=>{const s=$('rs').value==='both'?'realizada,confirmada':'realizada';return NOSHOW?q.or('status.in.('+s+'),trip_state.eq.no_show'):q.in('status',s.split(','))};
@@ -623,6 +637,41 @@ async function loadReport(){
   $('rv').innerHTML=!RATINGS?'<tr><td colspan="7" style="color:var(--dim)">Falta activar las valoraciones en la base de datos.</td></tr>':allR.length?allR.map(({x,r})=>{const bad=r.stars<=3||r.ok===false;return '<tr'+(bad?' style="background:#2a1212"':'')+'><td>'+e(fd(x.trip_date))+' '+e(x.trip_time)+'</td><td>'+e(x.name)+'</td><td>'+e(x.driver?.name||'')+'</td><td>'+(r.role==='pasajero'?'Pasajero':'Conductor')+'</td><td style="color:'+(bad?'var(--no)':'var(--gold)')+';white-space:nowrap">'+stars(r.stars)+'</td><td>'+(r.ok===false?'<b style="color:var(--no)">No</b>':'Sí')+'</td><td>'+e(r.comment||'')+'</td></tr>'}).join(''):'<tr><td colspan="7" style="color:var(--dim)">Aún no hay valoraciones este mes.</td></tr>';
   $('rt').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td>'+m(o.cash)+'</td><td>'+m(o.card)+'</td><td>'+m(o.bny)+'</td><td>'+m(o.total)+'</td><td>'+m(o.total*0.13)+'</td><td>'+avg(o)+'</td></tr>').join('')+'<tr><th>Total</th><th>'+sum.n+'</th><th>'+m(sum.cash)+'</th><th>'+m(sum.card)+'</th><th>'+m(sum.bny)+'</th><th>'+m(sum.total)+'</th><th>'+m(sum.total*0.13)+'</th><th></th></tr>':'<tr><td colspan="7" style="color:var(--dim)">No hay servicios con conductor asignado en este mes.</td></tr>';
 }
+// ---- Empresas ----
+let COMPS=[],EOPEN=new Set();
+{const t=new Date(),M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];let h='';for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()-i,1);h+='<option value="'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'">'+M[d.getMonth()]+' '+d.getFullYear()+'</option>'}$('em').innerHTML=h}
+const mny=v=>'$'+Math.round(v||0).toLocaleString('es-CL');
+async function loadCompanies(){
+  const [{data:c,error},{data:m},{data:cc}]=await Promise.all([db.from('companies').select('*').order('name'),db.from('company_members').select('*').order('email'),db.from('cost_centers').select('*').order('name')]);
+  if(error){$('elist').innerHTML='<p class="count">Falta activar el portal de empresas en la base de datos (SQL 21).</p>';return}
+  const [y,mo]=$('em').value.split('-').map(Number),a=$('em').value+'-01',b2=new Date(y,mo,1),bz=b2.getFullYear()+'-'+String(b2.getMonth()+1).padStart(2,'0')+'-01';
+  const {data:bk}=await db.from('bookings').select('id,trip_date,trip_time,status,name,booked_by,cost_center,fare,payment,origin,destination,company_id').not('company_id','is',null).gte('trip_date',a).lt('trip_date',bz).order('trip_date').order('trip_time');
+  COMPS=(c||[]).map(x=>({...x,members:(m||[]).filter(z=>z.company_id===x.id),centers:(cc||[]).filter(z=>z.company_id===x.id),trips:(bk||[]).filter(z=>z.company_id===x.id)}));
+  $('einfo').textContent=COMPS.length+' empresas';renderCompanies();
+}
+function renderCompanies(){
+  $('elist').innerHTML=COMPS.length?COMPS.map(c=>{const ok=c.trips.filter(t=>t.status!=='cancelada'),tot=ok.reduce((s,t)=>s+(t.fare||0),0),op=EOPEN.has(c.id);
+    const byCC={};ok.forEach(t=>{const k=t.cost_center||'Sin centro de costo';byCC[k]=(byCC[k]||0)+(t.fare||0)});
+    return '<div class="rw'+(c.active?'':' cancelada')+'" style="margin-bottom:10px;padding:12px 14px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;cursor:pointer" data-eo="'+c.id+'"><b style="font-size:16px">'+e(c.name)+'</b><span class="count">'+e(c.rut||'')+'</span><span class="chip">'+(c.billing==='mensual'?'Factura mensual':'Pago por viaje')+'</span>'+(c.active?'':'<span class="chip cancelada">inactiva</span>')+'<span style="margin-left:auto" class="count">'+ok.length+' viajes · '+mny(tot)+(c.monthly_limit?' de '+mny(c.monthly_limit):'')+'</span></div>'+
+    (op?'<div style="margin-top:12px;display:grid;gap:14px">'+
+      '<div class="bar" style="flex-wrap:wrap"><label>Cobro <select data-ef="billing" data-c="'+c.id+'" style="width:auto"><option value="por_viaje"'+(c.billing==='por_viaje'?' selected':'')+'>Pago por viaje</option><option value="mensual"'+(c.billing==='mensual'?' selected':'')+'>Factura mensual</option></select></label><label>Límite mensual <input data-ef="monthly_limit" data-c="'+c.id+'" type="number" min="0" step="1000" value="'+(c.monthly_limit||'')+'" placeholder="Sin límite" style="width:130px"></label><label><input type="checkbox" data-ef="active" data-c="'+c.id+'"'+(c.active?' checked':'')+' style="width:auto;min-height:auto"> Activa</label></div>'+
+      '<div><b>Empleados</b><table style="margin-top:6px"><thead><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th>Límite mensual</th><th>Gastado</th><th></th></tr></thead><tbody>'+(c.members.length?c.members.map(mb=>{const sp=ok.filter(t=>(t.booked_by||'').toLowerCase()===mb.email.toLowerCase()).reduce((s,t)=>s+(t.fare||0),0);return '<tr><td>'+e(mb.email)+'</td><td>'+e(mb.name||'')+'</td><td>'+(mb.role==='admin'?'Administrador':'Empleado')+'</td><td>'+(mb.monthly_limit?mny(mb.monthly_limit):'—')+'</td><td>'+mny(sp)+'</td><td><button class="ib red" type="button" data-mdel="'+mb.id+'">Quitar</button></td></tr>'}).join(''):'<tr><td colspan="6" class="count">Sin empleados aún.</td></tr>')+'</tbody></table>'+
+      '<form class="bar" data-madd="'+c.id+'" style="margin-top:6px;flex-wrap:wrap"><input name="email" type="email" required placeholder="correo@empresa.cl" style="width:auto;flex:1;min-width:180px"><input name="name" placeholder="Nombre" style="width:auto;flex:1;min-width:120px"><select name="role" style="width:auto"><option value="empleado">Empleado</option><option value="admin">Administrador</option></select><input name="limit" type="number" min="0" step="1000" placeholder="Límite $ (opcional)" style="width:150px"><button class="btn">Agregar</button></form></div>'+
+      '<div><b>Centros de costo</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'+(c.centers.length?c.centers.map(x=>'<span class="chip">'+e(x.name)+' <button type="button" data-cdel="'+x.id+'" aria-label="Quitar '+e(x.name)+'" style="background:none;border:0;color:var(--no);cursor:pointer;padding:0 0 0 4px">✕</button></span>').join(''):'<span class="count">Sin centros de costo (opcional).</span>')+'</div><form class="bar" data-cadd="'+c.id+'"><input name="cc" required placeholder="Ej: Ventas, Gerencia, Proyecto X" style="width:auto;flex:1;min-width:180px"><button class="btn">Agregar</button></form></div>'+
+      '<div><b>Viajes del mes</b> <span class="count">'+ok.length+' viajes · '+mny(tot)+'</span>'+(Object.keys(byCC).length?'<div class="count" style="margin:4px 0">'+Object.entries(byCC).map(([k,v])=>e(k)+': '+mny(v)).join(' · ')+'</div>':'')+'<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Pasajero</th><th>Reservó</th><th>Centro de costo</th><th>Trayecto</th><th>Estado</th><th>Valor</th></tr></thead><tbody>'+(c.trips.length?c.trips.map(t=>'<tr'+(t.status==='cancelada'?' style="opacity:.55"':'')+'><td>'+e(fd(t.trip_date))+' '+e(t.trip_time)+'</td><td>'+e(t.name)+'</td><td>'+e(t.booked_by||'Panel')+'</td><td>'+e(t.cost_center||'—')+'</td><td>'+e(t.origin)+' → '+e(t.destination)+'</td><td>'+e(t.status)+'</td><td>'+mny(t.fare)+'</td></tr>').join(''):'<tr><td colspan="7" class="count">Sin viajes este mes.</td></tr>')+'</tbody></table></div><button class="btn gold" type="button" data-ecsv="'+c.id+'" style="margin-top:8px">Descargar informe del mes</button></div>'+
+    '</div>':'')+'</div>'}).join(''):'<p class="count">Aún no hay empresas. Crea la primera arriba.</p>';
+  const L=$('elist');
+  L.querySelectorAll('[data-eo]').forEach(x=>x.addEventListener('click',()=>{const id=x.dataset.eo;EOPEN.has(id)?EOPEN.delete(id):EOPEN.add(id);renderCompanies()}));
+  L.querySelectorAll('[data-ef]').forEach(x=>x.addEventListener('change',async()=>{const k=x.dataset.ef,v=k==='active'?x.checked:k==='monthly_limit'?(+x.value||null):x.value;const {error}=await db.from('companies').update({[k]:v}).eq('id',x.dataset.c);toast(error?'No se pudo guardar':'Empresa actualizada');loadCompanies()}));
+  L.querySelectorAll('[data-madd]').forEach(f=>f.addEventListener('submit',async ev=>{ev.preventDefault();const d=new FormData(f);const {error}=await db.from('company_members').insert({company_id:f.dataset.madd,email:String(d.get('email')).trim().toLowerCase(),name:String(d.get('name')||'').trim()||null,role:d.get('role'),monthly_limit:+d.get('limit')||null});toast(error?(/duplicate|unique/i.test(error.message)?'Ese correo ya pertenece a una empresa':'No se pudo agregar'):'Empleado agregado. Debe entrar a Mi cuenta con ese correo.');loadCompanies()}));
+  L.querySelectorAll('[data-mdel]').forEach(x=>x.addEventListener('click',async()=>{if(!confirm('¿Quitar este empleado de la empresa?'))return;const {error}=await db.from('company_members').delete().eq('id',x.dataset.mdel);toast(error?'No se pudo quitar':'Empleado quitado');loadCompanies()}));
+  L.querySelectorAll('[data-cadd]').forEach(f=>f.addEventListener('submit',async ev=>{ev.preventDefault();const v=String(new FormData(f).get('cc')).trim();if(!v)return;const {error}=await db.from('cost_centers').insert({company_id:f.dataset.cadd,name:v});toast(error?'No se pudo agregar':'Centro de costo agregado');loadCompanies()}));
+  L.querySelectorAll('[data-cdel]').forEach(x=>x.addEventListener('click',async()=>{if(!confirm('¿Quitar este centro de costo?'))return;const {error}=await db.from('cost_centers').delete().eq('id',x.dataset.cdel);toast(error?'No se pudo quitar':'Centro de costo quitado');loadCompanies()}));
+  L.querySelectorAll('[data-ecsv]').forEach(x=>x.addEventListener('click',()=>{const c=COMPS.find(z=>z.id===x.dataset.ecsv);if(!c)return;csv('viajes-'+c.name.replace(/[^\w]+/g,'-')+'_'+$('em').value+'.csv',['Fecha','Hora','Pasajero','Reservó','Centro de costo','Desde','Hacia','Estado','Forma de pago','Valor','N° reserva'],c.trips.map(t=>[fd(t.trip_date),t.trip_time,t.name,t.booked_by||'Panel',t.cost_center||'',t.origin,t.destination,t.status,t.payment||'',t.fare||0,t.id.slice(0,8).toUpperCase()]))}));
+}
+$('em').addEventListener('change',loadCompanies);
+$('ef').addEventListener('submit',async ev=>{ev.preventDefault();const row={name:$('en').value.trim(),rut:$('er').value.trim()||null,billing:$('eb').value,monthly_limit:+$('el').value||null};if(!row.name)return;const {data,error}=await db.from('companies').insert(row).select('id').single();if(error){toast('No se pudo crear la empresa');return}$('ef').reset();EOPEN.add(data.id);toast('Empresa creada. Agrega sus empleados.');loadCompanies()});
+
 function csv(name,head,lines){
   const q=v=>{v=String(v??'');return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const txt='\ufeff'+[head,...lines].map(l=>l.map(q).join(';')).join('\r\n');
