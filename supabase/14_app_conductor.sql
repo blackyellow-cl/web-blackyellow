@@ -27,15 +27,16 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Servicios del conductor: desde ayer en adelante, más los realizados de los últimos 7 días
+alter table public.bookings add column if not exists landed_at timestamptz;
 drop function if exists public.driver_trips();
 create or replace function public.driver_trips()
 returns table(id uuid, status text, service text, vehicle text, direction text, flight text, origin text, destination text,
   trip_date date, trip_time text, pax int, bags int, name text, phone text, payment text, fare int, comments text,
-  trip_state text, accepted_at timestamptz, state_at timestamptz, lang text)
+  trip_state text, accepted_at timestamptz, state_at timestamptz, lang text, landed_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select b.id, b.status, b.service, b.vehicle, b.direction, b.flight, b.origin, b.destination,
     b.trip_date, b.trip_time, b.pax, b.bags, b.name, b.phone, b.payment, b.fare, b.comments,
-    b.trip_state, b.accepted_at, b.state_at, coalesce(b.lang, 'es')
+    b.trip_state, b.accepted_at, b.state_at, coalesce(b.lang, 'es'), b.landed_at
   from public.bookings b
   where b.driver_id = public.my_driver_id() and public.my_driver_id() is not null
     and b.status in ('confirmada', 'realizada')
@@ -55,14 +56,22 @@ end $$;
 -- Avanza el estado en orden: en_camino → llegue → en_viaje → finalizado (finalizado marca la reserva como realizada)
 create or replace function public.driver_state(p_id uuid, p_state text)
 returns text language plpgsql security definer set search_path = public as $$
-declare cur text; st text; sat timestamptz; ord text[] := array['en_camino', 'llegue', 'en_viaje', 'finalizado'];
+declare cur text; st text; sat timestamptz; lat timestamptz; air boolean; ord text[] := array['en_camino', 'llegue', 'en_viaje', 'finalizado'];
 begin
-  select trip_state, status, state_at into cur, st, sat from public.bookings where id = p_id and driver_id = public.my_driver_id() for update;
+  select trip_state, status, state_at, landed_at, (service = 'Aeropuerto' and direction ilike '%desde%') into cur, st, sat, lat, air
+    from public.bookings where id = p_id and driver_id = public.my_driver_id() for update;
   if not found then raise exception 'Servicio no encontrado'; end if;
   if st <> 'confirmada' then raise exception 'Este servicio ya no está activo'; end if;
-  -- Pasajero no se presentó: solo desde "Llegué" y cumplidos los 15 minutos de cortesía
+  -- Pasajero no se presentó, solo desde "Llegué":
+  --   ciudad: cumplidos 15 minutos desde la llegada del conductor
+  --   aeropuerto: cumplidos 30 minutos desde el aterrizaje y sin mensajes del pasajero desde entonces
   if p_state = 'no_show' then
-    if cur is distinct from 'llegue' or sat > now() - interval '15 minutes' then raise exception 'Aún no se cumplen los 15 minutos de cortesía'; end if;
+    if cur is distinct from 'llegue' then raise exception 'Aún no se cumple la espera de cortesía'; end if;
+    if air then
+      if lat is null or lat > now() - interval '30 minutes' then raise exception 'Aún no se cumple la espera de cortesía (30 minutos desde el aterrizaje)'; end if;
+      if exists (select 1 from public.trip_messages m where m.booking_id = p_id and m.sender = 'pasajero' and m.created_at >= lat)
+        then raise exception 'El pasajero se comunicó después del aterrizaje: coordina con la Torre de Control'; end if;
+    elsif sat > now() - interval '15 minutes' then raise exception 'Aún no se cumple la espera de cortesía'; end if;
     update public.bookings
        set trip_state = 'no_show', state_at = now(), status = 'cancelada', driver_lat = null, driver_lng = null,
            comments = concat_ws(E'\n', nullif(comments, ''), 'Pasajero no se presentó (marcado por el conductor ' || to_char(now() at time zone 'America/Santiago', 'DD-MM HH24:MI') || ')')
@@ -79,6 +88,22 @@ begin
    where id = p_id;
   return p_state;
 end $$;
+
+-- Retiro en el aeropuerto: el conductor marca que el vuelo aterrizó (inicia los 30 minutos de cortesía).
+-- Cuando se conecte la API de vuelos, landed_at se llenará automáticamente con la hora real de aterrizaje.
+create or replace function public.driver_landed(p_id uuid)
+returns timestamptz language plpgsql security definer set search_path = public as $$
+declare r timestamptz;
+begin
+  update public.bookings set landed_at = coalesce(landed_at, now())
+   where id = p_id and driver_id = public.my_driver_id() and status = 'confirmada'
+     and service = 'Aeropuerto' and direction ilike '%desde%' and trip_state in ('en_camino', 'llegue')
+  returning landed_at into r;
+  if r is null then raise exception 'No se pudo registrar el aterrizaje'; end if;
+  return r;
+end $$;
+revoke all on function public.driver_landed(uuid) from public;
+grant execute on function public.driver_landed(uuid) to authenticated;
 
 -- Ubicación en vivo: solo mientras el servicio está en curso
 create or replace function public.driver_loc(p_id uuid, p_lat double precision, p_lng double precision)

@@ -264,9 +264,9 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
       if (b.trip_state !== 'en_camino' || b.enroute_sent || !/@/.test(b.email || '')) return json(200, { ok: true, skipped: true });
       const L = lng(b), d = b.driver || {};
       const T = {
-        es: { s: 'Tu conductor va en camino', p: `Hola ${b.name.split(' ')[0]}, ${d.name} ya va en camino a buscarte${d.vehicle ? ' en un ' + d.vehicle : ''}${d.plate ? ' (patente ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? '' : 'Tienes 15 minutos de espera de cortesía desde que el conductor llega.', b: 'Ver mi viaje en vivo' },
-        en: { s: 'Your driver is on the way', p: `Hi ${b.name.split(' ')[0]}, ${d.name} is on the way to pick you up${d.vehicle ? ' in a ' + d.vehicle : ''}${d.plate ? ' (plate ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? '' : 'You have a 15-minute courtesy wait once your driver arrives.', b: 'Track my trip live' },
-        pt: { s: 'Seu motorista está a caminho', p: `Olá ${b.name.split(' ')[0]}, ${d.name} já está a caminho para buscar você${d.vehicle ? ' em um ' + d.vehicle : ''}${d.plate ? ' (placa ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? '' : 'Você tem 15 minutos de espera de cortesia a partir da chegada do motorista.', b: 'Acompanhar minha viagem' } }[L] || null;
+        es: { s: 'Tu conductor va en camino', p: `Hola ${b.name.split(' ')[0]}, ${d.name} ya va en camino a buscarte${d.vehicle ? ' en un ' + d.vehicle : ''}${d.plate ? ' (patente ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? 'Tu conductor te esperará hasta 30 minutos desde que aterrice tu vuelo. Si te demoras más (por ejemplo, en migraciones o retirando equipaje), escríbele por el chat de tu viaje.' : 'Tienes 15 minutos de espera de cortesía desde que el conductor llega.', b: 'Ver mi viaje en vivo' },
+        en: { s: 'Your driver is on the way', p: `Hi ${b.name.split(' ')[0]}, ${d.name} is on the way to pick you up${d.vehicle ? ' in a ' + d.vehicle : ''}${d.plate ? ' (plate ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? 'Your driver will wait up to 30 minutes after your flight lands. If you need more time (for example at immigration or baggage claim), message your driver in your trip chat.' : 'You have a 15-minute courtesy wait once your driver arrives.', b: 'Track my trip live' },
+        pt: { s: 'Seu motorista está a caminho', p: `Olá ${b.name.split(' ')[0]}, ${d.name} já está a caminho para buscar você${d.vehicle ? ' em um ' + d.vehicle : ''}${d.plate ? ' (placa ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? 'Seu motorista vai esperar até 30 minutos após o pouso do seu voo. Se precisar de mais tempo (por exemplo, na imigração ou na retirada de bagagem), escreva ao motorista pelo chat da viagem.' : 'Você tem 15 minutos de espera de cortesia a partir da chegada do motorista.', b: 'Acompanhar minha viagem' } }[L] || null;
       const t = T || { s: 'Tu conductor va en camino', p: '', c: '', b: 'Ver mi viaje' };
       const inner = `<p style="font-size:16px;color:#333">${esc(t.p)}</p>${t.c ? `<p style="font-size:14px;color:#6b6455">${esc(t.c)}</p>` : ''}${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, t.b)}`;
       try { await send(b.email, t.s, shellL(L, t.s, inner), process.env.NOTIFY_TO); } catch (e) { console.error('enroute', e); }
@@ -282,7 +282,7 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
       return json(200, { ok: true, sent, why, again: !(ins || []).length });
     }
 
-    // El conductor marcó "Pasajero no se presentó" (cumplidos los 15 minutos de cortesía) → aviso al equipo
+    // El conductor marcó "Pasajero no se presentó" (cumplida la espera de cortesía: 15 min en ciudad, 30 min desde el aterrizaje en aeropuerto) → aviso al equipo
     if (body.action === 'noshow') {
       if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
       if (b.trip_state !== 'no_show') return json(400, { error: 'state' });
