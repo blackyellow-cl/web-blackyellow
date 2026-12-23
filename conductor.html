@@ -212,7 +212,7 @@ function renderDet(t){
     (t.flight?'<span>Vuelo</span><span style="color:var(--ink)">'+e(t.flight)+' · <a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(t.flight)+'" target="_blank" rel="noopener" style="color:var(--gold)">Ver estado del vuelo</a></span>':'')+
     '<span>Pasajero</span><span style="color:var(--ink)">'+e(t.name)+'</span><span>Pasajeros</span><span style="color:var(--ink)">'+e(t.pax)+' · Maletas: '+e(t.bags??0)+'</span>'+(rc?'<span>Comentarios</span><span style="color:var(--ink);white-space:pre-line">'+e(rc)+'</span>':'')+'</div>';
   if(active&&st==='llegue')h+='<a class="b gold big" id="wa-arr" href="'+e(arriveMsg(t))+'" target="_blank" rel="noopener" style="background:#25d366;border-color:#25d366;color:#06240f">Avisar por WhatsApp que llegué</a>';
-  h+='<div class="row"><a class="b" href="tel:'+e(telOf(t.phone))+'">Llamar al pasajero</a><a class="b" href="https://wa.me/'+e(waNum(t.phone))+'" target="_blank" rel="noopener">WhatsApp</a></div>';
+  if(active)h+='<div class="row"><a class="b" href="tel:'+e(telOf(t.phone))+'">Llamar al pasajero</a><a class="b" href="https://wa.me/'+e(waNum(t.phone))+'" target="_blank" rel="noopener">WhatsApp</a></div>';
   if(active){
     h+=via.length?'<a class="b ghost big" href="'+e(navUrl(dest,via))+'" target="_blank" rel="noopener">🧭 Navegar al destino con las paradas</a>':'<a class="b ghost big" href="'+e(goUrl(dest))+'">🧭 Navegar'+(inTrip?' al destino':' al retiro')+'</a>';
     if(st==='llegue'&&cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>';
