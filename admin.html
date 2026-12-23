@@ -416,7 +416,7 @@ async function loadBookings(){
   return q.limit(300)};
   let {data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(COMP?',company:companies(name)':'')+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':''));
   if(error&&COMP){COMP=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':'')))}
-  if(error&&RATINGS){RATINGS=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'))}
+  if(error&&RATINGS&&/rating/i.test(error.message||'')){RATINGS=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'))}
   if(error){toast('Error al cargar reservas');return}
   BK=data;render();loadKpis();
 }
@@ -622,9 +622,9 @@ async function loadReport(){
   const mk=sel=>{let q=db.from('bookings').select(sel).gte('trip_date',a).lt('trip_date',b).not('driver_id','is',null).order('trip_date').order('trip_time');
   return stF(q).limit(5000)};
   let {data,error}=await mk('*,driver:drivers(name,vehicle_type,plate)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at)':''));
-  if(error&&RATINGS){RATINGS=false;({data,error}=await mk('*,driver:drivers(name,vehicle_type,plate)'))}
+  if(error&&RATINGS&&/rating/i.test(error.message||'')){RATINGS=false;({data,error}=await mk('*,driver:drivers(name,vehicle_type,plate)'))}
   if(error&&NOSHOW){NOSHOW=false;return loadReport()}
-  if(error){toast('Error al cargar el informe');return}
+  if(error){console.error(error);toast('Error al cargar el informe: '+(error.message||''));return}
   data=data.filter(keepNS);
   const by={};
   data.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,n:0,cash:0,card:0,bny:0,total:0});o.n++;o.total+=x.fare||0;const pr=(x.ratings||[]).find(r=>r.role==='pasajero'&&r.rated_at);if(pr){o.rs=(o.rs||0)+pr.stars;o.rc=(o.rc||0)+1}if(BYPAYS(x))o.bny+=x.fare||0;else if(x.payment==='Efectivo')o.cash+=x.fare||0;else if(x.payment)o.card+=x.fare||0});
