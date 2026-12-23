@@ -542,7 +542,7 @@ function render(){
     let dcol,acts;
     if(st==='pendiente'){
       dcol='<input data-drv aria-label="Buscar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="min-height:36px;font-size:13px">';
-      acts='<button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
+      acts='<button class="ib" type="button" data-offer title="Ofrecer a los conductores por WhatsApp" aria-label="Ofrecer a los conductores por WhatsApp">📣</button><button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
     }else if(st==='confirmada'){
       dcol='<div class="dn">'+e(drv?drv.name:'—')+'<small>'+e(drv?[drv.vehicle,drv.plate].filter(Boolean).join(' · '):'')+'</small></div>';
       acts='<button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib ok" data-do="done" title="Marcar como realizada">✓ Realizada</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
@@ -579,6 +579,8 @@ function render(){
           (st==='realizada'&&(b.ratings||[]).some(x=>!x.rated_at)?'<button class="ib" data-do="rate">Reenviar valoración por correo</button>':'')+
           (st==='realizada'&&(b.ratings||[]).some(x=>x.role==='pasajero'&&!x.rated_at&&x.token)?'<a class="ib wa" target="_blank" rel="noopener" href="https://wa.me/'+String(b.phone).replace(/\D/g,'')+'?text='+encodeURIComponent('Hola '+String(b.name).split(' ')[0]+', gracias por viajar con Black & Yellow. ¿Nos cuentas cómo te fue? Califica tu viaje aquí: https://blackyellow.cl/valorar.html?t='+(b.ratings.find(x=>x.role==='pasajero').token))+'">Valoración al pasajero por WhatsApp</a>':'')+
           (st==='confirmada'&&b.driver_id?'<button class="ib" data-do="unassign" title="La reserva vuelve a Pendientes, sin conductor">Quitar conductor</button>':'')+
+          '<button class="ib" type="button" data-copy title="Copia todos los datos del viaje para enviarlos por WhatsApp">📋 Copiar datos del viaje</button>'+
+          (st==='pendiente'||(st==='confirmada'&&!b.driver_id)?'<button class="ib" type="button" data-offer>📣 Ofrecer a conductores</button>':'')+
           (st==='pendiente'||st==='confirmada'?'<button class="ib" type="button" data-edit>✎ Editar reserva</button>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
           (st==='pendiente'?'<button class="ib" data-do="done">Marcar realizada</button>':'')+
@@ -591,6 +593,8 @@ function render(){
     {const cb=card.querySelector('[data-chat]');if(cb)cb.addEventListener('click',async()=>{const box=cb.nextElementSibling;box.hidden=false;box.textContent='Cargando…';const {data,error}=await db.from('trip_messages').select('sender,body,created_at').eq('booking_id',b.id).order('id');if(error){box.textContent='No se pudo cargar el chat.';return}box.innerHTML=data.length?data.map(m=>'<div class="cl '+(m.sender==='conductor'?'cd':'ps')+'"><b>'+(m.sender==='conductor'?'Conductor':'Pasajero')+'</b> <small>'+e(new Date(m.created_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small><br>'+e(m.body)+'</div>').join(''):'<span style="color:var(--dim)">Sin mensajes en este viaje.</span>'})}
     {const ps=card.querySelector('[data-pay]');if(ps)ps.addEventListener('change',async()=>{const v=ps.value;if(!v)return;ps.disabled=true;const {error}=await db.from('bookings').update({payment:v}).eq('id',b.id);ps.disabled=false;if(error){toast('No se pudo cambiar la forma de pago');return}b.payment=v;toast(v==='Paga B&Y'?'Marcada como Paga B&Y.'+(b.driver_id?' Avísale al conductor que no cobre (el botón WA ya lo incluye).':''):'Forma de pago: '+v);loadBookings()})}
     card.querySelectorAll('[data-edit]').forEach(eb=>eb.addEventListener('click',()=>openEdit(b)));
+    card.querySelectorAll('[data-offer]').forEach(ob=>ob.addEventListener('click',()=>offerTrip(b)));
+    card.querySelectorAll('[data-copy]').forEach(cb=>cb.addEventListener('click',()=>copyTrip(b)));
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');
       act(b,btn.dataset.do,sel?drvId(sel.value):b.driver_id,btn)}));
@@ -599,6 +603,37 @@ function render(){
 document.querySelectorAll('#fsp button').forEach(p=>p.addEventListener('click',()=>{document.querySelectorAll('#fsp button').forEach(x=>x.setAttribute('aria-pressed',x===p));$('fs').value=p.dataset.s;loadBookings()}));
 $('fq').addEventListener('input',render);
 $('fw').addEventListener('change',loadBookings);$('rf').addEventListener('click',loadBookings);
+
+// ---- Ofrecer un servicio a los conductores por WhatsApp (solo comunas, sin direcciones ni datos del pasajero) ----
+const noAcc=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function comOf(addr){const a=String(addr||'');
+  if(/^Aeropuerto SCL/i.test(a))return 'Aeropuerto SCL'+(/Internacional/i.test(a)?' (Internacional)':/Nacional/i.test(a)?' (Nacional)':'');
+  if(/Aviasur|FBO|Cardal/i.test(a))return 'Aeropuerto SCL (Aviasur · FBO · AeroCardal)';
+  const n=noAcc(a),keys=Object.keys(window.BYFARE||{}).sort((x,y)=>y.length-x.length);
+  const k=keys.find(c=>n.includes(noAcc(c)));if(k)return k;
+  const parts=a.split(',').map(x=>x.trim()).filter(Boolean).filter(x=>!/regi[oó]n|chile|^\d/i.test(x));return parts.length>1?parts[parts.length-1]:(parts[0]||'—')}
+function offerMsg(b){const D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],dt=new Date(b.trip_date+'T12:00:00');
+  const L=['🚘 *Servicio disponible · Black & Yellow*','','📅 '+D[dt.getDay()]+' '+fd(b.trip_date)+' · 🕐 '+String(b.trip_time||'').slice(0,5)+(b.flight?' (vuelo '+b.flight+')':''),
+    '🛣️ '+(b.service||'')+(b.direction?' · '+b.direction:''),'🚗 '+(b.vehicle||'')+' · '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas',
+    '📍 Desde: *'+comOf(b.origin)+'*','🏁 Hacia: *'+comOf(b.destination)+'*'];
+  const sp=(String(b.comments||'').match(/Paradas: ([^\n]+)/)||[])[1];if(sp)L.push('🛑 Con paradas');
+  if(b.fare)L.push('💰 Valor: *'+clp(b.fare)+'*'+(b.payment?(PAGA_BY(b)?' · Paga B&Y (no se cobra al pasajero)':' · '+b.payment):''));
+  L.push('','Interesados, responder *TOMO* + N° '+b.id.slice(0,8).toUpperCase());return L.join('\n')}
+// ---- Copiar todos los datos del viaje (respaldo si falla el servidor: se pega en WhatsApp al conductor) ----
+function tripText(b){const d=b.driver||null;
+  const L=['🚘 *Servicio Black & Yellow* · N° '+b.id.slice(0,8).toUpperCase(),'','📅 '+fd(b.trip_date)+' · 🕐 '+String(b.trip_time||'').slice(0,5)+(b.flight?' · ✈️ Vuelo '+b.flight:''),
+    '🛣️ '+(b.service||'')+(b.direction?' · '+b.direction:'')+' · '+(b.vehicle||''),'📍 Desde: '+(b.origin||''),'🏁 Hacia: '+(b.destination||''),
+    '👤 Pasajero: '+(b.name||'')+' · '+(b.phone||''),'👥 '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
+  if(b.fare)L.push('💰 Valor: '+clp(b.fare)+(b.payment?(PAGA_BY(b)?' · PAGADO POR B&Y – NO cobrar al pasajero':' · Cobrar: '+b.payment):''));
+  if(b.comments)L.push('📝 '+String(b.comments).replace(/\n+/g,' · '));
+  if(d&&d.name)L.push('','🧑‍✈️ Conductor: '+d.name+(d.vehicle?' · '+d.vehicle:'')+(d.plate?' · '+d.plate:''));
+  return L.join('\n')}
+async function copyTrip(b){const t=tripText(b);
+  try{await navigator.clipboard.writeText(t);toast('Datos copiados. Pégalos en WhatsApp al conductor.')}
+  catch(x){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(y){}ta.remove();
+    if(ok)toast('Datos copiados. Pégalos en WhatsApp al conductor.');else prompt('Copia estos datos:',t)}}
+async function offerTrip(b){const m=offerMsg(b);let copied=false;try{await navigator.clipboard.writeText(m);copied=true}catch(x){}
+  window.open('https://wa.me/?text='+encodeURIComponent(m),'_blank','noopener');toast((copied?'Mensaje copiado. ':'')+'Elige el grupo de conductores en WhatsApp.')}
 
 // ---- Editar reserva (pendiente o confirmada), por ejemplo cuando el cliente pide cambios por Chispa ----
 const ed=$('ed');let EB=null;
