@@ -55,6 +55,17 @@ th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line);font-s
 th{color:var(--gold);font-weight:600}
 dialog#nd{background:var(--card);color:var(--ink);border:1px solid var(--gold);border-radius:16px;max-width:760px;width:calc(100% - 24px);padding:20px}
 dialog#nd::backdrop{background:rgba(0,0,0,.7)}
+dialog#dd{background:var(--card);color:var(--ink);border:1px solid var(--gold);border-radius:16px;max-width:900px;width:calc(100% - 24px);padding:0;max-height:calc(100vh - 32px)}
+dialog#dd::backdrop{background:rgba(0,0,0,.7)}
+.ddh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:16px 20px;background:var(--card);border-bottom:1px solid var(--line)}.ddh h2{margin:0;font-size:19px;flex:1}.ddh h2 small{display:block;font-size:12px;color:var(--dim);font-weight:400}
+.ddb{padding:16px 20px 22px}.ddb h3{font-size:15px;margin:18px 0 10px;color:var(--gold)}.ddb h3:first-child{margin-top:0}
+.ddf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}.ddf label{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}.ddf input,.ddf select{width:100%}.ddf .ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:22px}.ddf .ck input{width:20px;min-height:20px}.ddf .sv{grid-column:1/-1;display:flex;justify-content:flex-end}
+.ddk{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.ddk div{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--dim)}.ddk b{display:block;font-size:17px;color:var(--ink)}
+.dtr{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}.dtr>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:110px minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;padding:10px 12px;cursor:pointer;font-size:14px}.dtr>button:hover{background:rgba(255,255,255,.03)}.dtr>button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.dtr .dw{font-weight:600}.dtr .dw small,.dtr .dr small{display:block;color:var(--dim);font-weight:400;font-size:12px}.dtr .dr{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dtr .dv{font-weight:700;white-space:nowrap}
+.dtd{padding:10px 12px 14px;border-top:1px solid var(--line);font-size:13px;display:grid;gap:8px}.dtd .rf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.dtd .rf input{width:140px;min-height:36px}
+.dlink{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;text-decoration-color:rgba(232,184,96,.5);text-underline-offset:3px}.dlink:hover{color:var(--gold)}.dlink:focus-visible{outline:2px solid var(--gold)}
+@media(max-width:640px){.ddf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dtr>button{grid-template-columns:minmax(0,1fr) auto}.dtr .dr{grid-column:1/-1;order:3;white-space:normal}}
 .nf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}.nf h2{grid-column:1/-1;margin:0 0 4px;font-size:19px}.nf h2 small,.nf label small{color:var(--dim);font-weight:400;font-size:12px}.nf label{display:block;font-size:13px;color:var(--dim);margin-bottom:4px}.nf input,.nf select{width:100%}.nf .s2{grid-column:span 2}.nf .s3{grid-column:1/-1}.nf .nbtn{display:flex;justify-content:flex-end;gap:10px}.nf .vh{display:block;color:var(--gold);font-size:11.5px;margin-top:3px;min-height:14px}.nac{position:relative}.ac-l{position:absolute;left:0;right:0;top:100%;z-index:30;margin:4px 0 0;padding:4px;list-style:none;background:#121110;border:1px solid rgba(232,184,96,.45);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-height:260px;overflow:auto}.ac-l li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;line-height:1.35}.ac-l li small{display:block;color:var(--dim);font-size:12px}.ac-l li[aria-selected=true],.ac-l li:hover{background:rgba(232,184,96,.14)}.ac-l .pw{cursor:default;text-align:right;font-size:11px;color:#7d776a}
 .nf .err{color:#ffb4b4;margin:0;min-height:18px;font-size:13px}
 .nf .neg{display:flex!important;align-items:center;gap:6px;margin:6px 0 0!important;color:var(--gold)!important;font-size:12.5px!important;cursor:pointer}.nf .neg input{width:16px!important;height:16px;margin:0;accent-color:#e8b860}.nf .negon{border-color:#e8b860!important;box-shadow:0 0 0 2px rgba(232,184,96,.35)}
@@ -232,6 +243,26 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 <div class="s3 nbtn"><button type="button" class="btn" id="n-x">Cancelar</button><button class="btn gold" id="n-ok">Guardar reserva</button></div>
 </form>
 </dialog>
+<dialog id="dd" aria-labelledby="dd-t">
+<div class="ddh"><h2 id="dd-t">Conductor</h2><button class="btn" type="button" id="dd-x" aria-label="Cerrar">✕</button></div>
+<div class="ddb">
+<h3>Datos del conductor</h3>
+<form class="ddf" id="dd-f" novalidate>
+<div><label for="dd-n">Nombre *</label><input id="dd-n" required></div>
+<div><label for="dd-p">Teléfono *</label><input id="dd-p" required></div>
+<div><label for="dd-k">Tipo</label><select id="dd-k"><option>Sedán</option><option>Van</option></select></div>
+<div><label for="dd-v">Vehículo</label><input id="dd-v"></div>
+<div><label for="dd-l">Patente</label><input id="dd-l" style="text-transform:uppercase"></div>
+<div style="grid-column:span 2"><label for="dd-m">Correo</label><input id="dd-m" type="email" placeholder="Sin correo"></div>
+<label class="ck"><input type="checkbox" id="dd-a"> Activo</label>
+<div class="sv"><button class="btn gold" id="dd-s">Guardar cambios</button></div>
+</form>
+<h3>Historial de viajes</h3>
+<div class="bar" style="margin-bottom:10px"><select id="dd-mo" aria-label="Período" style="width:auto"></select><span class="count" id="dd-c"></span></div>
+<div class="ddk" id="dd-k2"></div>
+<div id="dd-list"></div>
+</div>
+</dialog>
 <div id="t-drv" hidden>
 <form class="drv" id="df">
 <div><label for="dn">Nombre</label><input id="dn" required></div>
@@ -341,7 +372,7 @@ async function loadDrivers(){
 }
 function renderDrivers(){
   const sb='min-height:34px;padding:4px 10px;font-size:13px';
-  const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td><b>'+e(d.name)+'</b></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
+  const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td><button class="dlink" type="button" data-open="'+d.id+'" title="Ver datos e historial">'+e(d.name)+'</button></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
     '<td style="white-space:nowrap">'+(d.active&&d.email?'<button class="btn gold" type="button" data-inv="'+d.id+'" style="'+sb+'" title="Le llega un correo para crear su contraseña de la app">Enviar acceso a la app</button> ':'')+'<button class="btn" type="button" data-ed="'+d.id+'" style="'+sb+'">Editar</button> <button class="btn red" type="button" data-rm="'+d.id+'" style="'+sb+'">Eliminar</button></td></tr>';
   const ed=d=>'<tr style="background:#1d1a14"><td><input data-k="name" value="'+e(d.name)+'" aria-label="Nombre" style="min-width:140px;min-height:34px"></td><td><input data-k="phone" value="'+e(d.phone)+'" aria-label="Teléfono" style="min-width:120px;min-height:34px"></td>'+
     '<td><select data-k="vehicle_type" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td>'+
@@ -352,7 +383,7 @@ function renderDrivers(){
   const fq=($('dq').value||'').trim().toLowerCase(),list=fq?drivers.filter(d=>[d.name,d.plate,d.phone,d.vehicle,d.email].join(' ').toLowerCase().includes(fq)):drivers;
   $('dinfo').textContent=drivers.filter(d=>d.active).length+' activos de '+drivers.length;
   $('dt').innerHTML=list.length?list.map(d=>d.id===EDIT?ed(d):ro(d)).join(''):drivers.length?'<tr><td colspan="8" style="color:var(--dim)">Sin resultados.</td></tr>':'<tr><td colspan="8" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
-  $('dt').querySelectorAll('[data-ed]').forEach(c=>c.addEventListener('click',()=>{EDIT=c.dataset.ed;renderDrivers();const f=$('dt').querySelector('[data-k=name]');f&&f.focus()}));
+  $('dt').querySelectorAll('[data-ed],[data-open]').forEach(c=>c.addEventListener('click',()=>openDriver(c.dataset.ed||c.dataset.open)));
   $('dt').querySelectorAll('[data-inv]').forEach(c=>c.addEventListener('click',async()=>{const d=drivers.find(x=>x.id===c.dataset.inv);if(!d||!confirm('¿Enviar el acceso a la app a '+d.name+' ('+d.email+')?'))return;c.disabled=true;
     try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'invite',driver:d.id})});const j=await r.json().catch(()=>({}));
       toast(r.ok?(j.kind==='reset'?'Listo: '+d.name+' ya tenía cuenta, le enviamos un correo para crear una nueva contraseña.':'Listo: le llegará a '+d.name+' un correo para crear su contraseña de la app.'):(j.error||'No se pudo enviar el acceso'))}catch(x){toast('No se pudo enviar el acceso')}c.disabled=false}));
@@ -379,6 +410,53 @@ function renderDrivers(){
   }));
 }
 $('dq').addEventListener('input',renderDrivers);
+// ---- Ficha del conductor: datos, historial, retarificar y eliminar viajes ----
+let DDID=null,DDT=[],DDOPEN=new Set();
+{const t=new Date(),M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];let h='';for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()-i,1);h+='<option value="'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'">'+M[d.getMonth()]+' '+d.getFullYear()+'</option>'}$('dd-mo').innerHTML=h+'<option value="12m">Últimos 12 meses</option>'}
+const dd=$('dd');
+function openDriver(id){const d=drivers.find(x=>x.id===id);if(!d)return;DDID=id;DDOPEN.clear();
+  $('dd-t').innerHTML=e(d.name)+'<small>'+e([d.vehicle_type||'Sedán',d.vehicle,d.plate].filter(Boolean).join(' · '))+(d.active?'':' · inactivo')+'</small>';
+  $('dd-n').value=d.name||'';$('dd-p').value=d.phone||'';$('dd-k').value=d.vehicle_type==='Van'?'Van':'Sedán';$('dd-v').value=d.vehicle||'';$('dd-l').value=d.plate||'';$('dd-m').value=d.email||'';$('dd-a').checked=!!d.active;
+  $('dd-mo').selectedIndex=0;dd.showModal();loadDriverTrips()}
+$('dd-x').addEventListener('click',()=>dd.close());
+dd.addEventListener('click',ev=>{if(ev.target===dd)dd.close()});
+$('dd-mo').addEventListener('change',loadDriverTrips);
+$('dd-f').addEventListener('submit',async ev=>{ev.preventDefault();
+  const row={name:$('dd-n').value.trim(),phone:$('dd-p').value.trim(),vehicle_type:$('dd-k').value,vehicle:$('dd-v').value.trim()||null,plate:$('dd-l').value.trim().toUpperCase()||null,email:$('dd-m').value.trim()||null,active:$('dd-a').checked};
+  if(!row.name||!row.phone){toast('Nombre y teléfono son obligatorios');return}
+  if(row.email&&!$('dd-m').checkValidity()){toast('Correo no válido');return}
+  $('dd-s').disabled=true;const {error}=await db.from('drivers').update(row).eq('id',DDID);$('dd-s').disabled=false;
+  if(error){toast('No se pudo guardar');return}
+  toast('Conductor actualizado');await loadDrivers();loadBookings();const d=drivers.find(x=>x.id===DDID);if(d)$('dd-t').innerHTML=e(d.name)+'<small>'+e([d.vehicle_type||'Sedán',d.vehicle,d.plate].filter(Boolean).join(' · '))+(d.active?'':' · inactivo')+'</small>'});
+async function loadDriverTrips(){
+  const v=$('dd-mo').value,t=new Date();let a,b;
+  if(v==='12m'){const s0=new Date(t.getFullYear(),t.getMonth()-11,1),e0=new Date(t.getFullYear(),t.getMonth()+1,1);a=s0.toISOString().slice(0,7)+'-01';b=e0.getFullYear()+'-'+String(e0.getMonth()+1).padStart(2,'0')+'-01'}
+  else{const [y,m]=v.split('-').map(Number),e0=new Date(y,m,1);a=v+'-01';b=e0.getFullYear()+'-'+String(e0.getMonth()+1).padStart(2,'0')+'-01'}
+  $('dd-list').innerHTML='<p class="count">Cargando…</p>';$('dd-k2').innerHTML='';$('dd-c').textContent='';
+  const {data,error}=await db.from('bookings').select('id,trip_date,trip_time,status,service,vehicle,direction,origin,destination,name,phone,fare,payment,comments,company_id,created_at').eq('driver_id',DDID).gte('trip_date',a).lt('trip_date',b).order('trip_date',{ascending:false}).order('trip_time',{ascending:false}).limit(1000);
+  if(error){$('dd-list').innerHTML='<p class="count">No se pudo cargar el historial.</p>';return}
+  DDT=data||[];renderDriverTrips()}
+function renderDriverTrips(){
+  const done=DDT.filter(x=>x.status==='realizada'),tot=done.reduce((s,x)=>s+(x.fare||0),0),act=DDT.filter(x=>x.status==='confirmada').length,canc=DDT.filter(x=>x.status==='cancelada').length;
+  const m=v=>'$'+Math.round(v).toLocaleString('es-CL');
+  $('dd-c').textContent=DDT.length+(DDT.length===1?' viaje':' viajes')+' en el período';
+  $('dd-k2').innerHTML='<div>Realizados<b>'+done.length+'</b></div><div>Confirmados<b>'+act+'</b></div><div>Cancelados<b>'+canc+'</b></div><div>Total realizados<b>'+m(tot)+'</b></div><div>Comisión 13%<b>'+m(tot*0.13)+'</b></div>';
+  $('dd-list').innerHTML=DDT.length?DDT.map(x=>{const o=DDOPEN.has(x.id);return '<article class="dtr" data-tid="'+x.id+'"><button type="button" aria-expanded="'+o+'"><span class="dw">'+e(fd(x.trip_date))+'<small>'+e(x.trip_time)+' · '+e(x.vehicle||'')+'</small></span><span class="dr">'+e(short(x.origin))+' → '+e(short(x.destination))+'<small>'+e(x.name)+(x.company_id?' · Corporativo':'')+'</small></span><span class="chip '+e(x.status)+'">'+e(x.status)+'</span><span class="dv">'+e(clp(x.fare))+'</span></button>'+
+    '<div class="dtd"'+(o?'':' hidden')+'><div>N° <b>'+e(x.id.slice(0,8).toUpperCase())+'</b> · '+e(x.service||'')+(x.direction?' · '+e(x.direction):'')+' · Pago: <b>'+e(x.payment||'No indicado')+'</b></div><div>Desde <b>'+e(x.origin)+'</b> → Hacia <b>'+e(x.destination)+'</b></div><div>Pasajero <b>'+e(x.name)+'</b> · '+e(x.phone||'')+'</div>'+(x.comments?'<div style="white-space:pre-line">Comentarios: '+e(x.comments)+'</div>':'')+
+    '<div class="rf"><label for="rf-'+x.id+'" style="color:var(--dim)">Nuevo valor $</label><input id="rf-'+x.id+'" type="number" min="0" step="500" value="'+(x.fare||'')+'"><button class="ib gold" type="button" data-refare="'+x.id+'">Retarificar</button><span style="flex:1"></span><button class="ib red" type="button" data-tdel="'+x.id+'">Eliminar viaje</button></div></div></article>'}).join(''):'<p class="count">Sin viajes en este período.</p>';
+  $('dd-list').querySelectorAll('.dtr>button').forEach(bt=>bt.addEventListener('click',()=>{const id=bt.parentElement.dataset.tid,dv=bt.nextElementSibling;dv.hidden=!dv.hidden;bt.setAttribute('aria-expanded',!dv.hidden);dv.hidden?DDOPEN.delete(id):DDOPEN.add(id)}));
+  $('dd-list').querySelectorAll('[data-refare]').forEach(bt=>bt.addEventListener('click',async()=>{const x=DDT.find(y=>y.id===bt.dataset.refare);const nv=Math.round(+$('rf-'+x.id).value);
+    if(!(nv>=0)||$('rf-'+x.id).value===''){toast('Escribe el nuevo valor');return}if(nv===(x.fare||0)){toast('El valor es el mismo');return}
+    if(!confirm('¿Cambiar el valor del viaje del '+fd(x.trip_date)+' de '+clp(x.fare)+' a '+clp(nv)+'?\n\nQueda anotado en los comentarios del viaje.'))return;
+    const note='Retarificado de '+clp(x.fare)+' a '+clp(nv)+' ('+new Date().toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+')';
+    bt.disabled=true;const {error}=await db.from('bookings').update({fare:nv,comments:(x.comments?x.comments+'\n':'')+note}).eq('id',x.id);bt.disabled=false;
+    if(error){toast('No se pudo cambiar el valor');return}x.fare=nv;x.comments=(x.comments?x.comments+'\n':'')+note;toast('Valor actualizado a '+clp(nv));renderDriverTrips();loadBookings()}));
+  $('dd-list').querySelectorAll('[data-tdel]').forEach(bt=>bt.addEventListener('click',async()=>{const x=DDT.find(y=>y.id===bt.dataset.tdel);
+    if(!confirm('¿Eliminar definitivamente el viaje del '+fd(x.trip_date)+' '+x.trip_time+' ('+x.name+', '+clp(x.fare)+')?\n\nSe borran también su valoración y su chat. No se puede deshacer.'))return;
+    bt.disabled=true;const {data,error}=await db.from('bookings').delete().eq('id',x.id).select('id');bt.disabled=false;
+    if(error||!data||!data.length){toast(error?'No se pudo eliminar el viaje':'No se pudo eliminar: falta activar el borrado en la base de datos (SQL 23)');return}
+    DDT=DDT.filter(y=>y.id!==x.id);DDOPEN.delete(x.id);toast('Viaje eliminado');renderDriverTrips();loadBookings()}));
+}
 $('df').addEventListener('submit',async ev=>{
   ev.preventDefault();
   const row={name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle_type:$('dk').value,vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null,email:$('dm').value.trim()||null};
