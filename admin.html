@@ -280,6 +280,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div><label for="dd-l">Patente</label><input id="dd-l" style="text-transform:uppercase"></div>
 <div style="grid-column:span 2"><label for="dd-m">Correo</label><input id="dd-m" type="email" placeholder="Sin correo"></div>
 <label class="ck"><input type="checkbox" id="dd-a"> Activo</label>
+<div style="grid-column:1/-1"><label style="display:block;font-size:12px;color:var(--dim);margin-bottom:6px">Otros vehículos del mismo móvil <small>(por ejemplo, si además del sedán tiene una van)</small></label><div id="dd-vx"></div><button type="button" class="ib" id="dd-vadd" style="margin-top:6px">+ Agregar vehículo</button></div>
 <div class="sv"><button class="btn gold" id="dd-s">Guardar cambios</button></div>
 </form>
 <h3>Historial de viajes</h3>
@@ -299,6 +300,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div><label for="dm">Correo</label><input id="dm" type="email" placeholder="conductor@correo.com"></div>
 <button class="btn gold">Agregar</button>
 </form>
+<details id="mfree" style="margin:0 0 10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:600" id="mfree-s">Móviles disponibles</summary><p style="margin:8px 0 6px;font-size:13px;color:var(--dim)">Números del 1 al 200 que no tiene ningún conductor activo. Toca uno para usarlo al agregar un conductor.</p><div id="mfree-l" style="display:flex;flex-wrap:wrap;gap:6px"></div></details>
 <div class="bar" style="margin-bottom:8px"><input id="dq" type="search" placeholder="Buscar conductor por móvil, nombre, patente o teléfono" aria-label="Buscar conductor" style="width:auto;flex:1;min-width:200px"><span class="count" id="dinfo"></span></div><div style="overflow-x:auto"><table><thead><tr><th>Móvil</th><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
 </div>
 <div id="t-vou" hidden>
@@ -409,6 +411,12 @@ function renderDrivers(){
     '<td style="white-space:nowrap"><button class="btn gold" type="button" data-sv="'+d.id+'" style="'+sb+'">Guardar</button> <button class="btn" type="button" data-cx style="'+sb+'">Cancelar</button></td></tr>';
   const fq=($('dq').value||'').trim().toLowerCase(),list=fq?drivers.filter(d=>(/^(m[oó]vil\s*)?\d+$/.test(fq)&&String(d.mobile||'')===fq.replace(/\D/g,''))||[d.mobile?'movil '+d.mobile+' móvil '+d.mobile:'',d.name,d.plate,d.phone,d.vehicle,d.email].join(' ').toLowerCase().includes(fq)):drivers;
   $('dinfo').textContent=drivers.filter(d=>d.active).length+' activos de '+drivers.length;
+  {const MAXM=200,used=new Set(drivers.filter(d=>d.active&&d.mobile).map(d=>+d.mobile)),free=[];for(let i=1;i<=MAXM;i++)if(!used.has(i))free.push(i);
+   const over=drivers.filter(d=>d.active&&+d.mobile>MAXM).length;
+   $('mfree-s').textContent='Móviles disponibles: '+free.length+' de '+MAXM+(free.length?' · siguiente libre: '+free[0]:'')+(over?' · '+over+' sobre el '+MAXM:'');
+   $('mfree-l').innerHTML=free.map(n=>'<button type="button" class="ib" data-mf="'+n+'" style="min-width:44px">'+n+'</button>').join('')||'<span style="color:var(--dim)">No quedan números libres del 1 al '+MAXM+'.</span>';
+   $('mfree-l').querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{$('dmv').value=b.dataset.mf;$('dn').focus();toast('Móvil '+b.dataset.mf+' listo para el nuevo conductor')});
+   if(!$('dmv').value&&free.length)$('dmv').placeholder=String(free[0]);}
   $('dt').innerHTML=list.length?list.map(d=>d.id===EDIT?ed(d):ro(d)).join(''):drivers.length?'<tr><td colspan="9" style="color:var(--dim)">Sin resultados.</td></tr>':'<tr><td colspan="9" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
   $('dt').querySelectorAll('[data-ed],[data-open]').forEach(c=>c.addEventListener('click',()=>openDriver(c.dataset.ed||c.dataset.open)));
   $('dt').querySelectorAll('[data-inv]').forEach(c=>c.addEventListener('click',async()=>{const d=drivers.find(x=>x.id===c.dataset.inv);if(!d||!confirm('¿Enviar el acceso a la app a '+d.name+' ('+d.email+')?'))return;c.disabled=true;
@@ -441,8 +449,13 @@ $('dq').addEventListener('input',renderDrivers);
 let DDID=null,DDT=[],DDOPEN=new Set();
 {const t=new Date(),M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];let h='';for(let i=0;i<12;i++){const d=new Date(t.getFullYear(),t.getMonth()-i,1);h+='<option value="'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'">'+M[d.getMonth()]+' '+d.getFullYear()+'</option>'}$('dd-mo').innerHTML=h+'<option value="12m">Últimos 12 meses</option>'}
 const dd=$('dd');
+function renderVx(list){$('dd-vx').innerHTML=list.map((x,i)=>'<div class="vx" style="display:grid;grid-template-columns:110px minmax(0,1fr) 130px auto;gap:8px;margin-bottom:6px"><select aria-label="Tipo" data-vt><option'+(x.t==='Van'?'':' selected')+'>Sedán</option><option'+(x.t==='Van'?' selected':'')+'>Van</option></select><input data-vv placeholder="Vehículo" aria-label="Vehículo" value="'+e(x.v||'')+'"><input data-vp placeholder="Patente" aria-label="Patente" style="text-transform:uppercase" value="'+e(x.p||'')+'"><button type="button" class="ib red" data-vrm aria-label="Quitar vehículo">✕</button></div>').join('');
+  $('dd-vx').querySelectorAll('[data-vrm]').forEach(b=>b.onclick=()=>{b.closest('.vx').remove()})}
+const readVx=()=>[...$('dd-vx').querySelectorAll('.vx')].map(r=>({t:r.querySelector('[data-vt]').value,v:r.querySelector('[data-vv]').value.trim(),p:r.querySelector('[data-vp]').value.trim().toUpperCase()})).filter(x=>x.v||x.p);
+$('dd-vadd').addEventListener('click',()=>{const cur=readVx();cur.push({t:$('dd-k').value==='Van'?'Sedán':'Van',v:'',p:''});renderVx(cur);const l=$('dd-vx').querySelectorAll('[data-vv]');l[l.length-1].focus()});
 function openDriver(id){const d=drivers.find(x=>x.id===id);if(!d)return;DDID=id;DDOPEN.clear();
   $('dd-t').innerHTML=e(d.name)+'<small>'+e([d.vehicle_type||'Sedán',d.vehicle,d.plate].filter(Boolean).join(' · '))+(d.active?'':' · inactivo')+'</small>';
+  renderVx(Array.isArray(d.vehicles)?d.vehicles:[]);
   $('dd-mv').value=d.mobile||'';$('dd-n').value=d.name||'';$('dd-p').value=d.phone||'';$('dd-k').value=d.vehicle_type==='Van'?'Van':'Sedán';$('dd-v').value=d.vehicle||'';$('dd-l').value=d.plate||'';$('dd-m').value=d.email||'';$('dd-a').checked=!!d.active;
   $('dd-mo').selectedIndex=0;dd.showModal();loadDriverTrips()}
 $('dd-x').addEventListener('click',()=>dd.close());
@@ -451,7 +464,7 @@ $('dd-mo').addEventListener('change',loadDriverTrips);
 $('dd-f').addEventListener('submit',async ev=>{ev.preventDefault();
   const mv=$('dd-mv').value===''?null:parseInt($('dd-mv').value,10);if(mv!==null&&!(mv>0)){toast('Número de móvil no válido');return}
   {const o=mv&&$('dd-a').checked?drivers.find(x=>x.id!==DDID&&x.active&&+x.mobile===mv):null;if(o){toast('El móvil '+mv+' lo tiene '+o.name+' (activo). Desactiva primero a uno de los dos.');return}}
-  const row={mobile:mv,name:$('dd-n').value.trim(),phone:$('dd-p').value.trim(),vehicle_type:$('dd-k').value,vehicle:$('dd-v').value.trim()||null,plate:$('dd-l').value.trim().toUpperCase()||null,email:$('dd-m').value.trim()||null,active:$('dd-a').checked};
+  const row={vehicles:readVx(),mobile:mv,name:$('dd-n').value.trim(),phone:$('dd-p').value.trim(),vehicle_type:$('dd-k').value,vehicle:$('dd-v').value.trim()||null,plate:$('dd-l').value.trim().toUpperCase()||null,email:$('dd-m').value.trim()||null,active:$('dd-a').checked};
   if(!row.name||!row.phone){toast('Nombre y teléfono son obligatorios');return}
   if(row.email&&!$('dd-m').checkValidity()){toast('Correo no válido');return}
   $('dd-s').disabled=true;const {error}=await db.from('drivers').update(row).eq('id',DDID);$('dd-s').disabled=false;
@@ -497,8 +510,11 @@ $('df').addEventListener('submit',async ev=>{
 });
 
 let BK=[],OPEN=new Set();
-const dLabel=x=>(x.mobile?'Móvil '+x.mobile+' · ':'')+x.name+' · '+(x.vehicle_type||'Sedán')+(x.plate?' · '+x.plate:'');
-const drvId=v=>{v=(v||'').trim().toLowerCase();if(!v)return '';{const n=v.match(/^(?:m[oó]vil\s*)?(\d+)$/);if(n){const d=drivers.find(x=>x.active&&String(x.mobile||'')===n[1]);if(d)return d.id}}const m=drivers.find(x=>dLabel(x).toLowerCase()===v)||drivers.filter(x=>x.active&&dLabel(x).toLowerCase().includes(v)).sort((a,b)=>a.name.length-b.name.length)[0];return m?m.id:''};
+const allVeh=x=>[{t:x.vehicle_type||'Sedán',v:x.vehicle||'',p:x.plate||''}].concat((Array.isArray(x.vehicles)?x.vehicles:[]).filter(a=>a&&(a.v||a.p)).map(a=>({t:a.t==='Van'?'Van':'Sedán',v:a.v||'',p:a.p||''})));
+const vehFor=(x,vt)=>{const L=allVeh(x);return (vt&&L.find(a=>a.t===vt))||L[0]};
+const dLabel=(x,vt)=>{const a=vehFor(x,vt);return (x.mobile?'Móvil '+x.mobile+' · ':'')+x.name+' · '+a.t+(a.p?' · '+a.p:'')};
+const bVeh=b=>{const d=drivers.find(x=>x.id===b.driver_id)||b.driver;if(!d)return null;if(b.drv_vehicle||b.drv_plate)return {v:b.drv_vehicle||'',p:b.drv_plate||''};const a=vehFor(d,b.vehicle==='Van'?'Van':'Sedán');return a};
+const drvId=v=>{v=(v||'').trim().toLowerCase();if(!v)return '';{const n=v.match(/^(?:m[oó]vil\s*)?(\d+)$/);if(n){const d=drivers.find(x=>x.active&&String(x.mobile||'')===n[1]);if(d)return d.id}}const labs=x=>[dLabel(x),dLabel(x,'Sedán'),dLabel(x,'Van')].map(l=>l.toLowerCase());const m=drivers.find(x=>labs(x).includes(v))||drivers.filter(x=>x.active&&labs(x).some(l=>l.includes(v))).sort((a,b)=>a.name.length-b.name.length)[0];return m?m.id:''};
 const DOW=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const dayLabel=d=>{const t=today(),[y,m,dd]=d.split('-').map(Number),dt=new Date(y,m-1,dd),td=new Date(t),tm=new Date(td);tm.setDate(td.getDate()+1);
   const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -538,9 +554,9 @@ function render(){
   $('cnt').textContent=data.length+(data.length===1?' reserva':' reservas');
   if(!data.length){$('list').innerHTML='<div class="empty">No hay reservas con estos filtros.</div>';return}
   const lists={};
-  const dl=vt=>{const id='dl-'+(vt==='Van'?'van':'sed');if(!lists[id]){const av=drivers.filter(x=>x.active),m=av.filter(x=>(x.vehicle_type||'Sedán')===vt),o=av.filter(x=>(x.vehicle_type||'Sedán')!==vt);
-    lists[id]='<datalist id="'+id+'">'+m.concat(o).map(x=>'<option value="'+e(dLabel(x))+'"></option>').join('')+'</datalist>'}return id};
-  const opts=(d,vt)=>{const cur=drivers.find(x=>x.id===d);return 'list="'+dl(vt)+'" placeholder="Buscar conductor ('+e(vt)+')…" value="'+(cur?e(dLabel(cur)):'')+'"'};
+  const dl=vt=>{const id='dl-'+(vt==='Van'?'van':'sed');if(!lists[id]){const av=drivers.filter(x=>x.active),m=av.filter(x=>allVeh(x).some(a=>a.t===vt)),o=av.filter(x=>!allVeh(x).some(a=>a.t===vt));
+    lists[id]='<datalist id="'+id+'">'+m.concat(o).map(x=>'<option value="'+e(dLabel(x,vt))+'"></option>').join('')+'</datalist>'}return id};
+  const opts=(d,vt)=>{const cur=drivers.find(x=>x.id===d);return 'list="'+dl(vt)+'" placeholder="Buscar conductor ('+e(vt)+')…" value="'+(cur?e(dLabel(cur,vt)):'')+'"'};
   let html='',cur='';
   data.forEach(b=>{
     if(b.trip_date!==cur){cur=b.trip_date;html+='<div class="day">'+dayLabel(cur)+'</div>'}
@@ -550,7 +566,7 @@ function render(){
       dcol='<input data-drv aria-label="Buscar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="min-height:36px;font-size:13px">';
       acts='<button class="ib" type="button" data-offer title="Ofrecer a los conductores por WhatsApp" aria-label="Ofrecer a los conductores por WhatsApp">📣</button><button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
     }else if(st==='confirmada'){
-      dcol='<div class="dn">'+e(drv?drv.name:'—')+'<small>'+e(drv?[drv.vehicle,drv.plate].filter(Boolean).join(' · '):'')+'</small></div>';
+      dcol='<div class="dn">'+e(drv?(drv.mobile?'Móvil '+drv.mobile+' · ':'')+drv.name:'—')+'<small>'+e(drv?(()=>{const a=bVeh(b)||{};return [a.v,a.p].filter(Boolean).join(' · ')})():'')+'</small></div>';
       acts='<button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib ok" data-do="done" title="Marcar como realizada">✓ Realizada</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
     }else{
       dcol='<div class="dn">'+e(drv?drv.name:'—')+'</div>';acts='';
@@ -632,7 +648,7 @@ function tripText(b){const d=drivers.find(x=>x.id===b.driver_id)||b.driver||null
     '👤 Pasajero: '+(b.name||'')+' · '+(b.phone||''),'👥 '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
   if(b.fare)L.push('💰 Valor: '+clp(b.fare)+(b.payment?(PAGA_BY(b)?' · PAGADO POR B&Y – NO cobrar al pasajero':' · Cobrar: '+b.payment):''));
   {const c=String(b.comments||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^(Modificada|Retarificado|Tarifa especial|Valor por km|Pasajero no se presentó|Cancelada)/i.test(x)).join(' · ');if(c)L.push('📝 '+c)}
-  if(d&&d.name)L.push('','🧑‍✈️ Conductor: '+(d.mobile?'Móvil '+d.mobile+' · ':'')+d.name+(d.vehicle?' · '+d.vehicle:'')+(d.plate?' · '+d.plate:''));
+  if(d&&d.name){const a=bVeh(b)||{};L.push('','🧑‍✈️ Conductor: '+(d.mobile?'Móvil '+d.mobile+' · ':'')+d.name+(a.v?' · '+a.v:'')+(a.p?' · '+a.p:''))}
   return L.join('\n')}
 async function copyTrip(b){const t=tripText(b);
   try{await navigator.clipboard.writeText(t);toast('Datos copiados. Pégalos en WhatsApp al conductor.')}
@@ -682,10 +698,10 @@ async function act(b,what,drvId,btn){
   btn.disabled=true;
   try{
     if(what==='confirm'){
-      const chg=b.driver_id&&b.driver_id!==d.id,up={driver_id:d.id,status:'confirmada'};
+      const vv=vehFor(d,b.vehicle==='Van'?'Van':'Sedán'),chg=b.driver_id&&b.driver_id!==d.id,up={driver_id:d.id,status:'confirmada',drv_vehicle:vv.v||null,drv_plate:vv.p||null};
       if(chg)Object.assign(up,{accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false});
       let {error}=await db.from('bookings').update(up).eq('id',b.id);
-      if(error&&chg&&/column/i.test(error.message||'')){({error}=await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id))}
+      if(error&&/column|drv_/i.test(error.message||'')){({error}=await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id))}
       if(error)throw error;
       const {data:{session}}=await db.auth.getSession();
       const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})});
@@ -693,11 +709,11 @@ async function act(b,what,drvId,btn){
       toast(j.ok?('Confirmada. Correo enviado al cliente'+(j.driver?' y al conductor.':'. (El conductor no tiene correo registrado)')):(j.skipped?'Confirmada. (Correos aún no configurados)':'Confirmada, pero el correo no se pudo enviar'));
     }else if(what==='wa'){
       if(b.driver_id!==d.id||b.status==='pendiente'||!b.client_notified){
-        if(b.driver_id!==d.id||b.status==='pendiente'){const up={driver_id:d.id,status:'confirmada'};if(b.driver_id&&b.driver_id!==d.id)Object.assign(up,{accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false});let {error:er}=await db.from('bookings').update(up).eq('id',b.id);if(er&&/column/i.test(er.message||''))await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id)}
+        if(b.driver_id!==d.id||b.status==='pendiente'){const vv=vehFor(d,b.vehicle==='Van'?'Van':'Sedán'),up={driver_id:d.id,status:'confirmada',drv_vehicle:vv.v||null,drv_plate:vv.p||null};if(b.driver_id&&b.driver_id!==d.id)Object.assign(up,{accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false});let {error:er}=await db.from('bookings').update(up).eq('id',b.id);if(er&&/column/i.test(er.message||''))await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id)}
         const {data:{session}}=await db.auth.getSession();
         fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})}).then(r=>r.json()).then(j=>toast(j.ok?'Confirmada. También enviamos el correo al cliente'+(j.driver?' y al conductor.':'.'):'Confirmada, pero el correo no se pudo enviar')).catch(()=>{});
       }
-      const msg='Hola '+b.name+', tu traslado Black & Yellow del '+fd(b.trip_date)+' a las '+b.trip_time+' está confirmado.\n\nConductor: '+d.name+'\nTeléfono: '+d.phone+(d.vehicle?'\nVehículo: '+d.vehicle:'')+(d.plate?'\nPatente: '+d.plate:'')+'\n\nDesde: '+b.origin+'\nHacia: '+b.destination+(b.fare?'\nValor: '+clp(b.fare):'')+(b.payment?'\nPago: '+b.payment:'')+'\n\n¡Gracias por viajar con nosotros!';
+      const msg='Hola '+b.name+', tu traslado Black & Yellow del '+fd(b.trip_date)+' a las '+b.trip_time+' está confirmado.\n\nConductor: '+d.name+'\nTeléfono: '+d.phone+(vehFor(d,b.vehicle==='Van'?'Van':'Sedán').v?'\nVehículo: '+vehFor(d,b.vehicle==='Van'?'Van':'Sedán').v:'')+(vehFor(d,b.vehicle==='Van'?'Van':'Sedán').p?'\nPatente: '+vehFor(d,b.vehicle==='Van'?'Van':'Sedán').p:'')+'\n\nDesde: '+b.origin+'\nHacia: '+b.destination+(b.fare?'\nValor: '+clp(b.fare):'')+(b.payment?'\nPago: '+b.payment:'')+'\n\n¡Gracias por viajar con nosotros!';
       window.open('https://wa.me/'+b.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank','noopener');
     }else if(what==='wad'){
       const dd=b.driver||d;if(!dd){toast('La reserva no tiene conductor');return}
@@ -1094,8 +1110,10 @@ $('nf').addEventListener('submit',async ev=>{ev.preventDefault();
     trip_date:v('n-f'),trip_time:v('n-h'),pax,bags:Math.max(0,+v('n-m')||0),name:v('n-n'),phone:v('n-t'),email:v('n-e'),comments:[SP.length?'Paradas: '+SP.map((x,n)=>(n+1)+') '+x).join(' · '):null,neg?'Precio negociado':null,v('n-c')||null].filter(Boolean).join('\n')||null,
     fare:v('n-v')?Math.round(+v('n-v')):null,payment:$('n-pay').value,lang:$('n-lang').value,source:'whatsapp',admin_notified:true,
     status:did?'confirmada':'pendiente',driver_id:did};
+  if(did){const dd0=drivers.find(x=>x.id===did);if(dd0){const vv=vehFor(dd0,row.vehicle==='Van'?'Van':'Sedán');row.drv_vehicle=vv.v||null;row.drv_plate=vv.p||null}}
   $('n-ok').disabled=true;
-  const {data,error}=await db.from('bookings').insert(row).select('id').single();
+  let {data,error}=await db.from('bookings').insert(row).select('id').single();
+  if(error&&/drv_/i.test(error.message||'')){delete row.drv_vehicle;delete row.drv_plate;({data,error}=await db.from('bookings').insert(row).select('id').single())}
   $('n-ok').disabled=false;
   if(error){console.error(error);return err(/policy|permission/i.test(error.message)?'Falta activar las reservas manuales en Supabase (código 12).':'No se pudo guardar: '+error.message)}
   nd.close();
