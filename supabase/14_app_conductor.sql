@@ -119,3 +119,80 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.trip_lookup(text, text) from public;
 grant execute on function public.trip_lookup(text, text) to anon, authenticated;
+
+-- ===== Chat conductor ↔ pasajero (activo mientras el servicio está en curso) =====
+create table if not exists public.trip_messages (
+  id bigint generated always as identity primary key,
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  sender text not null check (sender in ('conductor', 'pasajero')),
+  body text not null check (length(body) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists trip_messages_booking_idx on public.trip_messages (booking_id, id);
+alter table public.trip_messages enable row level security;
+drop policy if exists "admin lee chats" on public.trip_messages;
+create policy "admin lee chats" on public.trip_messages for select using (public.is_admin());
+alter table public.bookings add column if not exists msg_mail_at timestamptz;
+
+create or replace function public.chat_open(b public.bookings)
+returns boolean language sql immutable as $$
+  select b.status = 'confirmada' and b.trip_state in ('en_camino', 'llegue', 'en_viaje')
+$$;
+
+-- Conductor
+create or replace function public.driver_msgs(p_id uuid, p_after bigint default 0)
+returns table(id bigint, sender text, body text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select m.id, m.sender, m.body, m.created_at from public.trip_messages m
+  join public.bookings b on b.id = m.booking_id
+  where b.id = p_id and b.driver_id = public.my_driver_id() and m.id > coalesce(p_after, 0)
+  order by m.id limit 200
+$$;
+create or replace function public.driver_send(p_id uuid, p_body text)
+returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  select * into b from public.bookings where id = p_id and driver_id = public.my_driver_id();
+  if not found or not public.chat_open(b) then raise exception 'El chat no está activo'; end if;
+  if (select count(*) from public.trip_messages where booking_id = p_id and sender = 'conductor' and created_at > now() - interval '10 minutes') >= 30
+    then raise exception 'Demasiados mensajes'; end if;
+  insert into public.trip_messages(booking_id, sender, body) values (p_id, 'conductor', left(trim(p_body), 500));
+end $$;
+
+-- Pasajero (con N° de reserva + últimos 4 dígitos, igual que "Mi viaje")
+create or replace function public.trip_booking(p_ref text, p_last4 text)
+returns uuid language sql stable security definer set search_path = public as $$
+  select b.id from public.bookings b
+  where length(coalesce(p_ref, '')) = 8 and length(coalesce(p_last4, '')) = 4
+    and upper(left(b.id::text, 8)) = upper(p_ref)
+    and right(regexp_replace(b.phone, '\D', '', 'g'), 4) = p_last4
+    and b.trip_date >= (now() at time zone 'America/Santiago')::date - 3
+  limit 1
+$$;
+create or replace function public.trip_msgs(p_ref text, p_last4 text, p_after bigint default 0)
+returns table(id bigint, sender text, body text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select m.id, m.sender, m.body, m.created_at from public.trip_messages m
+  where m.booking_id = public.trip_booking(p_ref, p_last4) and m.id > coalesce(p_after, 0)
+  order by m.id limit 200
+$$;
+create or replace function public.trip_send(p_ref text, p_last4 text, p_body text)
+returns void language plpgsql security definer set search_path = public as $$
+declare b public.bookings;
+begin
+  select * into b from public.bookings where id = public.trip_booking(p_ref, p_last4);
+  if not found or not public.chat_open(b) then raise exception 'El chat no está activo'; end if;
+  if (select count(*) from public.trip_messages where booking_id = b.id and sender = 'pasajero' and created_at > now() - interval '10 minutes') >= 30
+    then raise exception 'Demasiados mensajes'; end if;
+  insert into public.trip_messages(booking_id, sender, body) values (b.id, 'pasajero', left(trim(p_body), 500));
+end $$;
+
+revoke all on function public.trip_booking(text, text) from public;
+revoke all on function public.driver_msgs(uuid, bigint) from public;
+revoke all on function public.driver_send(uuid, text) from public;
+revoke all on function public.trip_msgs(text, text, bigint) from public;
+revoke all on function public.trip_send(text, text, text) from public;
+grant execute on function public.driver_msgs(uuid, bigint) to authenticated;
+grant execute on function public.driver_send(uuid, text) to authenticated;
+grant execute on function public.trip_msgs(text, text, bigint) to anon, authenticated;
+grant execute on function public.trip_send(text, text, text) to anon, authenticated;

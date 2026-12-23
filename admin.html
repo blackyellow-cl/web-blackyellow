@@ -150,6 +150,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 .chip.bny{background:rgba(76,195,138,.16);color:#8fd19e;border-color:rgba(76,195,138,.5)}
 .payed label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}.payed select{width:auto;padding:6px 10px}
 .chip.go{background:rgba(127,178,240,.14);color:#a9cbf5;border-color:rgba(127,178,240,.5)}
+.chatlog{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}.cl{padding:8px 10px;border-radius:10px;font-size:13px;max-width:80%}.cl small{color:var(--dim)}.cl.cd{background:#2a2312;align-self:flex-end}.cl.ps{background:#162232}
 </style>
 <link rel="manifest" href="/admin.webmanifest">
 <meta name="theme-color" content="#0a0907">
@@ -319,7 +320,7 @@ async function loadDrivers(){
 function renderDrivers(){
   const sb='min-height:34px;padding:4px 10px;font-size:13px';
   const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td><b>'+e(d.name)+'</b></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
-    '<td style="white-space:nowrap"><button class="btn" type="button" data-ed="'+d.id+'" style="'+sb+'">Editar</button> <button class="btn red" type="button" data-rm="'+d.id+'" style="'+sb+'">Eliminar</button></td></tr>';
+    '<td style="white-space:nowrap">'+(d.active&&d.email?'<button class="btn gold" type="button" data-inv="'+d.id+'" style="'+sb+'" title="Le llega un correo para crear su contraseña de la app">Enviar acceso a la app</button> ':'')+'<button class="btn" type="button" data-ed="'+d.id+'" style="'+sb+'">Editar</button> <button class="btn red" type="button" data-rm="'+d.id+'" style="'+sb+'">Eliminar</button></td></tr>';
   const ed=d=>'<tr style="background:#1d1a14"><td><input data-k="name" value="'+e(d.name)+'" aria-label="Nombre" style="min-width:140px;min-height:34px"></td><td><input data-k="phone" value="'+e(d.phone)+'" aria-label="Teléfono" style="min-width:120px;min-height:34px"></td>'+
     '<td><select data-k="vehicle_type" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td>'+
     '<td><input data-k="vehicle" value="'+e(d.vehicle||'')+'" aria-label="Vehículo" style="min-width:130px;min-height:34px"></td><td><input data-k="plate" value="'+e(d.plate||'')+'" aria-label="Patente" style="width:100px;min-height:34px;text-transform:uppercase"></td>'+
@@ -330,6 +331,9 @@ function renderDrivers(){
   $('dinfo').textContent=drivers.filter(d=>d.active).length+' activos de '+drivers.length;
   $('dt').innerHTML=list.length?list.map(d=>d.id===EDIT?ed(d):ro(d)).join(''):drivers.length?'<tr><td colspan="8" style="color:var(--dim)">Sin resultados.</td></tr>':'<tr><td colspan="8" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
   $('dt').querySelectorAll('[data-ed]').forEach(c=>c.addEventListener('click',()=>{EDIT=c.dataset.ed;renderDrivers();const f=$('dt').querySelector('[data-k=name]');f&&f.focus()}));
+  $('dt').querySelectorAll('[data-inv]').forEach(c=>c.addEventListener('click',async()=>{const d=drivers.find(x=>x.id===c.dataset.inv);if(!d||!confirm('¿Enviar el acceso a la app a '+d.name+' ('+d.email+')?'))return;c.disabled=true;
+    try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'invite',driver:d.id})});const j=await r.json().catch(()=>({}));
+      toast(r.ok?(j.kind==='reset'?'Listo: '+d.name+' ya tenía cuenta, le enviamos un correo para crear una nueva contraseña.':'Listo: le llegará a '+d.name+' un correo para crear su contraseña de la app.'):(j.error||'No se pudo enviar el acceso'))}catch(x){toast('No se pudo enviar el acceso')}c.disabled=false}));
   $('dt').querySelectorAll('[data-cx]').forEach(c=>c.addEventListener('click',()=>{EDIT=null;renderDrivers()}));
   $('dt').querySelectorAll('[data-sv]').forEach(c=>c.addEventListener('click',async()=>{
     const tr=c.closest('tr'),g=k=>tr.querySelector('[data-k='+k+']');
@@ -436,6 +440,7 @@ function render(){
         (b.direction?'<div>'+e(b.direction)+'</div>':'')+
         (b.comments?'<div class="full">Comentarios: <b>'+e(b.comments)+'</b></div>':'')+
         rateTxt(b)+fcLine(b)+
+        (b.trip_state?'<div class="full"><button class="ib" type="button" data-chat="'+b.id+'">💬 Ver chat del viaje</button><div class="chatlog" hidden></div></div>':'')+
         (b.driver_lat&&st==='confirmada'&&['en_camino','llegue','en_viaje'].includes(b.trip_state)?'<div class="full"><a class="ib" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+b.driver_lat+','+b.driver_lng+'">📍 Ver ubicación del conductor</a> <small style="color:var(--dim)">actualizada '+e(new Date(b.driver_loc_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small></div>':'')+
         (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y'].map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':(!PAGA_BY(b)&&!['Efectivo','Tarjeta a bordo'].includes(b.payment)?'<option value="" selected>'+e(b.payment)+'</option>':''))+'</select></label></div>':'')+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
@@ -452,6 +457,7 @@ function render(){
   $('list').querySelectorAll('.rw').forEach(card=>{
     const b=BK.find(x=>x.id===card.dataset.id);
     card.querySelector('[data-tg]').addEventListener('click',ev=>{if(ev.target.closest('button,select,a,input'))return;const d=card.querySelector('.rd');d.hidden=!d.hidden;d.hidden?OPEN.delete(b.id):OPEN.add(b.id)});
+    {const cb=card.querySelector('[data-chat]');if(cb)cb.addEventListener('click',async()=>{const box=cb.nextElementSibling;box.hidden=false;box.textContent='Cargando…';const {data,error}=await db.from('trip_messages').select('sender,body,created_at').eq('booking_id',b.id).order('id');if(error){box.textContent='No se pudo cargar el chat.';return}box.innerHTML=data.length?data.map(m=>'<div class="cl '+(m.sender==='conductor'?'cd':'ps')+'"><b>'+(m.sender==='conductor'?'Conductor':'Pasajero')+'</b> <small>'+e(new Date(m.created_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small><br>'+e(m.body)+'</div>').join(''):'<span style="color:var(--dim)">Sin mensajes en este viaje.</span>'})}
     {const ps=card.querySelector('[data-pay]');if(ps)ps.addEventListener('change',async()=>{const v=ps.value;if(!v)return;ps.disabled=true;const {error}=await db.from('bookings').update({payment:v}).eq('id',b.id);ps.disabled=false;if(error){toast('No se pudo cambiar la forma de pago');return}b.payment=v;toast(v==='Paga B&Y'?'Marcada como Paga B&Y.'+(b.driver_id?' Avísale al conductor que no cobre (el botón WA ya lo incluye).':''):'Forma de pago: '+v);loadBookings()})}
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');

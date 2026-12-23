@@ -140,6 +140,26 @@ export default async (req) => {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
   let body; try { body = await req.json(); } catch { return json(400, { error: 'json' }); }
 
+  // Invitación de un conductor a la app (solo administradores)
+  if (body.action === 'invite') {
+    if (!(await isAdmin(req))) return json(403, { error: 'not admin' });
+    const did = String(body.driver || '');
+    if (!/^[0-9a-f-]{36}$/i.test(did)) return json(400, { error: 'driver' });
+    const [d] = await sb(`/rest/v1/drivers?id=eq.${did}&select=id,name,email,active`);
+    if (!d || !d.active || !/@/.test(d.email || '')) return json(400, { error: 'El conductor no tiene correo o no está activo' });
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY, H = { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'content-type': 'application/json' };
+    const back = encodeURIComponent(SITE + '/conductor.html');
+    let r = await fetch(`${SB_URL}/auth/v1/invite?redirect_to=${back}`, { method: 'POST', headers: H, body: JSON.stringify({ email: d.email, data: { role: 'conductor', name: d.name } }) });
+    if (r.ok) return json(200, { ok: true, kind: 'invite' });
+    const txt = await r.text();
+    if (r.status === 422 || /already|registered|exists/i.test(txt)) {
+      r = await fetch(`${SB_URL}/auth/v1/recover?redirect_to=${back}`, { method: 'POST', headers: H, body: JSON.stringify({ email: d.email }) });
+      if (r.ok) return json(200, { ok: true, kind: 'reset' });
+    }
+    console.error('invite', r.status, txt);
+    return json(502, { error: 'No se pudo enviar el acceso' });
+  }
+
   // Valoración recibida → alerta al equipo si algo salió mal
   if (body.action === 'rated') {
     const tk = String(body.token || '');
@@ -227,6 +247,17 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
     }
 
     // 3) Viaje realizado → pedir valoración al pasajero y al conductor
+    // Mensaje nuevo del conductor en el chat → aviso por correo al pasajero (máximo uno cada 10 minutos)
+    if (body.action === 'msg') {
+      if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
+      if (!/@/.test(b.email || '') || (b.msg_mail_at && Date.now() - new Date(b.msg_mail_at).getTime() < 10 * 60 * 1000)) return json(200, { ok: true, skipped: true });
+      const L = lng(b), T = { es: ['Tienes un mensaje de tu conductor', 'Tu conductor te escribió por el chat de tu viaje.', 'Abrir el chat'], en: ['You have a message from your driver', 'Your driver sent you a message in your trip chat.', 'Open the chat'], pt: ['Você tem uma mensagem do seu motorista', 'Seu motorista enviou uma mensagem no chat da viagem.', 'Abrir o chat'] }[L] || ['Tienes un mensaje de tu conductor', 'Tu conductor te escribió.', 'Abrir el chat'];
+      const inner = `<p style="font-size:16px;color:#333">${esc(T[1])}</p>${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, T[2])}`;
+      try { await send(b.email, T[0], shellL(L, T[0], inner), process.env.NOTIFY_TO); } catch (e) { console.error('msg', e); }
+      try { await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ msg_mail_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }); } catch (e) { }
+      return json(200, { ok: true });
+    }
+
     // El conductor marcó "Voy en camino" en su app → aviso al cliente
     if (body.action === 'enroute') {
       if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });

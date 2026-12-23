@@ -51,6 +51,12 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 .steps{display:flex;gap:6px;margin:14px 0}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--gold)}
 .empty{color:var(--dim);text-align:center;padding:30px 10px}
 .back{margin-bottom:12px}
+.chat{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;background:#110f0c}.chat h4{margin:0 0 8px;font-size:15px}
+.msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+.msg{max-width:82%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}.msg small{display:block;font-size:11px;opacity:.65;margin-top:2px}
+.msg.me{align-self:flex-end;background:#3a2f17;color:#f6e2b3;border-bottom-right-radius:4px}.msg.them{align-self:flex-start;background:#1f2a38;color:#d6e6fb;border-bottom-left-radius:4px}
+.quick{display:flex;gap:6px;overflow-x:auto;margin:10px 0 8px;padding-bottom:2px}.quick button{flex:none}
+.cf{display:flex;gap:8px}.cf input{flex:1}.cf button{flex:none}
 </style>
 </head>
 <body>
@@ -65,8 +71,14 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
     <p class="err" id="l-err" role="alert"></p>
     <button class="gold big" id="l-go">Ingresar</button>
   </form>
-  <div class="row" style="margin-top:14px"><button type="button" class="ghost" id="l-new">Crear mi cuenta</button><button type="button" class="ghost" id="l-forgot">Olvidé mi contraseña</button></div>
-  <p style="color:var(--dim);font-size:13px;margin:10px 0 0">¿Primera vez? Toca "Crear mi cuenta" con tu correo registrado, elige una contraseña (mínimo 8 caracteres) y confirma el correo que te llegará.</p>
+  <div class="row" style="margin-top:14px"><button type="button" class="ghost" id="l-forgot">Olvidé mi contraseña</button></div>
+  <p style="color:var(--dim);font-size:13px;margin:10px 0 0">¿Primera vez? Pide a la Torre de Control que te envíe el acceso: te llegará un correo para crear tu contraseña.</p>
+</section>
+
+<section id="v-pass" class="box" hidden>
+  <h1 style="font-size:22px;margin:0 0 4px">Crea tu contraseña</h1>
+  <p style="color:var(--dim);margin:0">Mínimo 8 caracteres. La usarás para entrar a la app.</p>
+  <form id="f-pass"><label for="p1">Nueva contraseña</label><input id="p1" type="password" autocomplete="new-password" minlength="8" required><label for="p2">Repítela</label><input id="p2" type="password" autocomplete="new-password" minlength="8" required><p class="err" id="p-err" role="alert"></p><button class="gold big" id="p-go">Guardar y entrar</button></form>
 </section>
 
 <section id="v-nodrv" class="box" hidden>
@@ -102,14 +114,15 @@ const dayLab=d=>{const t=today(),tm=new Date(Date.parse(t)+864e5).toISOString().
 const stopsOf=t=>((t.comments||'').match(/Paradas: (.*)/)||[,''])[1].split(' · ').map(x=>x.replace(/^\d+\)\s*/,'').trim()).filter(Boolean);
 const restComments=t=>(t.comments||'').split('\n').filter(l=>!/^Paradas: /.test(l)).join('\n').trim();
 const cityPickup=t=>!(t.service==='Aeropuerto'&&/desde/i.test(t.direction||''));
-const show=v=>['v-login','v-nodrv','v-list','v-det'].forEach(x=>$(x).hidden=x!==v);
+const show=v=>['v-login','v-pass','v-nodrv','v-list','v-det'].forEach(x=>$(x).hidden=x!==v);
+const LINK=(location.hash.match(/type=(invite|recovery)/)||[])[1]||null;
 
 async function start(){
   if(!window.supabase){$('l-err').textContent='No se pudo cargar. Revisa tu conexión.';show('v-login');return}
   db=supabase.createClient(SB,SBK);
-  db.auth.onAuthStateChange(async ev=>{if(ev==='PASSWORD_RECOVERY'){let p='';while(p!==null&&p.length<8)p=prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):');if(p){const {error}=await db.auth.updateUser({password:p});alert(error?'No se pudo cambiar la contraseña.':'Contraseña actualizada.')}}});
   const {data:{session}}=await db.auth.getSession();
-  if(!session){show('v-login');return}
+  if(!session){show('v-login');if(LINK)$('l-err').textContent='El enlace expiró o ya se usó. Pide uno nuevo a la Torre de Control o usa "Olvidé mi contraseña".';return}
+  if(LINK){history.replaceState(null,'',location.pathname);show('v-pass');return}
   await enter();
 }
 async function enter(){
@@ -125,12 +138,13 @@ async function enter(){
 }
 async function logout(){stopLoc();await db.auth.signOut();location.reload()}
 $('nd-out').onclick=logout;
+$('f-pass').addEventListener('submit',async ev=>{ev.preventDefault();const a=$('p1').value,b=$('p2').value;$('p-err').textContent='';if(a.length<8){$('p-err').textContent='Mínimo 8 caracteres.';return}if(a!==b){$('p-err').textContent='Las contraseñas no coinciden.';return}$('p-go').disabled=true;const {error}=await db.auth.updateUser({password:a});$('p-go').disabled=false;if(error){$('p-err').textContent='No se pudo guardar. Intenta con otra contraseña.';return}enter()});
 
 $('f-login').addEventListener('submit',async ev=>{ev.preventDefault();$('l-err').textContent='';$('l-err').className='err';$('l-go').disabled=true;
   const {error}=await db.auth.signInWithPassword({email:$('l-mail').value.trim(),password:$('l-pass').value});$('l-go').disabled=false;
   if(error){$('l-err').textContent=/confirm/i.test(error.message)?'Primero confirma tu correo con el enlace que te enviamos.':'Correo o contraseña incorrectos.';return}
   enter()});
-$('l-new').onclick=async()=>{const m=$('l-mail').value.trim(),p=$('l-pass').value;$('l-err').className='err';
+const _unusedSignup=async()=>{const m=$('l-mail').value.trim(),p=$('l-pass').value;$('l-err').className='err';
   if(!/@/.test(m)||p.length<8){$('l-err').textContent='Escribe tu correo registrado y una contraseña de al menos 8 caracteres.';return}
   const {error}=await db.auth.signUp({email:m,password:p,options:{emailRedirectTo:location.origin+'/conductor.html'}});
   if(error){$('l-err').textContent=/registered|exists/i.test(error.message)?'Ese correo ya tiene cuenta: usa Ingresar u "Olvidé mi contraseña".':'No se pudo crear la cuenta.';return}
@@ -160,7 +174,7 @@ function renderList(){
 $('t-up').onclick=()=>{TAB='up';$('t-up').setAttribute('aria-pressed','true');$('t-done').setAttribute('aria-pressed','false');renderList()};
 $('t-done').onclick=()=>{TAB='done';$('t-done').setAttribute('aria-pressed','true');$('t-up').setAttribute('aria-pressed','false');renderList()};
 $('refresh').onclick=()=>load();
-$('d-back').onclick=()=>{OPEN=null;show('v-list');renderList()};
+$('d-back').onclick=()=>{stopChat();OPEN=null;show('v-list');renderList()};
 
 const navUrl=(dest,via)=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest+', Chile')+(via&&via.length?'&waypoints='+encodeURIComponent(via.map(x=>x+', Chile').join('|')):'');
 const wazeUrl=dest=>'https://waze.com/ul?navigate=yes&q='+encodeURIComponent(dest+', Chile');
@@ -184,11 +198,14 @@ function renderDet(t){
     if(st==='llegue'&&cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>';
     if(st==='llegue'&&!cityPickup(t))h+='<div class="banner b-wait" style="font-weight:500">Retiro en el aeropuerto: espera al pasajero según el horario real de llegada del vuelo.</div>';
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="banner b-loc" id="locmsg">📍 Compartiendo tu ubicación con la Torre de Control y el pasajero mientras dure el servicio. Mantén la app abierta.</div>';
+    if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="chat"><h4>💬 Chat con el pasajero</h4><div class="msgs" id="msgs"><p class="empty" style="padding:8px">Sin mensajes aún.</p></div><div class="quick">'+QUICK.map(q=>'<button type="button" class="sm" data-q="'+e(q)+'">'+e(q)+'</button>').join('')+'</div><form id="cf" class="cf"><input id="ci" maxlength="500" placeholder="Escribe un mensaje" aria-label="Mensaje para el pasajero" autocomplete="off"><button class="gold" aria-label="Enviar">Enviar</button></form></div>';
     if(!t.accepted_at&&!st)h+='<button type="button" class="gold big" id="acc">Aceptar servicio</button>';
     else if(NEXT[st])h+='<button type="button" class="gold big" id="nx" data-s="'+NEXT[st][0]+'">'+NEXT[st][1]+'</button>';
     h+='<p class="err" id="d-err" role="alert"></p>';
   }
+  const keep=$('ci')?$('ci').value:'',kf=document.activeElement&&document.activeElement.id==='ci';
   $('det').innerHTML=h;
+  if($('ci')){$('ci').value=keep;if(kf)$('ci').focus()}
   const acc=$('acc');if(acc)acc.onclick=async()=>{acc.disabled=true;const {error}=await db.rpc('driver_accept',{p_id:t.id});if(error){$('d-err').textContent='No se pudo aceptar. Intenta de nuevo.';acc.disabled=false;return}try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(x){}load()};
   const nx=$('nx');if(nx)nx.onclick=async()=>{const s=nx.dataset.s;
     if(s==='finalizado'&&!confirm('¿Finalizar el viaje? Se marcará como realizado.'))return;
@@ -198,12 +215,28 @@ function renderDet(t){
     const {data:{session}}=await db.auth.getSession();
     if(s==='en_camino'||s==='finalizado')fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:s==='en_camino'?'enroute':'done'})}).catch(()=>{});
     await load();if(s==='finalizado'){OPEN=null;show('v-list')}};
+  stopChat();if($('msgs'))startChat(t);
   if($('wait')){const t0=Date.parse(t.state_at||new Date().toISOString()),W=15*60e3;
     const up=()=>{const el=$('wait');if(!el){clearInterval(tick);return}const left=W-(Date.now()-t0);
       if(left>0){const m=Math.floor(left/60e3),sg=Math.floor(left%60e3/1e3);el.className='banner b-wait';el.innerHTML='Espera de cortesía<b>'+m+':'+String(sg).padStart(2,'0')+'</b>'}
       else{const over=Math.floor(-left/60e3);el.className='banner b-late';el.innerHTML='Cortesía de 15 minutos cumplida'+(over?' hace '+over+' min':'')+'. Avisa a la Torre de Control antes de retirarte.'}};
     up();tick=setInterval(up,1000)}
 }
+
+// ---- Chat ----
+const QUICK=['Voy en camino','Llego en 5 minutos','Estoy en el punto de retiro','¿Dónde te encuentro?'];
+let chatT=null,chatLast=0,chatId=null,chatN=0;
+function stopChat(){clearInterval(chatT);chatT=null;chatId=null;chatLast=0;chatN=0}
+async function pullChat(){if(!chatId)return;const {data,error}=await db.rpc('driver_msgs',{p_id:chatId,p_after:chatLast});if(error||!data||!data.length)return;
+  const box=$('msgs');if(!box)return;if(!chatN)box.innerHTML='';
+  data.forEach(m=>{chatLast=Math.max(chatLast,m.id);chatN++;const d=document.createElement('div');d.className='msg '+(m.sender==='conductor'?'me':'them');d.innerHTML=e(m.body)+'<small>'+new Date(m.created_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})+'</small>';box.appendChild(d);
+    if(m.sender==='pasajero'&&chatN>0&&document.hidden===false){try{navigator.vibrate&&navigator.vibrate(150)}catch(x){}}});
+  box.scrollTop=box.scrollHeight}
+function startChat(t){chatId=t.id;pullChat();chatT=setInterval(()=>{if(!document.hidden)pullChat()},5000);
+  const send=async txt=>{txt=String(txt||'').trim();if(!txt)return;const {error}=await db.rpc('driver_send',{p_id:t.id,p_body:txt});if(error){$('d-err').textContent=/activo/.test(error.message)?'El chat ya no está activo.':'No se pudo enviar el mensaje.';return}
+    $('ci').value='';pullChat();const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:'msg'})}).catch(()=>{})};
+  $('cf').onsubmit=ev=>{ev.preventDefault();send($('ci').value)};
+  $('det').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>send(b.dataset.q))}
 
 // ---- Ubicación en vivo ----
 async function askLoc(){if(!navigator.geolocation)return;try{await new Promise((ok)=>navigator.geolocation.getCurrentPosition(ok,ok,{enableHighAccuracy:true,timeout:8000}))}catch(x){}}
