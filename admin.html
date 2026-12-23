@@ -254,6 +254,9 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 </div>
 <div class="vsum" id="vsum"></div>
 <div id="vlist"></div>
+<h3 style="margin:28px 0 8px;font-size:17px">Facturas solicitadas por clientes <span class="count" id="iinfo"></span></h3>
+<div class="bar"><div class="pills" role="group" aria-label="Estado de la factura" id="isp"><button type="button" data-s="solicitada" aria-pressed="true">Por emitir <b id="ic-sol"></b></button><button type="button" data-s="emitida" aria-pressed="false">Emitidas</button><button type="button" data-s="rechazada" aria-pressed="false">Rechazadas</button></div></div>
+<div id="ilist"></div>
 </div>
 <div id="t-emp" hidden>
 <form class="drv" id="ef">
@@ -324,7 +327,7 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();
 }));
 
 let EDIT=null;
@@ -706,7 +709,27 @@ let VOU=[];
 const vno=b=>String(b.voucher_number||0).padStart(6,'0');
 const vt=b=>Object.assign({},b,{driver_name:b.driver?.name||'',driver_plate:b.driver?.plate||''});
 
-async function countVouchers(){const {count}=await db.from('bookings').select('id',{count:'exact',head:true}).eq('voucher_status','solicitado');$('vcnt').textContent=count||'';$('vc-sol').textContent=count||''}
+async function countVouchers(){const {count}=await db.from('bookings').select('id',{count:'exact',head:true}).eq('voucher_status','solicitado');let ic=0;try{const r=await db.from('bookings').select('id',{count:'exact',head:true}).eq('invoice_status','solicitada');ic=r.error?0:(r.count||0)}catch(x){}$('vcnt').textContent=(count||0)+ic||'';$('vc-sol').textContent=count||'';$('ic-sol').textContent=ic||''}
+// ---- Facturas de clientes particulares ----
+let IST='solicitada';
+async function loadInvoices(){const m=$('vm').value;let q=db.from('bookings').select('id,trip_date,trip_time,name,email,phone,origin,destination,fare,invoice_status,invoice_name,invoice_rut,invoice_giro,invoice_address,invoice_comuna,invoice_email,invoice_requested_at,invoice_folio,invoice_issued_at').eq('invoice_status',IST);
+  if(m){const [y,mm]=m.split('-').map(Number),end=new Date(y,mm,1);q=q.gte('trip_date',m+'-01').lt('trip_date',end.getFullYear()+'-'+String(end.getMonth()+1).padStart(2,'0')+'-01')}
+  const {data,error}=await q.order('invoice_requested_at',{ascending:false}).limit(500);
+  if(error){$('ilist').innerHTML='<p class="count">Falta activar las facturas en la base de datos (SQL 22).</p>';$('iinfo').textContent='';return}
+  $('iinfo').textContent='· '+data.length+' · total '+clp(data.reduce((a,b)=>a+(+b.fare||0),0));
+  $('ilist').innerHTML=data.length?data.map(b=>'<div class="rw" style="margin-bottom:10px;padding:12px 14px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline"><b>'+e(b.invoice_name)+'</b><span class="count">RUT '+e(b.invoice_rut)+'</span><span style="margin-left:auto;font-weight:700;color:var(--gold)">'+e(clp(b.fare))+'</span></div>'+
+    '<div class="count" style="margin:4px 0">Giro: '+e(b.invoice_giro)+' · '+e(b.invoice_address)+', '+e(b.invoice_comuna)+' · Enviar a: '+e(b.invoice_email)+'</div>'+
+    '<div class="count">Viaje '+e(fd(b.trip_date))+' '+e(b.trip_time)+' · '+e(b.origin)+' → '+e(b.destination)+' · Pasajero: '+e(b.name)+' · N° '+e(b.id.slice(0,8).toUpperCase())+'</div>'+
+    (b.invoice_status==='emitida'?'<div style="margin-top:6px">✅ Factura N° <b>'+e(b.invoice_folio)+'</b> · '+e(new Date(b.invoice_issued_at).toLocaleDateString('es-CL'))+'</div>':'')+
+    (b.invoice_status==='solicitada'?'<div class="bar" style="margin-top:8px"><button class="btn gold" type="button" data-iok="'+b.id+'">Marcar emitida</button><button class="ib red" type="button" data-ino="'+b.id+'">Rechazar</button><button class="ib" type="button" data-icp="'+b.id+'">Copiar datos</button></div>':'')+'</div>').join(''):'<p class="count">Sin facturas en este estado.</p>';
+  const call=async(id,ok,folio)=>{const {error}=await db.rpc('review_invoice',{p_booking:id,p_issue:ok,p_folio:folio||null});if(error){toast('No se pudo guardar');return}
+    const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id,action:ok?'invoice_ok':'invoice_no'})}).catch(()=>{});
+    toast(ok?'Factura marcada como emitida. El cliente recibirá un correo.':'Solicitud rechazada. El cliente recibirá un correo.');countVouchers();loadInvoices()};
+  $('ilist').querySelectorAll('[data-iok]').forEach(x=>x.addEventListener('click',()=>{const f=prompt('N° de folio de la factura emitida:');if(f&&f.trim())call(x.dataset.iok,true,f.trim())}));
+  $('ilist').querySelectorAll('[data-ino]').forEach(x=>x.addEventListener('click',()=>{if(confirm('¿Rechazar esta solicitud de factura? El cliente recibirá un correo.'))call(x.dataset.ino,false)}));
+  $('ilist').querySelectorAll('[data-icp]').forEach(x=>x.addEventListener('click',async()=>{const b=data.find(z=>z.id===x.dataset.icp);const t=['Razón social: '+b.invoice_name,'RUT: '+b.invoice_rut,'Giro: '+b.invoice_giro,'Dirección: '+b.invoice_address+', '+b.invoice_comuna,'Correo: '+b.invoice_email,'Detalle: Traslado '+fd(b.trip_date)+' '+b.origin+' → '+b.destination,'Monto: '+clp(b.fare)].join('\n');try{await navigator.clipboard.writeText(t);toast('Datos copiados')}catch(e){prompt('Copia los datos:',t)}}));
+}
+document.querySelectorAll('#isp button').forEach(p=>p.addEventListener('click',()=>{document.querySelectorAll('#isp button').forEach(x=>x.setAttribute('aria-pressed',x===p));IST=p.dataset.s;loadInvoices()}));
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 {const sel=$('vm'),t=new Date();let h='<option value="">Todos los meses</option>';for(let i=0;i<18;i++){const d=new Date(t.getFullYear(),t.getMonth()-i,1);h+='<option value="'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'">'+MESES[d.getMonth()][0].toUpperCase()+MESES[d.getMonth()].slice(1)+' '+d.getFullYear()+'</option>'}sel.innerHTML=h}
 let VSHOW=[],VOPEN=new Set();
@@ -769,7 +792,7 @@ function printVouchers(list){
   setTimeout(()=>{window.print();document.title=baseTitle()},300);
 }
 document.querySelectorAll('#vsp button').forEach(p=>p.addEventListener('click',()=>{document.querySelectorAll('#vsp button').forEach(x=>x.setAttribute('aria-pressed',x===p));$('vs').value=p.dataset.s;$('vm').value=p.dataset.s==='aprobado'?$('vm').options[1].value:'';loadVouchers()}));
-$('vm').addEventListener('change',loadVouchers);$('vr').addEventListener('click',loadVouchers);$('vq').addEventListener('input',renderVouchers);
+$('vm').addEventListener('change',()=>{loadVouchers();loadInvoices()});$('vr').addEventListener('click',()=>{loadVouchers();loadInvoices()});$('vq').addEventListener('input',renderVouchers);
 async function exportVouchers(){
   const data=VSHOW;if(!data.length){toast('No hay vales para descargar');return}
   csv('vales_'+$('vs').value+'_'+($('vm').value||'todos')+'.csv',['N° vale','Estado','Aprobado el','Fecha viaje','Hora','Cliente','Correo','Empresa','RUT empresa','Centro de costo','Origen','Destino','Conductor','Valor neto','Adicional','Total','Forma de pago','Comentario','N° reserva'],
