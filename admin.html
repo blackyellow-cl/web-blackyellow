@@ -542,10 +542,10 @@ function render(){
     let dcol,acts;
     if(st==='pendiente'){
       dcol='<input data-drv aria-label="Buscar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="min-height:36px;font-size:13px">';
-      acts='<button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
+      acts='<button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
     }else if(st==='confirmada'){
       dcol='<div class="dn">'+e(drv?drv.name:'—')+'<small>'+e(drv?[drv.vehicle,drv.plate].filter(Boolean).join(' · '):'')+'</small></div>';
-      acts='<button class="ib ok" data-do="done" title="Marcar como realizada">✓ Realizada</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
+      acts='<button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib ok" data-do="done" title="Marcar como realizada">✓ Realizada</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
     }else{
       dcol='<div class="dn">'+e(drv?drv.name:'—')+'</div>';acts='';
     }
@@ -590,7 +590,7 @@ function render(){
     card.querySelector('[data-tg]').addEventListener('click',ev=>{if(ev.target.closest('button,select,a,input'))return;const d=card.querySelector('.rd');d.hidden=!d.hidden;d.hidden?OPEN.delete(b.id):OPEN.add(b.id)});
     {const cb=card.querySelector('[data-chat]');if(cb)cb.addEventListener('click',async()=>{const box=cb.nextElementSibling;box.hidden=false;box.textContent='Cargando…';const {data,error}=await db.from('trip_messages').select('sender,body,created_at').eq('booking_id',b.id).order('id');if(error){box.textContent='No se pudo cargar el chat.';return}box.innerHTML=data.length?data.map(m=>'<div class="cl '+(m.sender==='conductor'?'cd':'ps')+'"><b>'+(m.sender==='conductor'?'Conductor':'Pasajero')+'</b> <small>'+e(new Date(m.created_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small><br>'+e(m.body)+'</div>').join(''):'<span style="color:var(--dim)">Sin mensajes en este viaje.</span>'})}
     {const ps=card.querySelector('[data-pay]');if(ps)ps.addEventListener('change',async()=>{const v=ps.value;if(!v)return;ps.disabled=true;const {error}=await db.from('bookings').update({payment:v}).eq('id',b.id);ps.disabled=false;if(error){toast('No se pudo cambiar la forma de pago');return}b.payment=v;toast(v==='Paga B&Y'?'Marcada como Paga B&Y.'+(b.driver_id?' Avísale al conductor que no cobre (el botón WA ya lo incluye).':''):'Forma de pago: '+v);loadBookings()})}
-    {const eb=card.querySelector('[data-edit]');if(eb)eb.addEventListener('click',()=>openEdit(b))}
+    card.querySelectorAll('[data-edit]').forEach(eb=>eb.addEventListener('click',()=>openEdit(b)));
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');
       act(b,btn.dataset.do,sel?drvId(sel.value):b.driver_id,btn)}));
