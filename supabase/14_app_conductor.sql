@@ -56,9 +56,9 @@ end $$;
 -- Avanza el estado en orden: en_camino → llegue → en_viaje → finalizado (finalizado marca la reserva como realizada)
 create or replace function public.driver_state(p_id uuid, p_state text)
 returns text language plpgsql security definer set search_path = public as $$
-declare cur text; st text; sat timestamptz; lat timestamptz; air boolean; ord text[] := array['en_camino', 'llegue', 'en_viaje', 'finalizado'];
+declare cur text; st text; sat timestamptz; lat timestamptz; air boolean; td date; tt text; ord text[] := array['en_camino', 'llegue', 'en_viaje', 'finalizado'];
 begin
-  select trip_state, status, state_at, landed_at, (service = 'Aeropuerto' and direction ilike '%desde%') into cur, st, sat, lat, air
+  select trip_state, status, state_at, landed_at, (service = 'Aeropuerto' and direction ilike '%desde%'), trip_date, trip_time into cur, st, sat, lat, air, td, tt
     from public.bookings where id = p_id and driver_id = public.my_driver_id() for update;
   if not found then raise exception 'Servicio no encontrado'; end if;
   if st <> 'confirmada' then raise exception 'Este servicio ya no está activo'; end if;
@@ -68,6 +68,8 @@ begin
   if p_state = 'no_show' then
     if cur is distinct from 'llegue' then raise exception 'Aún no se cumple la espera de cortesía'; end if;
     if air then
+      -- Sin hora de aterrizaje respaldada: se usa la hora de llegada que indicó el cliente al reservar
+      if lat is null and td is not null and tt ~ '^\d{1,2}:\d{2}' then lat := (td + tt::time) at time zone 'America/Santiago'; end if;
       if lat is null or lat > now() - interval '30 minutes' then raise exception 'Aún no se cumple la espera de cortesía (30 minutos desde el aterrizaje)'; end if;
       if exists (select 1 from public.trip_messages m where m.booking_id = p_id and m.sender = 'pasajero' and m.created_at >= lat)
         then raise exception 'El pasajero se comunicó después del aterrizaje: coordina con la Torre de Control'; end if;

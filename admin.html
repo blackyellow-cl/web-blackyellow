@@ -211,7 +211,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 <div class="s3" id="n-stw"><div id="n-stops"></div><button type="button" class="btn" id="n-addst">+ Agregar parada</button> <small class="sth">Hasta 10 paradas (envíos, recorridos)</small></div>
 <datalist id="n-scl"><option value="Aeropuerto SCL · Terminal Nacional"><option value="Aeropuerto SCL · Terminal Internacional"><option value="Aeropuerto SCL · Aviasur - FBO - AeroCardal"></datalist>
 <div><label for="n-f">Fecha *</label><input id="n-f" type="date" required></div>
-<div><label for="n-h">Hora de retiro *</label><input id="n-h" type="time" required></div>
+<div><label for="n-h" id="l-nh">Hora de retiro *</label><input id="n-h" type="time" required></div>
 <div><label for="n-fl">N° de vuelo</label><input id="n-fl" placeholder="LA123"></div>
 <div><label for="n-p">Pasajeros *</label><input id="n-p" type="number" min="1" max="7" value="1" required></div>
 <div><label for="n-m">Maletas</label><input id="n-m" type="number" min="0" max="20" value="1"></div>
@@ -714,7 +714,7 @@ db.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){$('login').hidden=false;$
 // ---- Nueva reserva manual (WhatsApp / teléfono) ----
 {
 const nd=$('nd'),scl=v=>/aeropuerto/i.test(v);
-function upDir(){const air=$('n-svc').selectedIndex===0;$('w-dir').style.visibility=air?'':'hidden';
+function upDir(){const air=$('n-svc').selectedIndex===0;$('l-nh').textContent=air&&$('n-dir').selectedIndex===1?'Hora de llegada del vuelo *':'Hora de retiro *';$('w-dir').style.visibility=air?'':'hidden';
   if(air){const from=$('n-dir').selectedIndex===1,o=$('n-o'),d=$('n-d');
     if(from){if(!scl(o.value))o.value='Aeropuerto SCL · Terminal Internacional';if(scl(d.value))d.value='';o.setAttribute('list','n-scl');d.removeAttribute('list')}
     else{if(!scl(d.value))d.value='Aeropuerto SCL · Terminal Nacional';if(scl(o.value))o.value='';d.setAttribute('list','n-scl');o.removeAttribute('list')}}}

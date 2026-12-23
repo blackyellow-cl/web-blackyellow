@@ -113,6 +113,8 @@ const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiag
 const dayLab=d=>{const t=today(),tm=new Date(Date.parse(t)+864e5).toISOString().slice(0,10);return d===t?'Hoy':d===tm?'Mañana':new Date(d+'T12:00:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})};
 const stopsOf=t=>((t.comments||'').match(/Paradas: (.*)/)||[,''])[1].split(' · ').map(x=>x.replace(/^\d+\)\s*/,'').trim()).filter(Boolean);
 const restComments=t=>(t.comments||'').split('\n').filter(l=>!/^Paradas: /.test(l)).join('\n').trim();
+const SCLoff=x=>{const o={};new Intl.DateTimeFormat('en-US',{timeZone:'America/Santiago',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(x)).forEach(q=>o[q.type]=q.value);return Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute)-x};
+const bookedAt=t=>{const m=String(t.trip_time||'').match(/^(\d{1,2}):(\d{2})/),[y,mo,d]=String(t.trip_date).split('-').map(Number);if(!m||!d)return Date.now();const g=Date.UTC(y,mo-1,d,+m[1],+m[2]);return g-SCLoff(g-SCLoff(g))};
 const cityPickup=t=>!(t.service==='Aeropuerto'&&/desde/i.test(t.direction||''));
 const show=v=>['v-login','v-pass','v-nodrv','v-list','v-det'].forEach(x=>$(x).hidden=x!==v);
 const LINK=(location.hash.match(/type=(invite|recovery)/)||[])[1]||null;
@@ -205,7 +207,7 @@ function renderDet(t){
   if(active){
     h+=via.length?'<a class="b ghost big" href="'+e(navUrl(dest,via))+'" target="_blank" rel="noopener">🧭 Navegar al destino con las paradas</a>':'<a class="b ghost big" href="'+e(goUrl(dest))+'">🧭 Navegar'+(inTrip?' al destino':' al retiro')+'</a>';
     if(st==='llegue'&&cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>';
-    if(st==='llegue'&&!cityPickup(t))h+=t.landed_at?'<div class="banner b-wait" id="wait"></div>':'<div class="banner b-wait" style="font-weight:500">Retiro en el aeropuerto: la espera de cortesía es de 30 minutos desde que aterriza el vuelo. Cuando aterrice, márcalo aquí.</div><button type="button" class="big" id="land" style="margin-bottom:10px">✈️ El vuelo aterrizó</button>';
+    if(st==='llegue'&&!cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>'+(t.landed_at?'':'<p style="color:var(--dim);font-size:13px;margin:-4px 0 8px">Mientras no marques el aterrizaje, los 30 minutos se cuentan desde la hora de llegada que indicó el cliente ('+e(t.trip_time)+'). Si el vuelo aterriza a otra hora, márcalo:</p><button type="button" class="big" id="land" style="margin-bottom:10px">✈️ El vuelo aterrizó</button>');
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="banner b-loc" id="locmsg">📍 Compartiendo tu ubicación con la Torre de Control y el pasajero mientras dure el servicio. Mantén la app abierta.</div>';
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="chat"><h4>💬 Chat con el pasajero</h4><div class="msgs" id="msgs"><p class="empty" style="padding:8px">Sin mensajes aún.</p></div><div class="quick">'+QUICK.map(q=>'<button type="button" class="sm" data-q="'+e(q)+'">'+e(q)+'</button>').join('')+'</div><form id="cf" class="cf"><input id="ci" maxlength="500" placeholder="Escribe un mensaje" aria-label="Mensaje para el pasajero" autocomplete="off"><button class="gold" aria-label="Enviar">Enviar</button></form></div>';
     if(!t.accepted_at&&!st)h+='<button type="button" class="gold big" id="acc">Aceptar servicio</button>';
@@ -227,9 +229,9 @@ function renderDet(t){
     await load();if(s==='finalizado'){OPEN=null;show('v-list')}};
   stopChat();if($('msgs'))startChat(t);
   const land=$('land');if(land)land.onclick=async()=>{land.disabled=true;const {error}=await db.rpc('driver_landed',{p_id:t.id});if(error){$('d-err').textContent='No se pudo registrar el aterrizaje. Revisa tu conexión.';land.disabled=false;return}await load()};
-  if($('wait')){const air=!cityPickup(t),t0=Date.parse((air?t.landed_at:t.state_at)||new Date().toISOString()),W=(air?30:15)*60e3,Wm=air?30:15;
+  if($('wait')){const air=!cityPickup(t),t0=air?(t.landed_at?Date.parse(t.landed_at):bookedAt(t)):Date.parse(t.state_at||new Date().toISOString()),W=(air?30:15)*60e3,Wm=air?30:15;
     const up=()=>{const el=$('wait');if(!el){clearInterval(tick);return}const left=W-(Date.now()-t0);
-      if(left>0){const m=Math.floor(left/60e3),sg=Math.floor(left%60e3/1e3);el.className='banner b-wait';el.innerHTML=(air?'Espera desde el aterrizaje':'Espera de cortesía')+'<b>'+m+':'+String(sg).padStart(2,'0')+'</b>'}
+      if(left>0){const m=Math.floor(left/60e3),sg=Math.floor(left%60e3/1e3);el.className='banner b-wait';if(left>W){el.className='banner b-wait';el.innerHTML='Hora de llegada indicada: '+e(t.trip_time)+'<br>La espera de 30 minutos parte a esa hora.';return}el.innerHTML=(air?(t.landed_at?'Espera desde el aterrizaje':'Espera desde la hora de llegada indicada'):'Espera de cortesía')+'<b>'+m+':'+String(sg).padStart(2,'0')+'</b>'}
       else{const over=Math.floor(-left/60e3);el.className='banner b-late';el.innerHTML='Cortesía de '+Wm+' minutos cumplida'+(over?' hace '+over+' min':'')+'. '+(air?'Si el pasajero se comunicó contigo después del aterrizaje, sigue esperando y coordina con la Torre de Control.':'Si no encuentras al pasajero, llámalo o escríbele antes de marcarlo.');if(!$('ns')){const b=document.createElement('button');b.type='button';b.id='ns';b.className='big';b.style.cssText='margin-top:10px;background:#3a1414;border-color:#7a2a2a;color:#ffb4b4';b.textContent='Pasajero no se presentó';el.after(b);b.onclick=()=>noShow(t,b,air)}}};
     up();tick=setInterval(up,1000)}
 }
