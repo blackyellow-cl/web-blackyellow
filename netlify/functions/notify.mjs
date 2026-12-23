@@ -105,6 +105,15 @@ async function isAdmin(req) {
   return adm.length > 0;
 }
 
+async function isDriverOf(req, b) {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token || !b.driver?.email) return false;
+  const u = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + token } });
+  if (!u.ok) return false;
+  const user = await u.json();
+  return !!user.email_confirmed_at && String(user.email || '').toLowerCase() === String(b.driver.email).toLowerCase();
+}
+
 const VAL = { en: { 'Aeropuerto':'Airport', 'Evento':'Event', 'Turismo / viaje fuera de la ciudad':'Tourism / out-of-town trip', 'Sedán':'Sedan', 'Hacia el aeropuerto':'To the airport', 'Desde el aeropuerto':'From the airport', 'Efectivo':'Cash', 'Tarjeta a bordo':'Card on board' },
   pt: { 'Aeropuerto':'Aeroporto', 'Taxi':'Táxi', 'Turismo / viaje fuera de la ciudad':'Turismo / viagem fora da cidade', 'Sedán':'Sedã', 'Hacia el aeropuerto':'Para o aeroporto', 'Desde el aeropuerto':'Do aeroporto', 'Efectivo':'Dinheiro', 'Tarjeta a bordo':'Cartão a bordo' } };
 const lng = b => (TX[b.lang] ? b.lang : 'es');
@@ -218,8 +227,24 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
     }
 
     // 3) Viaje realizado → pedir valoración al pasajero y al conductor
+    // El conductor marcó "Voy en camino" en su app → aviso al cliente
+    if (body.action === 'enroute') {
+      if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
+      if (b.trip_state !== 'en_camino' || b.enroute_sent || !/@/.test(b.email || '')) return json(200, { ok: true, skipped: true });
+      const L = lng(b), d = b.driver || {};
+      const T = {
+        es: { s: 'Tu conductor va en camino', p: `Hola ${b.name.split(' ')[0]}, ${d.name} ya va en camino a buscarte${d.vehicle ? ' en un ' + d.vehicle : ''}${d.plate ? ' (patente ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? '' : 'Tienes 15 minutos de espera de cortesía desde que el conductor llega.', b: 'Ver mi viaje en vivo' },
+        en: { s: 'Your driver is on the way', p: `Hi ${b.name.split(' ')[0]}, ${d.name} is on the way to pick you up${d.vehicle ? ' in a ' + d.vehicle : ''}${d.plate ? ' (plate ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? '' : 'You have a 15-minute courtesy wait once your driver arrives.', b: 'Track my trip live' },
+        pt: { s: 'Seu motorista está a caminho', p: `Olá ${b.name.split(' ')[0]}, ${d.name} já está a caminho para buscar você${d.vehicle ? ' em um ' + d.vehicle : ''}${d.plate ? ' (placa ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? '' : 'Você tem 15 minutos de espera de cortesia a partir da chegada do motorista.', b: 'Acompanhar minha viagem' } }[L] || null;
+      const t = T || { s: 'Tu conductor va en camino', p: '', c: '', b: 'Ver mi viaje' };
+      const inner = `<p style="font-size:16px;color:#333">${esc(t.p)}</p>${t.c ? `<p style="font-size:14px;color:#6b6455">${esc(t.c)}</p>` : ''}${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, t.b)}`;
+      try { await send(b.email, t.s, shellL(L, t.s, inner), process.env.NOTIFY_TO); } catch (e) { console.error('enroute', e); }
+      try { await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ enroute_sent: true }), headers: { Prefer: 'return=minimal' } }); } catch (e) { }
+      return json(200, { ok: true });
+    }
+
     if (body.action === 'done') {
-      if (!(await isAdmin(req))) return json(403, { error: 'not admin' });
+      if (!(await isAdmin(req)) && !(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
       if (b.status !== 'realizada') return json(400, { error: 'status' });
       const ins = await sb('/rest/v1/ratings?on_conflict=booking_id,role', { method: 'POST', body: JSON.stringify([{ booking_id: id, role: 'pasajero' }, { booking_id: id, role: 'conductor' }]), headers: { Prefer: 'resolution=ignore-duplicates,return=representation' } });
       const { sent, why } = await sendRatings(b, ins || []);

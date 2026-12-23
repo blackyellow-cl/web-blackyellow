@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>B&Y Conductor</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/conductor.webmanifest">
+<meta name="theme-color" content="#0a0907">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="B&Y Conductor">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0907;--card:#16130f;--line:#2e281e;--ink:#f3eee2;--dim:#a39b88;--gold:#e8b860;--green:#4cc38a;--red:#f07a62;--blue:#7fb2f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,system-ui,sans-serif;font-size:15px;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:rgba(10,9,7,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header img{height:30px}header .who{margin-left:auto;text-align:right;font-size:13px;line-height:1.3}header .who b{display:block;font-size:14px}
+button,a.b{font:inherit;cursor:pointer;border-radius:14px;border:1px solid var(--line);background:#1d1914;color:var(--ink);padding:12px 14px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+button:disabled{opacity:.5}
+.gold{background:linear-gradient(135deg,#f6d58e,#c98f2e);color:#0b0b0b;border:0}
+.big{width:100%;font-size:18px;min-height:60px}
+.ghost{background:none;border-color:rgba(232,184,96,.5);color:var(--gold)}
+.sm{min-height:36px;padding:6px 12px;font-size:13px;border-radius:10px}
+main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
+input{width:100%;font:inherit;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0f0d0a;color:var(--ink)}
+.err{color:#ffb4a0;font-size:14px;min-height:20px;margin:10px 0 0}
+.ok{color:#8fd19e}
+.tabs{display:flex;gap:8px;margin:4px 0 14px}.tabs button{flex:1;min-height:42px;font-size:14px}.tabs button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:18px 0 8px}
+.trip{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;color:var(--ink)}
+.trip .r1{display:flex;align-items:center;gap:10px}.trip .tm{font-size:22px;font-weight:700}.trip .sv{font-size:13px;color:var(--dim)}
+.trip .rt{margin-top:6px;font-size:14px;line-height:1.4}
+.chip{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.c-new{color:var(--gold);border-color:var(--gold)}.c-go{color:var(--blue);border-color:var(--blue)}.c-ok{color:var(--green);border-color:var(--green)}.c-bny{color:#8fd19e;border-color:rgba(76,195,138,.6);background:rgba(76,195,138,.12)}
+.det h3{font-size:20px;margin:6px 0 2px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px;margin:14px 0}.kv span{color:var(--dim)}
+.stops{margin:0;padding-left:20px}
+.banner{border-radius:14px;padding:12px 14px;font-weight:600;margin:12px 0;font-size:15px}
+.b-bny{background:rgba(76,195,138,.14);color:#8fd19e;border:1px solid rgba(76,195,138,.5)}
+.b-loc{background:rgba(127,178,240,.12);color:#a9cbf5;border:1px solid rgba(127,178,240,.4);font-weight:500;font-size:13px}
+.b-wait{background:rgba(232,184,96,.1);color:var(--gold);border:1px solid rgba(232,184,96,.45);text-align:center}
+.b-wait b{display:block;font-size:34px;margin-top:2px}
+.b-late{background:rgba(240,122,98,.12);color:#f6a08c;border:1px solid rgba(240,122,98,.5)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row>*{flex:1 1 130px}
+.steps{display:flex;gap:6px;margin:14px 0}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--gold)}
+.empty{color:var(--dim);text-align:center;padding:30px 10px}
+.back{margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><img src="/logo.png" alt="Black & Yellow"><div class="who" id="who" hidden></div></header>
+<main>
+<section id="v-login" class="box" hidden>
+  <h1 style="font-size:22px;margin:0 0 4px">App del conductor</h1>
+  <p style="color:var(--dim);margin:0">Entra con el correo que tienes registrado en Black &amp; Yellow.</p>
+  <form id="f-login">
+    <label for="l-mail">Correo</label><input id="l-mail" type="email" autocomplete="email" required>
+    <label for="l-pass">Contraseña</label><input id="l-pass" type="password" autocomplete="current-password" required minlength="8">
+    <p class="err" id="l-err" role="alert"></p>
+    <button class="gold big" id="l-go">Ingresar</button>
+  </form>
+  <div class="row" style="margin-top:14px"><button type="button" class="ghost" id="l-new">Crear mi cuenta</button><button type="button" class="ghost" id="l-forgot">Olvidé mi contraseña</button></div>
+  <p style="color:var(--dim);font-size:13px;margin:10px 0 0">¿Primera vez? Toca "Crear mi cuenta" con tu correo registrado, elige una contraseña (mínimo 8 caracteres) y confirma el correo que te llegará.</p>
+</section>
+
+<section id="v-nodrv" class="box" hidden>
+  <h1 style="font-size:20px;margin:0 0 8px">Tu correo no está registrado como conductor</h1>
+  <p style="color:var(--dim)">Pide a la Torre de Control que revise el correo de tu ficha. Debe ser exactamente el mismo con el que entras.</p>
+  <div class="row"><a class="b ghost" href="https://wa.me/56950160664">Escribir a la Torre de Control</a><button type="button" id="nd-out">Salir</button></div>
+</section>
+
+<section id="v-list" hidden>
+  <div class="tabs" role="group" aria-label="Servicios"><button type="button" id="t-up" aria-pressed="true">Próximos</button><button type="button" id="t-done" aria-pressed="false">Realizados</button></div>
+  <div id="list"></div>
+  <p style="text-align:center;margin-top:16px"><button type="button" class="sm ghost" id="refresh">Actualizar</button></p>
+</section>
+
+<section id="v-det" hidden>
+  <button type="button" class="sm back" id="d-back">‹ Mis servicios</button>
+  <div class="box det" id="det"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script>
+const SB='https://xgbqatipekvydhgsvezu.supabase.co',SBK='sb_publishable_XcnBooUB4HB46CMYTimorA_BKweFW7Q';
+const $=id=>document.getElementById(id),e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,ME=null,TRIPS=[],TAB='up',OPEN=null,watchId=null,lastLoc=0,wake=null,knownIds=null;
+const STATES=['en_camino','llegue','en_viaje','finalizado'];
+const NEXT={'':['en_camino','Voy en camino'],en_camino:['llegue','Llegué al punto de retiro'],llegue:['en_viaje','Iniciar viaje'],en_viaje:['finalizado','Finalizar viaje']};
+const SLAB={en_camino:['En camino','c-go'],llegue:['En el punto de retiro','c-go'],en_viaje:['En viaje','c-go'],finalizado:['Finalizado','c-ok']};
+const PBY=t=>/online|paga b&y|transferencia/i.test(t.payment||'');
+const clp=n=>n?'$'+Number(n).toLocaleString('es-CL'):'Por confirmar';
+const fd=d=>{const[y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'});
+const dayLab=d=>{const t=today(),tm=new Date(Date.parse(t)+864e5).toISOString().slice(0,10);return d===t?'Hoy':d===tm?'Mañana':new Date(d+'T12:00:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})};
+const stopsOf=t=>((t.comments||'').match(/Paradas: (.*)/)||[,''])[1].split(' · ').map(x=>x.replace(/^\d+\)\s*/,'').trim()).filter(Boolean);
+const restComments=t=>(t.comments||'').split('\n').filter(l=>!/^Paradas: /.test(l)).join('\n').trim();
+const cityPickup=t=>!(t.service==='Aeropuerto'&&/desde/i.test(t.direction||''));
+const show=v=>['v-login','v-nodrv','v-list','v-det'].forEach(x=>$(x).hidden=x!==v);
+
+async function start(){
+  if(!window.supabase){$('l-err').textContent='No se pudo cargar. Revisa tu conexión.';show('v-login');return}
+  db=supabase.createClient(SB,SBK);
+  db.auth.onAuthStateChange(async ev=>{if(ev==='PASSWORD_RECOVERY'){let p='';while(p!==null&&p.length<8)p=prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):');if(p){const {error}=await db.auth.updateUser({password:p});alert(error?'No se pudo cambiar la contraseña.':'Contraseña actualizada.')}}});
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){show('v-login');return}
+  await enter();
+}
+async function enter(){
+  const {data,error}=await db.rpc('driver_me');
+  if(error){$('l-err').textContent='La app aún no está activada en la base de datos. Avisa a la Torre de Control.';show('v-login');return}
+  ME=(data||[])[0];
+  if(!ME){show('v-nodrv');return}
+  $('who').hidden=false;$('who').innerHTML='<b>'+e(ME.name)+'</b>'+e([ME.vehicle,ME.plate].filter(Boolean).join(' · '))+' · <a href="#" id="out" style="color:var(--gold)">Salir</a>';
+  $('out').onclick=ev=>{ev.preventDefault();logout()};
+  await load();show('v-list');
+  setInterval(()=>{if(!document.hidden)load(true)},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
+}
+async function logout(){stopLoc();await db.auth.signOut();location.reload()}
+$('nd-out').onclick=logout;
+
+$('f-login').addEventListener('submit',async ev=>{ev.preventDefault();$('l-err').textContent='';$('l-err').className='err';$('l-go').disabled=true;
+  const {error}=await db.auth.signInWithPassword({email:$('l-mail').value.trim(),password:$('l-pass').value});$('l-go').disabled=false;
+  if(error){$('l-err').textContent=/confirm/i.test(error.message)?'Primero confirma tu correo con el enlace que te enviamos.':'Correo o contraseña incorrectos.';return}
+  enter()});
+$('l-new').onclick=async()=>{const m=$('l-mail').value.trim(),p=$('l-pass').value;$('l-err').className='err';
+  if(!/@/.test(m)||p.length<8){$('l-err').textContent='Escribe tu correo registrado y una contraseña de al menos 8 caracteres.';return}
+  const {error}=await db.auth.signUp({email:m,password:p,options:{emailRedirectTo:location.origin+'/conductor.html'}});
+  if(error){$('l-err').textContent=/registered|exists/i.test(error.message)?'Ese correo ya tiene cuenta: usa Ingresar u "Olvidé mi contraseña".':'No se pudo crear la cuenta.';return}
+  $('l-err').className='err ok';$('l-err').textContent='Listo. Revisa tu correo y toca el enlace para confirmar; después vuelve e ingresa.'};
+$('l-forgot').onclick=async()=>{const m=$('l-mail').value.trim();$('l-err').className='err';if(!/@/.test(m)){$('l-err').textContent='Escribe tu correo arriba.';return}
+  await db.auth.resetPasswordForEmail(m,{redirectTo:location.origin+'/conductor.html'});$('l-err').className='err ok';$('l-err').textContent='Te enviamos un correo para crear una nueva contraseña.'};
+
+async function load(quiet){
+  const {data,error}=await db.rpc('driver_trips');
+  if(error){if(!quiet)$('list').innerHTML='<p class="empty">No se pudieron cargar tus servicios. Revisa tu conexión.</p>';return}
+  const ids=new Set(data.map(t=>t.id));
+  if(knownIds){const nw=data.filter(t=>!knownIds.has(t.id)&&t.status==='confirmada');if(nw.length){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}if(window.Notification&&Notification.permission==='granted')new Notification('Nuevo servicio asignado',{body:fd(nw[0].trip_date)+' '+nw[0].trip_time+' · '+nw[0].origin,icon:'/icon-192.png'})}}
+  knownIds=ids;TRIPS=data;renderList();if(OPEN){const t=TRIPS.find(x=>x.id===OPEN);if(t)renderDet(t)}
+  syncLoc();
+}
+function chipOf(t){if(t.trip_state&&SLAB[t.trip_state])return '<span class="chip '+SLAB[t.trip_state][1]+'">'+SLAB[t.trip_state][0]+'</span>';if(t.status==='realizada')return '<span class="chip c-ok">Realizado</span>';return t.accepted_at?'<span class="chip">Aceptado</span>':'<span class="chip c-new">Nuevo · por aceptar</span>'}
+function renderList(){
+  const up=TRIPS.filter(t=>t.status==='confirmada'),done=TRIPS.filter(t=>t.status==='realizada').reverse(),L=TAB==='up'?up:done;
+  $('t-up').textContent='Próximos ('+up.length+')';
+  if(!L.length){$('list').innerHTML='<p class="empty">'+(TAB==='up'?'No tienes servicios asignados por ahora.':'Sin servicios realizados en los últimos 7 días.')+'</p>';return}
+  let h='',last='';
+  L.forEach(t=>{if(t.trip_date!==last){last=t.trip_date;h+='<h2>'+e(dayLab(t.trip_date))+'</h2>'}
+    h+='<button type="button" class="trip" data-id="'+t.id+'"><div class="r1"><span class="tm">'+e(t.trip_time)+'</span><span class="sv">'+e(t.service)+' · '+e(t.vehicle)+'</span><span style="margin-left:auto">'+chipOf(t)+'</span></div><div class="rt">'+e(t.origin)+' → '+e(t.destination)+'</div>'+(PBY(t)?'<div style="margin-top:6px"><span class="chip c-bny">Paga B&amp;Y · no cobrar</span></div>':'')+'</button>'});
+  $('list').innerHTML=h;
+  $('list').querySelectorAll('.trip').forEach(b=>b.onclick=()=>{OPEN=b.dataset.id;renderDet(TRIPS.find(x=>x.id===OPEN));show('v-det');scrollTo(0,0)});
+}
+$('t-up').onclick=()=>{TAB='up';$('t-up').setAttribute('aria-pressed','true');$('t-done').setAttribute('aria-pressed','false');renderList()};
+$('t-done').onclick=()=>{TAB='done';$('t-done').setAttribute('aria-pressed','true');$('t-up').setAttribute('aria-pressed','false');renderList()};
+$('refresh').onclick=()=>load();
+$('d-back').onclick=()=>{OPEN=null;show('v-list');renderList()};
+
+const navUrl=(dest,via)=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest+', Chile')+(via&&via.length?'&waypoints='+encodeURIComponent(via.map(x=>x+', Chile').join('|')):'');
+const wazeUrl=dest=>'https://waze.com/ul?navigate=yes&q='+encodeURIComponent(dest+', Chile');
+const telOf=p=>String(p||'').replace(/[^\d+]/g,'');
+let tick=null;
+function renderDet(t){
+  if(!t){OPEN=null;show('v-list');return}
+  clearInterval(tick);
+  const st=t.trip_state||'',idx=STATES.indexOf(st),active=t.status==='confirmada',stops=stopsOf(t),rc=restComments(t),inTrip=st==='en_viaje';
+  const dest=inTrip?t.destination:t.origin,via=inTrip?stops:[];
+  let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="chip">'+e(dayLab(t.trip_date))+' · '+e(fd(t.trip_date))+'</span>'+chipOf(t)+'</div>';
+  h+='<h3>'+e(t.trip_time)+' · '+e(t.service)+'</h3><div style="color:var(--dim);font-size:14px">'+e(t.vehicle)+(t.direction?' · '+e(t.direction):'')+' · N° '+e(t.id.slice(0,8).toUpperCase())+'</div>';
+  if(active)h+='<div class="steps" aria-hidden="true">'+STATES.map((s,i)=>'<i class="'+(i<=idx?'on':'')+'"></i>').join('')+'</div>';
+  h+=PBY(t)?'<div class="banner b-bny">Pagado por B&amp;Y: NO cobres al pasajero. Este viaje se te paga en la liquidación semanal.</div>':'<div class="banner" style="background:#1d1914;border:1px solid var(--line)">Cobrar al pasajero: <b style="color:var(--gold)">'+e(clp(t.fare))+'</b> · '+e(t.payment||'Pago no indicado')+'</div>';
+  h+='<div class="kv"><span>Retiro</span><b>'+e(t.origin)+'</b>'+(stops.length?'<span>Paradas</span><ol class="stops">'+stops.map(s=>'<li>'+e(s)+'</li>').join('')+'</ol>':'')+'<span>Destino</span><b>'+e(t.destination)+'</b>'+
+    (t.flight?'<span>Vuelo</span><span style="color:var(--ink)">'+e(t.flight)+' · <a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(t.flight)+'" target="_blank" rel="noopener" style="color:var(--gold)">Ver estado del vuelo</a></span>':'')+
+    '<span>Pasajero</span><span style="color:var(--ink)">'+e(t.name)+'</span><span>Pasajeros</span><span style="color:var(--ink)">'+e(t.pax)+' · Maletas: '+e(t.bags??0)+'</span>'+(rc?'<span>Comentarios</span><span style="color:var(--ink);white-space:pre-line">'+e(rc)+'</span>':'')+'</div>';
+  h+='<div class="row"><a class="b" href="tel:'+e(telOf(t.phone))+'">Llamar al pasajero</a><a class="b" href="https://wa.me/'+e(telOf(t.phone).replace('+',''))+'" target="_blank" rel="noopener">WhatsApp</a></div>';
+  if(active){
+    h+='<div class="row"><a class="b ghost" href="'+e(navUrl(dest,via))+'" target="_blank" rel="noopener">Navegar con Maps'+(inTrip?' al destino':' al retiro')+'</a><a class="b ghost" href="'+e(wazeUrl(dest))+'" target="_blank" rel="noopener">Waze</a></div>';
+    if(st==='llegue'&&cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>';
+    if(st==='llegue'&&!cityPickup(t))h+='<div class="banner b-wait" style="font-weight:500">Retiro en el aeropuerto: espera al pasajero según el horario real de llegada del vuelo.</div>';
+    if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="banner b-loc" id="locmsg">📍 Compartiendo tu ubicación con la Torre de Control y el pasajero mientras dure el servicio. Mantén la app abierta.</div>';
+    if(!t.accepted_at&&!st)h+='<button type="button" class="gold big" id="acc">Aceptar servicio</button>';
+    else if(NEXT[st])h+='<button type="button" class="gold big" id="nx" data-s="'+NEXT[st][0]+'">'+NEXT[st][1]+'</button>';
+    h+='<p class="err" id="d-err" role="alert"></p>';
+  }
+  $('det').innerHTML=h;
+  const acc=$('acc');if(acc)acc.onclick=async()=>{acc.disabled=true;const {error}=await db.rpc('driver_accept',{p_id:t.id});if(error){$('d-err').textContent='No se pudo aceptar. Intenta de nuevo.';acc.disabled=false;return}try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(x){}load()};
+  const nx=$('nx');if(nx)nx.onclick=async()=>{const s=nx.dataset.s;
+    if(s==='finalizado'&&!confirm('¿Finalizar el viaje? Se marcará como realizado.'))return;
+    if(s==='en_camino')await askLoc();
+    nx.disabled=true;const {error}=await db.rpc('driver_state',{p_id:t.id,p_state:s});
+    if(error){$('d-err').textContent=/activo/.test(error.message)?'Este servicio ya no está activo. Revisa con la Torre de Control.':'No se pudo actualizar. Revisa tu conexión.';nx.disabled=false;return}
+    const {data:{session}}=await db.auth.getSession();
+    if(s==='en_camino'||s==='finalizado')fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:s==='en_camino'?'enroute':'done'})}).catch(()=>{});
+    await load();if(s==='finalizado'){OPEN=null;show('v-list')}};
+  if($('wait')){const t0=Date.parse(t.state_at||new Date().toISOString()),W=15*60e3;
+    const up=()=>{const el=$('wait');if(!el){clearInterval(tick);return}const left=W-(Date.now()-t0);
+      if(left>0){const m=Math.floor(left/60e3),sg=Math.floor(left%60e3/1e3);el.className='banner b-wait';el.innerHTML='Espera de cortesía<b>'+m+':'+String(sg).padStart(2,'0')+'</b>'}
+      else{const over=Math.floor(-left/60e3);el.className='banner b-late';el.innerHTML='Cortesía de 15 minutos cumplida'+(over?' hace '+over+' min':'')+'. Avisa a la Torre de Control antes de retirarte.'}};
+    up();tick=setInterval(up,1000)}
+}
+
+// ---- Ubicación en vivo ----
+async function askLoc(){if(!navigator.geolocation)return;try{await new Promise((ok)=>navigator.geolocation.getCurrentPosition(ok,ok,{enableHighAccuracy:true,timeout:8000}))}catch(x){}}
+function activeTrip(){return TRIPS.find(t=>t.status==='confirmada'&&['en_camino','llegue','en_viaje'].includes(t.trip_state))}
+function syncLoc(){const a=activeTrip();if(a&&watchId===null)startLoc();if(!a&&watchId!==null)stopLoc()}
+function startLoc(){if(!navigator.geolocation)return;
+  watchId=navigator.geolocation.watchPosition(p=>{const a=activeTrip();if(!a){stopLoc();return}if(Date.now()-lastLoc<20000)return;lastLoc=Date.now();
+    db.rpc('driver_loc',{p_id:a.id,p_lat:p.coords.latitude,p_lng:p.coords.longitude}).then(()=>{},()=>{})},
+    err=>{const m=$('locmsg');if(m)m.textContent='⚠ Activa la ubicación del teléfono para que la Torre de Control y el pasajero vean dónde vienes.'},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w,()=>{})}catch(x){}}
+function stopLoc(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}try{wake&&wake.release()}catch(x){}wake=null}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watchId!==null&&!wake)try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w,()=>{})}catch(x){}});
+
+start();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+</script>
+</body>
+</html>

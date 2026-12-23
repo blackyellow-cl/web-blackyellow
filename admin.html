@@ -149,6 +149,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 .nf .pw textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(232,184,96,.55);background:rgba(232,184,96,.05);color:inherit}.nf .pwb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}#n-fill{padding:8px 16px;font-size:14px}#n-fillmsg{color:var(--dim);font-size:13px}#n-fillmsg.ok{color:#8fd19e}
 .chip.bny{background:rgba(76,195,138,.16);color:#8fd19e;border-color:rgba(76,195,138,.5)}
 .payed label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}.payed select{width:auto;padding:6px 10px}
+.chip.go{background:rgba(127,178,240,.14);color:#a9cbf5;border-color:rgba(127,178,240,.5)}
 </style>
 <link rel="manifest" href="/admin.webmanifest">
 <meta name="theme-color" content="#0a0907">
@@ -421,7 +422,7 @@ function render(){
     const air=b.service==='Aeropuerto';
     html+='<article class="rw '+e(st)+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
       '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small></div>'+
-      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
+      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(st==='confirmada'&&b.trip_state&&b.trip_state!=='finalizado'?'<span class="chip go">'+({en_camino:'🚗 En camino',llegue:'📍 Llegó al retiro',en_viaje:'🛣 En viaje'})[b.trip_state]+'</span>':st==='confirmada'&&b.accepted_at?'<span class="chip">✓ Aceptado</span>':st==='confirmada'&&b.driver_id&&'accepted_at' in b?'<span class="chip">Sin aceptar</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
         '<div><b>'+e(short(b.origin))+'</b><span class="ar">→</span><b>'+e(short(b.destination))+'</b></div>'+
         '<div class="sub">'+e(b.name)+' · '+e(b.pax)+' pax · '+e(b.bags)+' maletas'+(air?'':' · '+e(b.service))+'</div></div>'+
       '<div class="fr">'+e(clp(b.fare))+'<small>'+e(b.payment||'Pago no indicado')+'</small></div>'+
@@ -435,11 +436,12 @@ function render(){
         (b.direction?'<div>'+e(b.direction)+'</div>':'')+
         (b.comments?'<div class="full">Comentarios: <b>'+e(b.comments)+'</b></div>':'')+
         rateTxt(b)+fcLine(b)+
+        (b.driver_lat&&st==='confirmada'&&['en_camino','llegue','en_viaje'].includes(b.trip_state)?'<div class="full"><a class="ib" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+b.driver_lat+','+b.driver_lng+'">📍 Ver ubicación del conductor</a> <small style="color:var(--dim)">actualizada '+e(new Date(b.driver_loc_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small></div>':'')+
         (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y'].map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':(!PAGA_BY(b)&&!['Efectivo','Tarjeta a bordo'].includes(b.payment)?'<option value="" selected>'+e(b.payment)+'</option>':''))+'</select></label></div>':'')+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
         '<div class="more">'+
           (st==='confirmada'&&drv?'<button class="ib wa" data-do="wad">WhatsApp al conductor</button>':'')+
-          (st==='confirmada'?'<input data-drv aria-label="Cambiar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="width:260px;min-height:36px;font-size:13px"><button class="ib" data-do="confirm">Guardar y reenviar correos</button>':'')+
+          (st==='confirmada'?'<span style="font-size:13px;color:var(--dim)">Reasignar conductor:</span> <input data-drv aria-label="Reasignar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="width:260px;min-height:36px;font-size:13px"><button class="ib" data-do="confirm">Guardar y reenviar correos</button>':'')+
           (st==='realizada'&&(b.ratings||[]).some(x=>!x.rated_at)?'<button class="ib" data-do="rate">Reenviar valoración por correo</button>':'')+
           (st==='realizada'&&(b.ratings||[]).some(x=>x.role==='pasajero'&&!x.rated_at&&x.token)?'<a class="ib wa" target="_blank" rel="noopener" href="https://wa.me/'+String(b.phone).replace(/\D/g,'')+'?text='+encodeURIComponent('Hola '+String(b.name).split(' ')[0]+', gracias por viajar con Black & Yellow. ¿Nos cuentas cómo te fue? Califica tu viaje aquí: https://blackyellow.cl/valorar.html?t='+(b.ratings.find(x=>x.role==='pasajero').token))+'">Valoración al pasajero por WhatsApp</a>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
@@ -466,7 +468,10 @@ async function act(b,what,drvId,btn){
   btn.disabled=true;
   try{
     if(what==='confirm'){
-      const {error}=await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id);
+      const chg=b.driver_id&&b.driver_id!==d.id,up={driver_id:d.id,status:'confirmada'};
+      if(chg)Object.assign(up,{accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false});
+      let {error}=await db.from('bookings').update(up).eq('id',b.id);
+      if(error&&chg&&/column/i.test(error.message||'')){({error}=await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id))}
       if(error)throw error;
       const {data:{session}}=await db.auth.getSession();
       const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})});
@@ -474,7 +479,7 @@ async function act(b,what,drvId,btn){
       toast(j.ok?('Confirmada. Correo enviado al cliente'+(j.driver?' y al conductor.':'. (El conductor no tiene correo registrado)')):(j.skipped?'Confirmada. (Correos aún no configurados)':'Confirmada, pero el correo no se pudo enviar'));
     }else if(what==='wa'){
       if(b.driver_id!==d.id||b.status==='pendiente'||!b.client_notified){
-        if(b.driver_id!==d.id||b.status==='pendiente')await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id);
+        if(b.driver_id!==d.id||b.status==='pendiente'){const up={driver_id:d.id,status:'confirmada'};if(b.driver_id&&b.driver_id!==d.id)Object.assign(up,{accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false});let {error:er}=await db.from('bookings').update(up).eq('id',b.id);if(er&&/column/i.test(er.message||''))await db.from('bookings').update({driver_id:d.id,status:'confirmada'}).eq('id',b.id)}
         const {data:{session}}=await db.auth.getSession();
         fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})}).then(r=>r.json()).then(j=>toast(j.ok?'Confirmada. También enviamos el correo al cliente'+(j.driver?' y al conductor.':'.'):'Confirmada, pero el correo no se pudo enviar')).catch(()=>{});
       }
