@@ -308,6 +308,25 @@ ${meetBlock(b, L)}${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${
     }
 
     // El conductor marcó "Voy en camino" en su app → aviso al cliente
+    // Respaldo: la app del conductor no pudo guardar un estado (falla del servidor o de conexión).
+    // Avisa a la Torre de Control con el error exacto y, si era "Voy en camino", lo registra igual y avisa al cliente.
+    if (body.action === 'driver_fallback') {
+      if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
+      const st = String(body.state || ''), err = String(body.error || '').slice(0, 300), d = b.driver || {};
+      const label = { en_camino: 'Voy en camino', llegue: 'Llegué al punto de retiro', en_viaje: 'Iniciar viaje', finalizado: 'Finalizar viaje' }[st] || st;
+      let applied = false;
+      if (st === 'en_camino' && b.status === 'confirmada' && !b.trip_state) {
+        try { await sb(`/rest/v1/bookings?id=eq.${id}&trip_state=is.null`, { method: 'PATCH', body: JSON.stringify({ trip_state: 'en_camino', state_at: new Date().toISOString(), accepted_at: b.accepted_at || new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }); applied = true; b.trip_state = 'en_camino'; }
+        catch (e) { console.error('fallback apply', e); }
+      }
+      const to = [...new Set([process.env.NOTIFY_TO, 'contactoblackyellow@gmail.com'].filter(Boolean))];
+      const html = `<div style="font-family:Arial,sans-serif;max-width:560px"><h2 style="margin:0 0 8px">⚠️ La app del conductor no pudo guardar un estado</h2>
+<table style="border-collapse:collapse;font-size:14px">${row('Conductor', d.name || '—')}${row('Botón', label)}${row('Viaje', `N° ${b.id.slice(0, 8).toUpperCase()} · ${b.trip_date} ${b.trip_time} · ${b.origin} → ${b.destination}`)}${row('Pasajero', b.name)}${row('Error', err || '—')}${row('Qué hicimos', applied ? 'Registramos "En camino" y avisamos al cliente igual.' : 'La app lo reintentará sola. Si no avanza, márcalo tú desde el panel.')}</table></div>`;
+      try { await send(to, `⚠️ App del conductor: no se pudo marcar "${label}" (${d.name || 'conductor'})`, html); } catch (e) { console.error('fallback mail', e); }
+      if (!applied || b.enroute_sent || !/@/.test(b.email || '')) return json(200, { ok: true, applied });
+      body.action = 'enroute';
+    }
+
     if (body.action === 'enroute') {
       if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
       if (b.trip_state !== 'en_camino' || b.enroute_sent || !/@/.test(b.email || '')) return json(200, { ok: true, skipped: true });
@@ -320,7 +339,7 @@ ${meetBlock(b, L)}${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${
       const inner = `<p style="font-size:16px;color:#333">${esc(t.p)}</p>${t.c ? `<p style="font-size:14px;color:#6b6455">${esc(t.c)}</p>` : ''}${meetBlock(b, L)}${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, t.b)}`;
       try { await send(b.email, t.s, shellL(L, t.s, inner), process.env.NOTIFY_TO); } catch (e) { console.error('enroute', e); }
       try { await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ enroute_sent: true }), headers: { Prefer: 'return=minimal' } }); } catch (e) { }
-      return json(200, { ok: true });
+      return json(200, { ok: true, applied: body.state === 'en_camino' ? true : undefined });
     }
 
     if (body.action === 'done') {

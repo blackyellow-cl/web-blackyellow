@@ -238,8 +238,10 @@ function renderDet(t){
     if(s==='en_camino')await askLoc();
     if(s==='llegue'){nx.disabled=true;$('d-err').textContent='';const ol=nx.textContent;nx.textContent='Verificando tu ubicación…';
       try{await arriveCheck(t)}catch(x){$('d-err').textContent=x.message;nx.disabled=false;nx.textContent=ol;return}nx.textContent=ol}
-    nx.disabled=true;const {error}=await db.rpc('driver_state',{p_id:t.id,p_state:s});
-    if(error){$('d-err').textContent=/en el destino/.test(error.message)?'Debes estar en el destino para finalizar el viaje.':/punto de retiro/.test(error.message)?'Debes estar en el punto de retiro para marcar tu llegada.':/temprano/.test(error.message)?'Aún es muy temprano: podrás marcar tu llegada desde 10 minutos antes de la hora del servicio.':/activo/.test(error.message)?'Este servicio ya no está activo. Revisa con la Torre de Control.':/jwt|token|auth/i.test(error.message||'')?'Tu sesión expiró. Toca Salir y vuelve a entrar con tu correo.':'No se pudo actualizar. Revisa tu conexión. ('+(error.message||'error').slice(0,80)+')';nx.disabled=false;return}
+    nx.disabled=true;$('d-err').textContent='';
+    const res=await setState(t,s);
+    if(!res.ok){$('d-err').textContent=res.msg;nx.disabled=false;if(res.queued){$('d-err').style.color='var(--gold)'}return}
+    $('d-err').style.color='';if(res.fallback){await load();return}
     const {data:{session}}=await db.auth.getSession();
     if(s==='en_camino'||s==='finalizado')fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:s==='en_camino'?'enroute':'done'})}).catch(()=>{});
     if(s==='llegue'){const u=arriveMsg(t);await load();location.href=u;return}
@@ -252,6 +254,31 @@ function renderDet(t){
       else{const over=Math.floor(-left/60e3);el.className='banner b-late';el.innerHTML='Cortesía de '+Wm+' minutos cumplida'+(over?' hace '+over+' min':'')+'. '+(air?'Si el pasajero se comunicó contigo después del aterrizaje, sigue esperando y coordina con la Torre de Control.':'Si no encuentras al pasajero, llámalo o escríbele antes de marcarlo.');if(!$('ns')){const b=document.createElement('button');b.type='button';b.id='ns';b.className='big';b.style.cssText='margin-top:10px;background:#3a1414;border-color:#7a2a2a;color:#ffb4b4';b.textContent='Pasajero no se presentó';el.after(b);b.onclick=()=>noShow(t,b,air)}}};
     up();tick=setInterval(up,1000)}
 }
+
+// ---- Respaldo cuando el servidor o la conexión fallan ----
+// Las reglas (hora, punto de retiro, destino, servicio inactivo) siguen bloqueando. Cualquier otra falla:
+// se avisa a la Torre de Control con el error exacto, "Voy en camino" se registra igual y se avisa al cliente,
+// y el resto queda guardado en el teléfono para reintentarlo solo.
+const RULE=m=>/en el destino|punto de retiro|temprano|activo|no encontrado|cortesía|comunicó/i.test(m||'');
+const ruleMsg=m=>/en el destino/.test(m)?'Debes estar en el destino para finalizar el viaje.':/punto de retiro/.test(m)?'Debes estar en el punto de retiro para marcar tu llegada.':/temprano/.test(m)?'Aún es muy temprano: podrás marcar tu llegada desde 10 minutos antes de la hora del servicio.':/activo|no encontrado/i.test(m)?'Este servicio ya no está activo. Revisa con la Torre de Control.':m;
+const PK='by-pend';const pend=()=>{try{return JSON.parse(localStorage.getItem(PK)||'[]')}catch(x){return []}};const savePend=a=>{try{localStorage.setItem(PK,JSON.stringify(a))}catch(x){}};
+function queue(id,st){const a=pend().filter(x=>!(x.id===id&&x.st===st));a.push({id,st,at:Date.now()});savePend(a)}
+async function fallback(t,st,err){try{const {data:{session}}=await db.auth.getSession();if(!session)return null;const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:'driver_fallback',state:st,error:err})});return r.ok?await r.json():null}catch(x){return null}}
+async function setState(t,s){
+  if(!navigator.onLine){queue(t.id,s);return {ok:false,queued:true,msg:'Sin señal: guardamos tu marca y se enviará sola apenas vuelvas a tener conexión.'}}
+  let error=null;try{({error}=await db.rpc('driver_state',{p_id:t.id,p_state:s}))}catch(x){error={message:String(x&&x.message||x)}}
+  if(!error)return {ok:true};
+  const m=error.message||'';if(RULE(m))return {ok:false,msg:ruleMsg(m)};
+  const fb=await fallback(t,s,m);
+  if(fb&&fb.applied)return {ok:true,fallback:true};
+  queue(t.id,s);
+  return {ok:false,queued:true,msg:fb?'No pudimos guardar tu marca en el servidor. Ya avisamos a la Torre de Control y la app lo reintentará sola. Puedes seguir con el servicio.':'Sin conexión con el servidor: guardamos tu marca y la reintentaremos sola. Puedes seguir con el servicio.'}}
+let flushing=false;
+async function flushPend(){if(flushing||!navigator.onLine)return;const a=pend();if(!a.length)return;flushing=true;const keep=[];
+  for(const x of a){let error=null;try{({error}=await db.rpc('driver_state',{p_id:x.id,p_state:x.st}))}catch(e){error={message:'red'}}
+    if(error&&!RULE(error.message)&&Date.now()-x.at<6*3600e3)keep.push(x)}
+  savePend(keep);flushing=false;if(keep.length<a.length)load(true)}
+setInterval(flushPend,20000);addEventListener('online',flushPend);
 
 async function noShow(t,b,air){if(!confirm(air?'¿Confirmas que el pasajero no se presentó y que no has tenido contacto con él desde que aterrizó el vuelo? El servicio se cancelará y se avisará a la Torre de Control.':'¿Confirmas que el pasajero no se presentó? El servicio se cancelará y se avisará a la Torre de Control.'))return;b.disabled=true;
   const {error}=await db.rpc('driver_state',{p_id:t.id,p_state:'no_show'});
