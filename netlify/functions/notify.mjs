@@ -158,6 +158,18 @@ export default async (req) => {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
   let body; try { body = await req.json(); } catch { return json(400, { error: 'json' }); }
 
+  // Solicitud de cuenta empresa desde blackyellow.cl/empresas
+  if (body.action === 'lead') {
+    const f = k => String(body[k] || '').trim().slice(0, k === 'comments' ? 800 : 150);
+    if (!f('company') || !f('rut') || !f('name') || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f('email')) || !f('phone')) return json(400, { error: 'datos' });
+    const inner = `<p style="font-size:15px;color:#333">Nueva solicitud de <b>cuenta empresa</b> desde la web.</p>
+<table style="border-collapse:collapse;font-size:14px;margin-top:10px">${row('Empresa', f('company'))}${row('RUT', f('rut'))}${row('Contacto', f('name'))}${row('Cargo', f('position') || '—')}${row('Correo', f('email'))}${row('Teléfono', f('phone'))}${row('Viajes al mes', f('trips') || '—')}${row('Idioma', f('lang') || 'es')}${f('comments') ? row('Comentarios', f('comments')) : ''}</table>
+<p style="font-size:13px;color:#6b6455;margin-top:14px">Responde este correo para escribirle directamente. Para crear la empresa: panel → pestaña Empresas.</p>`;
+    try { await send([...new Set([process.env.NOTIFY_TO, 'contactoblackyellow@gmail.com'].filter(Boolean))], `Solicitud cuenta empresa: ${f('company')}`, shell('Solicitud de cuenta empresa', inner), f('email')); }
+    catch (e) { console.error('lead', e); return json(502, { error: 'send' }); }
+    return json(200, { ok: true });
+  }
+
   // Invitación de un conductor a la app (solo administradores)
   if (body.action === 'invite') {
     if (!(await isAdmin(req))) return json(403, { error: 'not admin' });
