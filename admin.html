@@ -243,6 +243,30 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div class="s3 nbtn"><button type="button" class="btn" id="n-x">Cancelar</button><button class="btn gold" id="n-ok">Guardar reserva</button></div>
 </form>
 </dialog>
+<dialog id="ed" aria-labelledby="ed-t" style="background:var(--card);color:var(--ink);border:1px solid var(--gold);border-radius:16px;max-width:760px;width:calc(100% - 24px);padding:20px">
+<form id="ef" class="nf" novalidate>
+<h2 id="ed-t">Editar reserva <small id="ed-n"></small></h2>
+<div><label for="e-svc">Servicio</label><select id="e-svc"><option>Aeropuerto</option><option>Evento</option><option>Turismo / viaje fuera de la ciudad</option><option>Taxi</option></select></div>
+<div><label for="e-veh">Vehículo</label><select id="e-veh"><option>Sedán</option><option>Van</option></select></div>
+<div><label for="e-dir">Trayecto</label><select id="e-dir"><option value="">—</option><option>Hacia el aeropuerto</option><option>Desde el aeropuerto</option></select></div>
+<div class="s3"><label for="e-o">Desde *</label><input id="e-o" required></div>
+<div class="s3"><label for="e-d">Hacia *</label><input id="e-d" required list="n-scl"></div>
+<div><label for="e-f">Fecha *</label><input id="e-f" type="date" required></div>
+<div><label for="e-h">Hora *</label><input id="e-h" type="time" required></div>
+<div><label for="e-fl">N° de vuelo</label><input id="e-fl"></div>
+<div><label for="e-p">Pasajeros *</label><input id="e-p" type="number" min="1" max="7" required></div>
+<div><label for="e-m">Maletas</label><input id="e-m" type="number" min="0" max="20"></div>
+<div><label for="e-v">Valor ($)</label><input id="e-v" type="number" min="0" step="500"></div>
+<div class="s2"><label for="e-nm">Nombre del pasajero *</label><input id="e-nm" required></div>
+<div><label for="e-t">Teléfono *</label><input id="e-t" required></div>
+<div class="s2"><label for="e-e">Correo</label><input id="e-e" type="email"></div>
+<div><label for="e-pay">Pago</label><select id="e-pay"></select></div>
+<div class="s3"><label for="e-c">Comentarios</label><input id="e-c"></div>
+<label class="s3" id="e-nw" style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)"><input type="checkbox" id="e-notify" checked style="width:20px;min-height:20px"> Enviar la confirmación actualizada por correo al cliente y al conductor</label>
+<p class="err s3" id="e-err" role="alert"></p>
+<div class="s3 nbtn"><button type="button" class="btn" id="e-x">Cancelar</button><button class="btn gold" id="e-ok">Guardar cambios</button></div>
+</form>
+</dialog>
 <dialog id="dd" aria-labelledby="dd-t">
 <div class="ddh"><h2 id="dd-t">Conductor</h2><button class="btn" type="button" id="dd-x" aria-label="Cerrar">✕</button></div>
 <div class="ddb">
@@ -555,6 +579,7 @@ function render(){
           (st==='realizada'&&(b.ratings||[]).some(x=>!x.rated_at)?'<button class="ib" data-do="rate">Reenviar valoración por correo</button>':'')+
           (st==='realizada'&&(b.ratings||[]).some(x=>x.role==='pasajero'&&!x.rated_at&&x.token)?'<a class="ib wa" target="_blank" rel="noopener" href="https://wa.me/'+String(b.phone).replace(/\D/g,'')+'?text='+encodeURIComponent('Hola '+String(b.name).split(' ')[0]+', gracias por viajar con Black & Yellow. ¿Nos cuentas cómo te fue? Califica tu viaje aquí: https://blackyellow.cl/valorar.html?t='+(b.ratings.find(x=>x.role==='pasajero').token))+'">Valoración al pasajero por WhatsApp</a>':'')+
           (st==='confirmada'&&b.driver_id?'<button class="ib" data-do="unassign" title="La reserva vuelve a Pendientes, sin conductor">Quitar conductor</button>':'')+
+          (st==='pendiente'||st==='confirmada'?'<button class="ib" type="button" data-edit>✎ Editar reserva</button>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
           (st==='pendiente'?'<button class="ib" data-do="done">Marcar realizada</button>':'')+
         '</div></div></article>';
@@ -565,6 +590,7 @@ function render(){
     card.querySelector('[data-tg]').addEventListener('click',ev=>{if(ev.target.closest('button,select,a,input'))return;const d=card.querySelector('.rd');d.hidden=!d.hidden;d.hidden?OPEN.delete(b.id):OPEN.add(b.id)});
     {const cb=card.querySelector('[data-chat]');if(cb)cb.addEventListener('click',async()=>{const box=cb.nextElementSibling;box.hidden=false;box.textContent='Cargando…';const {data,error}=await db.from('trip_messages').select('sender,body,created_at').eq('booking_id',b.id).order('id');if(error){box.textContent='No se pudo cargar el chat.';return}box.innerHTML=data.length?data.map(m=>'<div class="cl '+(m.sender==='conductor'?'cd':'ps')+'"><b>'+(m.sender==='conductor'?'Conductor':'Pasajero')+'</b> <small>'+e(new Date(m.created_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small><br>'+e(m.body)+'</div>').join(''):'<span style="color:var(--dim)">Sin mensajes en este viaje.</span>'})}
     {const ps=card.querySelector('[data-pay]');if(ps)ps.addEventListener('change',async()=>{const v=ps.value;if(!v)return;ps.disabled=true;const {error}=await db.from('bookings').update({payment:v}).eq('id',b.id);ps.disabled=false;if(error){toast('No se pudo cambiar la forma de pago');return}b.payment=v;toast(v==='Paga B&Y'?'Marcada como Paga B&Y.'+(b.driver_id?' Avísale al conductor que no cobre (el botón WA ya lo incluye).':''):'Forma de pago: '+v);loadBookings()})}
+    {const eb=card.querySelector('[data-edit]');if(eb)eb.addEventListener('click',()=>openEdit(b))}
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');
       act(b,btn.dataset.do,sel?drvId(sel.value):b.driver_id,btn)}));
@@ -573,6 +599,41 @@ function render(){
 document.querySelectorAll('#fsp button').forEach(p=>p.addEventListener('click',()=>{document.querySelectorAll('#fsp button').forEach(x=>x.setAttribute('aria-pressed',x===p));$('fs').value=p.dataset.s;loadBookings()}));
 $('fq').addEventListener('input',render);
 $('fw').addEventListener('change',loadBookings);$('rf').addEventListener('click',loadBookings);
+
+// ---- Editar reserva (pendiente o confirmada), por ejemplo cuando el cliente pide cambios por Chispa ----
+const ed=$('ed');let EB=null;
+const EF=[['service','e-svc','Servicio'],['vehicle','e-veh','Vehículo'],['direction','e-dir','Trayecto'],['origin','e-o','Desde'],['destination','e-d','Hacia'],['trip_date','e-f','Fecha'],['trip_time','e-h','Hora'],['flight','e-fl','Vuelo'],['pax','e-p','Pasajeros'],['bags','e-m','Maletas'],['fare','e-v','Valor'],['name','e-nm','Nombre'],['phone','e-t','Teléfono'],['email','e-e','Correo'],['payment','e-pay','Pago']];
+function openEdit(b){EB=b;$('e-err').textContent='';$('ed-n').textContent='N° '+b.id.slice(0,8).toUpperCase()+' · '+b.status;
+  const pays=['Efectivo','Tarjeta a bordo','Paga B&Y','Cortesía B&Y'];if(b.payment&&!pays.includes(b.payment))pays.unshift(b.payment);
+  $('e-pay').innerHTML=pays.map(o=>'<option value="'+e(o)+'">'+e(o)+'</option>').join('');
+  const sv=$('e-svc');if(b.service&&![...sv.options].some(o=>o.value===b.service))sv.insertAdjacentHTML('beforeend','<option>'+e(b.service)+'</option>');
+  const dr=$('e-dir');if(b.direction&&![...dr.options].some(o=>o.value===b.direction))dr.insertAdjacentHTML('beforeend','<option>'+e(b.direction)+'</option>');
+  EF.forEach(([k,id])=>{const v=b[k];$(id).value=v==null?'':(k==='trip_time'?String(v).slice(0,5):v)});
+  $('e-c').value=b.comments||'';$('e-nw').hidden=b.status!=='confirmada';$('e-notify').checked=true;
+  ed.showModal();$('e-h').focus()}
+$('e-x').addEventListener('click',()=>ed.close());
+$('ef').addEventListener('submit',async ev=>{ev.preventDefault();const b=EB;if(!b)return;
+  const err=$('e-err');err.textContent='';
+  const num=id=>$(id).value===''?null:Math.round(+$(id).value);
+  const up={service:$('e-svc').value,vehicle:$('e-veh').value,direction:$('e-dir').value||null,origin:$('e-o').value.trim(),destination:$('e-d').value.trim(),trip_date:$('e-f').value,trip_time:$('e-h').value,flight:$('e-fl').value.trim()||null,pax:num('e-p'),bags:num('e-m')??0,fare:num('e-v'),name:$('e-nm').value.trim(),phone:$('e-t').value.trim(),email:$('e-e').value.trim()||null,payment:$('e-pay').value||null};
+  if(!up.origin||!up.destination||!up.trip_date||!up.trip_time||!up.name||!up.phone||!up.pax){err.textContent='Completa los campos con *';return}
+  if(up.email&&!$('e-e').checkValidity()){err.textContent='Correo no válido';return}
+  const max=up.vehicle==='Van'?7:4;if(up.pax>max){err.textContent='Máximo '+max+' pasajeros en '+up.vehicle;return}
+  const norm=(k,v)=>v==null?'':k==='trip_time'?String(v).slice(0,5):String(v);
+  const shw=(k,v)=>k==='fare'?(v?clp(v):'—'):(norm(k,v)||'—');
+  const ch=EF.filter(([k])=>norm(k,b[k])!==norm(k,up[k])).map(([k,,l])=>l+': '+shw(k,b[k])+' → '+shw(k,up[k]));
+  const cm=$('e-c').value.trim();
+  if(!ch.length&&cm===(b.comments||'').trim()){toast('No hay cambios');ed.close();return}
+  const stamp=new Date().toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  up.comments=(cm?cm:'')+(ch.length?(cm?'\n':'')+'Modificada '+stamp+': '+ch.join(' · '):'')||null;
+  $('e-ok').disabled=true;const {error}=await db.from('bookings').update(up).eq('id',b.id);$('e-ok').disabled=false;
+  if(error){err.textContent='No se pudo guardar: '+(error.message||'');return}
+  ed.close();
+  if(b.status==='confirmada'&&ch.length&&$('e-notify').checked){
+    try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:b.id,action:'confirm'})});const j=await r.json().catch(()=>({}));
+      toast(j.ok?'Cambios guardados. Enviamos la confirmación actualizada al cliente'+(j.driver?' y al conductor.':'.'):'Cambios guardados, pero el correo no se pudo enviar')}catch(x){toast('Cambios guardados, pero el correo no se pudo enviar')}
+  }else toast(ch.length?'Cambios guardados ('+ch.length+')':'Comentarios guardados');
+  loadBookings()});
 
 async function act(b,what,drvId,btn){
   const d=drivers.find(x=>x.id===drvId);
