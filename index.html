@@ -79,7 +79,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .lmenu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:#e9e1cc;font:500 14px Poppins,sans-serif;cursor:pointer}
 .lmenu button:hover{background:rgba(232,184,96,.12)}.lmenu button[aria-pressed=true]{color:#f0c674;font-weight:600}.lmenu button[aria-pressed=true]::after{content:' ✓'}
 .top nav a{white-space:nowrap}
-.top nav a.emp{padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#f4f5f7,#b9c0c9 60%,#eef0f3);color:#16181c!important;font-weight:600;margin:-6px 0}.top nav a.emp:hover{filter:brightness(1.06)}
+.top nav a.emp{position:relative;overflow:hidden;padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#f4f5f7,#b9c0c9 60%,#eef0f3);color:#16181c!important;font-weight:600;margin:-6px 0}.top nav a.emp:hover{filter:brightness(1.06)}
+.top nav a.emp::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:empsh 4.5s ease-in-out 1s infinite}
+@keyframes empsh{0%,55%{background-position:150% 0}85%,100%{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){.top nav a.emp::after{animation:none}}
 @media(max-width:860px){.top nav a.emp{margin:8px 0 4px;align-self:flex-start}}
 @media(max-width:1240px){.top nav{gap:16px}.top nav a{font-size:14px}.top .wrap{gap:14px}}
 @media(max-width:860px){.top nav{display:none}.lang{margin-left:auto}}
