@@ -135,7 +135,7 @@ async function enter(){
   $('who').hidden=false;$('who').innerHTML='<b>'+e(ME.name)+'</b>'+e([ME.vehicle,ME.plate].filter(Boolean).join(' · '))+' · <a href="#" id="out" style="color:var(--gold)">Salir</a>';
   $('out').onclick=ev=>{ev.preventDefault();logout()};
   await load();show('v-list');
-  setInterval(()=>{if(!document.hidden)load(true)},60000);
+  setInterval(()=>{if(!document.hidden)load(true)},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
 async function logout(){stopLoc();await db.auth.signOut();location.reload()}
@@ -159,7 +159,12 @@ async function load(quiet){
   if(error){if(!quiet)$('list').innerHTML='<p class="empty">No se pudieron cargar tus servicios. Revisa tu conexión.</p>';return}
   const ids=new Set(data.map(t=>t.id));
   if(knownIds){const nw=data.filter(t=>!knownIds.has(t.id)&&t.status==='confirmada');if(nw.length){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}if(window.Notification&&Notification.permission==='granted')new Notification('Nuevo servicio asignado',{body:fd(nw[0].trip_date)+' '+nw[0].trip_time+' · '+nw[0].origin,icon:'/icon-192.png'})}}
-  knownIds=ids;TRIPS=data;renderList();if(OPEN){const t=TRIPS.find(x=>x.id===OPEN);if(t)renderDet(t)}
+  const gone=TRIPS.filter(t=>t.status==='confirmada'&&!ids.has(t.id));
+  knownIds=ids;TRIPS=data;renderList();
+  if(gone.length){try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(x){}const g=gone[0],msg='Servicio cancelado o reasignado: '+fd(g.trip_date)+' '+g.trip_time+' · '+g.origin+'. Ya no tienes que realizarlo.';
+    if(window.Notification&&Notification.permission==='granted')try{new Notification('Servicio cancelado',{body:msg,icon:'/icon-192.png'})}catch(x){}
+    const b=document.createElement('div');b.className='banner b-late';b.setAttribute('role','alert');b.style.margin='0 0 12px';b.textContent=msg;$('list').prepend(b)}
+  if(OPEN){const t=TRIPS.find(x=>x.id===OPEN);if(t)renderDet(t);else{stopChat();clearInterval(tick);OPEN=null;show('v-list')}}
   syncLoc();
 }
 function chipOf(t){if(t.trip_state&&SLAB[t.trip_state])return '<span class="chip '+SLAB[t.trip_state][1]+'">'+SLAB[t.trip_state][0]+'</span>';if(t.status==='realizada')return '<span class="chip c-ok">Realizado</span>';return t.accepted_at?'<span class="chip">Aceptado</span>':'<span class="chip c-new">Nuevo · por aceptar</span>'}
