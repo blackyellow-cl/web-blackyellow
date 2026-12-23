@@ -585,5 +585,29 @@ if(inp){
 }
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
+<style id="lgdd">
+.lg.dd{position:relative;display:block;border:0;overflow:visible}
+.lg.dd .lcur{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 10px 0 11px;border:1px solid rgba(232,184,96,.4);border-radius:999px;background:transparent;color:inherit;font:600 13px Poppins,sans-serif;cursor:pointer}
+.lg.dd .lcur:hover,.lg.dd .lcur[aria-expanded=true]{border-color:#e8b860;color:#f0c674}
+.lg.dd .lcur svg{width:16px;height:16px}.lg.dd .lcur .chev{width:13px;height:13px}
+.lg.dd .lmenu{position:absolute;right:0;top:calc(100% + 8px);min-width:150px;background:#0d0c0a;border:1px solid rgba(232,184,96,.35);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);z-index:60;display:flex;flex-direction:column}
+.lg.dd .lmenu[hidden]{display:none}
+.lg.dd .lmenu button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;border-radius:8px;background:transparent!important;color:#e9e1cc!important;font:500 14px Poppins,sans-serif;cursor:pointer;min-height:auto}
+.lg.dd .lmenu button:hover{background:rgba(232,184,96,.12)!important}.lg.dd .lmenu button[aria-pressed=true]{color:#f0c674!important;font-weight:600}.lg.dd .lmenu button[aria-pressed=true]::after{content:' \2713'}
+</style>
+<script>
+/* Idiomas en menú desplegable (reutiliza los botones originales y sus acciones) */
+(()=>{const g=document.querySelector('.lg');if(!g||g.classList.contains('dd'))return;const N={es:'Español',en:'English',pt:'Português'};
+const bs=[...g.querySelectorAll('button[data-l]')];if(!bs.length)return;g.classList.add('dd');g.removeAttribute('role');
+const t=document.createElement('button');t.type='button';t.className='lcur';t.setAttribute('aria-haspopup','true');t.setAttribute('aria-expanded','false');t.setAttribute('aria-label','Idioma / Language');
+t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span class="lcur-t"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const m=document.createElement('div');m.className='lmenu';m.hidden=true;bs.forEach(b=>{b.textContent=N[b.dataset.l]||b.textContent;m.appendChild(b)});g.appendChild(t);g.appendChild(m);
+const cur=()=>{const l=(document.documentElement.lang||'es').slice(0,2);t.querySelector('.lcur-t').textContent=l.toUpperCase();bs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l))};
+const close=()=>{m.hidden=true;t.setAttribute('aria-expanded','false')};
+t.addEventListener('click',e=>{e.stopPropagation();const o=m.hidden;m.hidden=!o;t.setAttribute('aria-expanded',String(o))});
+bs.forEach(b=>b.addEventListener('click',()=>{setTimeout(cur,0);close()}));
+document.addEventListener('click',e=>{if(!m.hidden&&!g.contains(e.target))close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+new MutationObserver(cur).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});cur()})();
+</script>
 </body>
 </html>
