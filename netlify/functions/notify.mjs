@@ -53,7 +53,7 @@ async function send(to, subject, html, replyTo, tries = 0) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) })
+    body: JSON.stringify({ from: process.env.MAIL_FROM, to: Array.isArray(to) ? to : [to], subject, html, ...(replyTo ? { reply_to: replyTo } : {}) })
   });
   if (r.status === 429 && tries < 2) { await new Promise(x => setTimeout(x, 1200)); return send(to, subject, html, replyTo, tries + 1); }
   if (!r.ok) throw new Error('resend ' + r.status + ' ' + await r.text());
@@ -350,18 +350,18 @@ ${meetBlock(b, L)}${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${
         const owner = b.user_id === user.id || (user.email && user.email_confirmed_at && user.email.toLowerCase() === String(b.email).toLowerCase());
         if (!owner || b.invoice_status !== 'solicitada') return json(403, { error: 'forbidden' });
         const inner = `<p style="font-size:15px;color:#333">${esc(b.name)} pidió una <b>factura</b> por su viaje.</p>${tripTable(b)}
-<table style="border-collapse:collapse;font-size:14px;margin-top:10px">${row('Razón social', b.invoice_name)}${row('RUT', b.invoice_rut)}${row('Giro', b.invoice_giro)}${row('Dirección', b.invoice_address)}${row('Comuna', b.invoice_comuna)}${row('Correo para la factura', b.invoice_email)}${row('Monto', b.fare ? clp(b.fare) : '—')}</table>
+<table style="border-collapse:collapse;font-size:14px;margin-top:10px">${row('Razón social', b.invoice_name)}${row('RUT', b.invoice_rut)}${row('Giro', b.invoice_giro)}${row('Dirección de la empresa', b.invoice_address)}${row('Comuna', b.invoice_comuna)}${row('Correo para la factura', b.invoice_email)}${row('Monto', b.fare ? clp(b.fare) : '—')}</table>
 <p style="margin-top:20px"><a href="${SITE}/admin.html" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">Revisar en el panel</a></p>`;
-        await send(process.env.NOTIFY_TO, `Solicitud de factura: ${b.name} · ${fdate(b.trip_date)}`, shell('Nueva solicitud de factura', inner), b.email);
+        await send([...new Set([process.env.NOTIFY_TO, 'contactoblackyellow@gmail.com'].filter(Boolean))], `Solicitud de factura: ${b.name} · ${fdate(b.trip_date)}`, shell('Nueva solicitud de factura', inner), b.email);
         return json(200, { ok: true });
       }
       const adm = await sb(`/rest/v1/admins?user_id=eq.${user.id}&select=user_id`);
       if (!adm.length) return json(403, { error: 'not admin' });
       const L = lng(b), to = b.invoice_email || b.email;
       if (body.action === 'invoice_ok' && b.invoice_status === 'emitida') {
-        const T = { es: ['Tu factura fue emitida', `Hola ${b.name.split(' ')[0]}, emitimos la factura N° ${b.invoice_folio} a nombre de ${b.invoice_name} por tu viaje del ${fdate(b.trip_date)}. Te llegará en un correo aparte desde nuestro sistema de facturación.`],
-          en: ['Your invoice has been issued', `Hi ${b.name.split(' ')[0]}, we issued invoice No. ${b.invoice_folio} to ${b.invoice_name} for your trip on ${fdate(b.trip_date)}. It will arrive in a separate email from our billing system.`],
-          pt: ['Sua fatura foi emitida', `Olá ${b.name.split(' ')[0]}, emitimos a fatura Nº ${b.invoice_folio} em nome de ${b.invoice_name} pela sua viagem de ${fdate(b.trip_date)}. Ela chegará em um e-mail separado do nosso sistema de faturamento.`] }[L];
+        const T = { es: ['Tu factura fue emitida', `Hola ${b.name.split(' ')[0]}, emitimos la factura N° ${b.invoice_folio} a nombre de ${b.invoice_name} por tu viaje del ${fdate(b.trip_date)}. La factura se emite en un sistema de facturación externo, no en nuestra web, y te llegará desde ese sistema al correo que indicaste.`],
+          en: ['Your invoice has been issued', `Hi ${b.name.split(' ')[0]}, we issued invoice No. ${b.invoice_folio} to ${b.invoice_name} for your trip on ${fdate(b.trip_date)}. The invoice is issued through an external billing system, not on our website, and will arrive from that system at the email you provided.`],
+          pt: ['Sua fatura foi emitida', `Olá ${b.name.split(' ')[0]}, emitimos a fatura Nº ${b.invoice_folio} em nome de ${b.invoice_name} pela sua viagem de ${fdate(b.trip_date)}. A fatura é emitida em um sistema de faturamento externo, não no nosso site, e chegará desse sistema no e-mail que você informou.`] }[L];
         if (/@/.test(to)) await send(to, `${T[0]} · N° ${b.invoice_folio}`, shellL(L, T[0], `<p style="font-size:15px;color:#333">${esc(T[1])}</p>`), process.env.NOTIFY_TO);
       } else if (body.action === 'invoice_no' && b.invoice_status === 'rechazada') {
         const T = { es: ['Sobre tu solicitud de factura', `Hola ${b.name.split(' ')[0]}, no pudimos emitir la factura del viaje del ${fdate(b.trip_date)}. Escríbenos por WhatsApp al +56 9 5016 0664 o responde este correo y lo revisamos contigo.`],
