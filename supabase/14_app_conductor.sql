@@ -27,14 +27,15 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Servicios del conductor: desde ayer en adelante, más los realizados de los últimos 7 días
+drop function if exists public.driver_trips();
 create or replace function public.driver_trips()
 returns table(id uuid, status text, service text, vehicle text, direction text, flight text, origin text, destination text,
   trip_date date, trip_time text, pax int, bags int, name text, phone text, payment text, fare int, comments text,
-  trip_state text, accepted_at timestamptz, state_at timestamptz)
+  trip_state text, accepted_at timestamptz, state_at timestamptz, lang text)
 language sql stable security definer set search_path = public as $$
   select b.id, b.status, b.service, b.vehicle, b.direction, b.flight, b.origin, b.destination,
     b.trip_date, b.trip_time, b.pax, b.bags, b.name, b.phone, b.payment, b.fare, b.comments,
-    b.trip_state, b.accepted_at, b.state_at
+    b.trip_state, b.accepted_at, b.state_at, coalesce(b.lang, 'es')
   from public.bookings b
   where b.driver_id = public.my_driver_id() and public.my_driver_id() is not null
     and b.status in ('confirmada', 'realizada')

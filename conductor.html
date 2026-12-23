@@ -179,6 +179,12 @@ $('d-back').onclick=()=>{stopChat();OPEN=null;show('v-list');renderList()};
 const navUrl=(dest,via)=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest+', Chile')+(via&&via.length?'&waypoints='+encodeURIComponent(via.map(x=>x+', Chile').join('|')):'');
 const wazeUrl=dest=>'https://waze.com/ul?navigate=yes&q='+encodeURIComponent(dest+', Chile');
 const telOf=p=>String(p||'').replace(/[^\d+]/g,'');
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(/^9\d{8}$/.test(d))d='56'+d;return d};
+function arriveMsg(t){const L=['en','pt'].includes(t.lang)?t.lang:'es',n=String(t.name||'').split(' ')[0],car=[ME&&ME.vehicle,ME&&ME.plate].filter(Boolean),link='https://blackyellow.cl/viaje?r='+t.id.slice(0,8).toUpperCase(),city=cityPickup(t);
+  const M={es:['Hola '+n+', soy '+(ME?ME.name:'')+', tu conductor de Black & Yellow. Ya llegué al punto de retiro: '+t.origin+'.',car.length?'Auto: '+car.join(' · patente ')+'.':'',city?'Tienes 15 minutos de espera de cortesía.':'Te espero en el punto de encuentro.','Sigue tu viaje aquí: '+link],
+    en:['Hi '+n+', this is '+(ME?ME.name:'')+', your Black & Yellow driver. I have arrived at the pickup point: '+t.origin+'.',car.length?'Car: '+car.join(' · plate ')+'.':'',city?'You have a 15-minute courtesy wait.':'I am waiting for you at the meeting point.','Follow your trip here: '+link],
+    pt:['Olá '+n+', sou '+(ME?ME.name:'')+', seu motorista da Black & Yellow. Já cheguei ao ponto de embarque: '+t.origin+'.',car.length?'Carro: '+car.join(' · placa ')+'.':'',city?'Você tem 15 minutos de espera de cortesia.':'Estou esperando no ponto de encontro.','Acompanhe sua viagem aqui: '+link]}[L];
+  return 'https://wa.me/'+waNum(t.phone)+'?text='+encodeURIComponent(M.filter(Boolean).join('\n'))}
 let tick=null;
 function renderDet(t){
   if(!t){OPEN=null;show('v-list');return}
@@ -192,7 +198,8 @@ function renderDet(t){
   h+='<div class="kv"><span>Retiro</span><b>'+e(t.origin)+'</b>'+(stops.length?'<span>Paradas</span><ol class="stops">'+stops.map(s=>'<li>'+e(s)+'</li>').join('')+'</ol>':'')+'<span>Destino</span><b>'+e(t.destination)+'</b>'+
     (t.flight?'<span>Vuelo</span><span style="color:var(--ink)">'+e(t.flight)+' · <a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(t.flight)+'" target="_blank" rel="noopener" style="color:var(--gold)">Ver estado del vuelo</a></span>':'')+
     '<span>Pasajero</span><span style="color:var(--ink)">'+e(t.name)+'</span><span>Pasajeros</span><span style="color:var(--ink)">'+e(t.pax)+' · Maletas: '+e(t.bags??0)+'</span>'+(rc?'<span>Comentarios</span><span style="color:var(--ink);white-space:pre-line">'+e(rc)+'</span>':'')+'</div>';
-  h+='<div class="row"><a class="b" href="tel:'+e(telOf(t.phone))+'">Llamar al pasajero</a><a class="b" href="https://wa.me/'+e(telOf(t.phone).replace('+',''))+'" target="_blank" rel="noopener">WhatsApp</a></div>';
+  if(active&&st==='llegue')h+='<a class="b gold big" id="wa-arr" href="'+e(arriveMsg(t))+'" target="_blank" rel="noopener" style="background:#25d366;border-color:#25d366;color:#06240f">Avisar por WhatsApp que llegué</a>';
+  h+='<div class="row"><a class="b" href="tel:'+e(telOf(t.phone))+'">Llamar al pasajero</a><a class="b" href="https://wa.me/'+e(waNum(t.phone))+'" target="_blank" rel="noopener">WhatsApp</a></div>';
   if(active){
     h+='<div class="row"><a class="b ghost" href="'+e(navUrl(dest,via))+'" target="_blank" rel="noopener">Navegar con Maps'+(inTrip?' al destino':' al retiro')+'</a><a class="b ghost" href="'+e(wazeUrl(dest))+'" target="_blank" rel="noopener">Waze</a></div>';
     if(st==='llegue'&&cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>';
@@ -214,6 +221,7 @@ function renderDet(t){
     if(error){$('d-err').textContent=/activo/.test(error.message)?'Este servicio ya no está activo. Revisa con la Torre de Control.':'No se pudo actualizar. Revisa tu conexión.';nx.disabled=false;return}
     const {data:{session}}=await db.auth.getSession();
     if(s==='en_camino'||s==='finalizado')fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:s==='en_camino'?'enroute':'done'})}).catch(()=>{});
+    if(s==='llegue'){const u=arriveMsg(t);await load();location.href=u;return}
     await load();if(s==='finalizado'){OPEN=null;show('v-list')}};
   stopChat();if($('msgs'))startChat(t);
   if($('wait')){const t0=Date.parse(t.state_at||new Date().toISOString()),W=15*60e3;
