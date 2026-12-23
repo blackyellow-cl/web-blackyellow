@@ -222,7 +222,7 @@ function renderDet(t){
     if(st==='en_viaje'&&Date.now()<END_FROM)h+='<p style="color:var(--dim);font-size:13px;margin:0 0 8px">🏁 Desde el 4 de enero, para finalizar el viaje tendrás que estar en el destino (la app revisa tu ubicación).</p>';
     if(st==='en_camino'&&Date.now()<GEO_FROM)h+='<p style="color:var(--dim);font-size:13px;margin:0 0 8px">📍 Desde el 5 de enero, para marcar "Llegué" tendrás que estar en el punto de retiro (la app revisa tu ubicación).</p>';
     if(!t.accepted_at&&!st)h+='<button type="button" class="gold big" id="acc">Aceptar servicio</button>';
-    else if(NEXT[st]){const early=NEXT[st][0]!=='en_camino'&&Date.now()<bookedAt(t)-10*60e3,from=new Date(bookedAt(t)-10*60e3).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'});
+    else if(NEXT[st]){const early=!(ME&&ME.tester)&&NEXT[st][0]!=='en_camino'&&Date.now()<bookedAt(t)-10*60e3,from=new Date(bookedAt(t)-10*60e3).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'});
       h+=early?'<button type="button" class="gold big" disabled style="opacity:.55">'+NEXT[st][1]+'</button><p style="color:var(--dim);font-size:13px;text-align:center;margin:6px 0 0">Podrás marcar tu llegada desde las '+e(from)+' (10 minutos antes del servicio).</p>':'<button type="button" class="gold big" id="nx" data-s="'+NEXT[st][0]+'">'+NEXT[st][1]+'</button>'}
     h+='<p class="err" id="d-err" role="alert"></p>';
   }
@@ -246,7 +246,7 @@ function renderDet(t){
   stopChat();if($('msgs'))startChat(t);
   const land=$('land');if(land)land.onclick=async()=>{land.disabled=true;const {error}=await db.rpc('driver_landed',{p_id:t.id});if(error){$('d-err').textContent='No se pudo registrar el aterrizaje. Revisa tu conexión.';land.disabled=false;return}await load()};
   if($('wait')){const air=!cityPickup(t),t0=air?(t.landed_at?Date.parse(t.landed_at):bookedAt(t)):Math.max(bookedAt(t),Date.parse(t.state_at||new Date().toISOString())),W=(air?30:15)*60e3,Wm=air?30:15;
-    const up=()=>{const el=$('wait');if(!el){clearInterval(tick);return}const left=W-(Date.now()-t0);
+    const up=()=>{const el=$('wait');if(!el){clearInterval(tick);return}if(ME&&ME.tester&&el&&!$('ns')){const b=document.createElement('button');b.type='button';b.id='ns';b.className='big';b.style.cssText='margin-top:10px;background:#3a1414;border-color:#7a2a2a;color:#ffb4b4';b.textContent='Pasajero no se presentó (cuenta de prueba)';el.after(b);b.onclick=()=>noShow(t,b,air)}const left=W-(Date.now()-t0);
       if(left>0){const m=Math.floor(left/60e3),sg=Math.floor(left%60e3/1e3);el.className='banner b-wait';if(left>W){el.className='banner b-wait';el.innerHTML=air?'Hora de llegada indicada: '+e(t.trip_time)+'<br>La espera de 30 minutos parte a esa hora.':'Hora de la reserva: '+e(t.trip_time)+'<br>La espera de cortesía de 15 minutos parte a esa hora.';return}el.innerHTML=(air?(t.landed_at?'Espera desde el aterrizaje':'Espera desde la hora de llegada indicada'):'Espera de cortesía (desde las '+new Date(t0).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'})+')')+'<b>'+m+':'+String(sg).padStart(2,'0')+'</b>'}
       else{const over=Math.floor(-left/60e3);el.className='banner b-late';el.innerHTML='Cortesía de '+Wm+' minutos cumplida'+(over?' hace '+over+' min':'')+'. '+(air?'Si el pasajero se comunicó contigo después del aterrizaje, sigue esperando y coordina con la Torre de Control.':'Si no encuentras al pasajero, llámalo o escríbele antes de marcarlo.');if(!$('ns')){const b=document.createElement('button');b.type='button';b.id='ns';b.className='big';b.style.cssText='margin-top:10px;background:#3a1414;border-color:#7a2a2a;color:#ffb4b4';b.textContent='Pasajero no se presentó';el.after(b);b.onclick=()=>noShow(t,b,air)}}};
     up();tick=setInterval(up,1000)}
@@ -281,22 +281,22 @@ const END_FROM=Date.parse('2027-01-04T03:00:00Z');
 async function placeOf(addr,key){if(/^Aeropuerto SCL/i.test(addr||''))return SCL;const k=key;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return c}catch(x){}
   const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GK,'X-Goog-FieldMask':'places.location'},body:JSON.stringify({textQuery:addr+', Chile',regionCode:'CL',languageCode:'es'})});
   if(!r.ok)throw new Error('geo');const j=await r.json(),l=j.places&&j.places[0]&&j.places[0].location;if(!l)throw new Error('geo');const c={lat:l.latitude,lng:l.longitude};try{localStorage.setItem(k,JSON.stringify(c))}catch(x){}return c}
-async function endCheck(t){const enforce=Date.now()>=END_FROM;let c,ds;
+async function endCheck(t){const enforce=!(ME&&ME.tester)&&Date.now()>=END_FROM;let c,ds;
   try{c=await herePos()}catch(x){if(enforce)throw new Error('Activa la ubicación (GPS) del teléfono y permite que la app la use para finalizar el viaje.');return null}
   try{ds=await placeOf(t.destination,'by-dst-'+t.id)}catch(x){if(enforce)throw new Error('No pudimos ubicar el destino en el mapa. Avisa a la Torre de Control.');return null}
   const {data,error}=await db.rpc('driver_end_check',{p_id:t.id,p_dlat:ds.lat,p_dlng:ds.lng,p_lat:c.latitude,p_lng:c.longitude,p_acc:c.accuracy||0});
-  if(error){if(enforce)throw new Error('No se pudo verificar tu ubicación. Revisa tu conexión.');return null}
+  if(error||!data){if(enforce)throw new Error('No se pudo verificar tu ubicación. Revisa tu conexión.');return null}
   if(!data.ok&&enforce){const km=data.dist>=1000?(data.dist/1000).toFixed(1).replace('.',',')+' km':data.dist+' m';throw new Error('Estás a '+km+' del destino. Debes estar a menos de '+(data.radius>=1000?data.radius/1000+' km':data.radius+' m')+' para finalizar el viaje.')}
   return data}
 async function pickupOf(t){if(isAirPick(t))return SCL;const k='by-pk-'+t.id;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return c}catch(x){}
   const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GK,'X-Goog-FieldMask':'places.location'},body:JSON.stringify({textQuery:t.origin+', Chile',regionCode:'CL',languageCode:'es'})});
   if(!r.ok)throw new Error('geo');const j=await r.json(),l=j.places&&j.places[0]&&j.places[0].location;if(!l)throw new Error('geo');const c={lat:l.latitude,lng:l.longitude};try{localStorage.setItem(k,JSON.stringify(c))}catch(x){}return c}
 const herePos=()=>new Promise((ok,ko)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),ko,{enableHighAccuracy:true,timeout:15000,maximumAge:20000}):ko(new Error('nogps')));
-async function arriveCheck(t){const enforce=Date.now()>=GEO_FROM;let c,pk;
+async function arriveCheck(t){const enforce=!(ME&&ME.tester)&&Date.now()>=GEO_FROM;let c,pk;
   try{c=await herePos()}catch(x){if(enforce)throw new Error('Activa la ubicación (GPS) del teléfono y permite que la app la use para marcar tu llegada.');return null}
   try{pk=await pickupOf(t)}catch(x){if(enforce)throw new Error('No pudimos ubicar la dirección de retiro en el mapa. Avisa a la Torre de Control.');return null}
   const {data,error}=await db.rpc('driver_arrive_check',{p_id:t.id,p_plat:pk.lat,p_plng:pk.lng,p_lat:c.latitude,p_lng:c.longitude,p_acc:c.accuracy||0});
-  if(error){if(enforce)throw new Error('No se pudo verificar tu ubicación. Revisa tu conexión.');return null}
+  if(error||!data){if(enforce)throw new Error('No se pudo verificar tu ubicación. Revisa tu conexión.');return null}
   if(!data.ok&&enforce){const km=data.dist>=1000?(data.dist/1000).toFixed(1).replace('.',',')+' km':data.dist+' m';throw new Error('Estás a '+km+' del punto de retiro. Debes estar a menos de '+(data.radius>=1000?data.radius/1000+' km':data.radius+' m')+' para marcar tu llegada.')}
   return data}
 async function askLoc(){if(!navigator.geolocation)return;try{await new Promise((ok)=>navigator.geolocation.getCurrentPosition(ok,ok,{enableHighAccuracy:true,timeout:8000}))}catch(x){}}
