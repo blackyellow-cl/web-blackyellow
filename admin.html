@@ -553,6 +553,10 @@ function fcLine(b){
 
 // ---- Pago semanal a conductores (viajes que pagó B&Y) ----
 const PAGA_BY=x=>/online|paga b&y|transferencia/i.test(x.payment||'');
+// Pasajero no se presentó: si el viaje lo pagó B&Y, se le paga completo al conductor y cuenta como servicio (con comisión)
+let NOSHOW=true;
+const stF=q=>{const s=$('rs').value==='both'?'realizada,confirmada':'realizada';return NOSHOW?q.or('status.in.('+s+'),trip_state.eq.no_show'):q.in('status',s.split(','))};
+const keepNS=x=>x.trip_state!=='no_show'||PAGA_BY(x);
 let wkOff=0,wkData=[];
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function wkRange(){const t=new Date(),dow=(t.getDay()+6)%7,mon=new Date(t.getFullYear(),t.getMonth(),t.getDate()-dow+7*wkOff),sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6),nx=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+7);return [ymd(mon),ymd(nx),mon,sun]}
@@ -560,18 +564,19 @@ async function loadWeek(){
   const [a,b,mon,sun]=wkRange(),f=d=>d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'});
   $('wk-l').textContent=f(mon)+' – '+f(sun)+(wkOff===0?' (esta semana)':'');
   let q=db.from('bookings').select('*,driver:drivers(name,plate)').gte('trip_date',a).lt('trip_date',b).not('driver_id','is',null).order('trip_date').order('trip_time');
-  q=$('rs').value==='both'?q.in('status',['realizada','confirmada']):q.eq('status','realizada');
-  const {data,error}=await q.limit(5000);if(error){toast('Error al cargar la semana');return}
+  let {data,error}=await stF(q).limit(5000);
+  if(error&&NOSHOW){NOSHOW=false;return loadWeek()}
+  if(error){toast('Error al cargar la semana');return}
   wkData=data.filter(PAGA_BY);const by={};
   wkData.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,n:0,total:0});o.n++;o.total+=x.fare||0});
   const rows=Object.values(by).sort((p,q)=>q.total-p.total),m=v=>'$'+Math.round(v).toLocaleString('es-CL'),tot=rows.reduce((s,o)=>s+o.total,0);
-  $('wk-i').textContent=wkData.length?wkData.length+' viajes pagados por B&Y en la semana. Se paga el total de cada viaje; la comisión se descuenta a fin de mes.':'No hay viajes pagados por B&Y en esta semana.';
+  $('wk-i').textContent=wkData.length?wkData.length+' viajes pagados por B&Y en la semana. Se paga el total de cada viaje, también cuando el pasajero no se presentó; la comisión se descuenta a fin de mes.':'No hay viajes pagados por B&Y en esta semana.';
   $('wk-t').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td><b>'+m(o.total)+'</b></td></tr>').join('')+'<tr><th>Total</th><th>'+wkData.length+'</th><th>'+m(tot)+'</th></tr>':'<tr><td colspan="3" style="color:var(--dim)">Sin viajes pagados por B&Y.</td></tr>';
 }
 $('wk-p').addEventListener('click',()=>{wkOff--;loadWeek()});$('wk-n').addEventListener('click',()=>{wkOff++;loadWeek()});
 $('rs').addEventListener('change',loadWeek);
 $('wk-x').addEventListener('click',async()=>{await loadWeek();const [a]=wkRange();
-  csv('pago-semanal-conductores_'+a+'.csv',['Conductor','Patente','Fecha','Hora','Servicio','Desde','Hacia','Cliente','Pago','Valor a pagar','N° reserva'],wkData.map(x=>[x.driver?.name||'',x.driver?.plate||'',fd(x.trip_date),x.trip_time,x.service,x.origin,x.destination,x.name,x.payment||'',x.fare||0,x.id.slice(0,8).toUpperCase()]))});
+  csv('pago-semanal-conductores_'+a+'.csv',['Conductor','Patente','Fecha','Hora','Servicio','Desde','Hacia','Cliente','Pago','Valor a pagar','N° reserva'],wkData.map(x=>[x.driver?.name||'',x.driver?.plate||'',fd(x.trip_date),x.trip_time,x.service,x.origin,x.destination,x.name,(x.payment||'')+(x.trip_state==='no_show'?' · Pasajero no se presentó':''),x.fare||0,x.id.slice(0,8).toUpperCase()]))});
 // ---- Informe por conductor ----
 {const t=new Date(),M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];let h='';for(let i=0;i<24;i++){const d=new Date(t.getFullYear(),t.getMonth()-i,1);h+='<option value="'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'">'+M[d.getMonth()][0].toUpperCase()+M[d.getMonth()].slice(1)+' '+d.getFullYear()+'</option>'}$('rm').innerHTML=h}
 const mRange=()=>{const m=$('rm').value,[y,mm]=m.split('-').map(Number),n=new Date(y,mm,1);return [m+'-01',n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-01',$('rm').selectedOptions[0].textContent]};
@@ -579,10 +584,12 @@ let rep={rows:[],trips:[]};
 async function loadReport(){
   const [a,b,mn]=mRange();
   const mk=sel=>{let q=db.from('bookings').select(sel).gte('trip_date',a).lt('trip_date',b).not('driver_id','is',null).order('trip_date').order('trip_time');
-  return ($('rs').value==='both'?q.in('status',['realizada','confirmada']):q.eq('status','realizada')).limit(5000)};
+  return stF(q).limit(5000)};
   let {data,error}=await mk('*,driver:drivers(name,vehicle_type,plate)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at)':''));
   if(error&&RATINGS){RATINGS=false;({data,error}=await mk('*,driver:drivers(name,vehicle_type,plate)'))}
+  if(error&&NOSHOW){NOSHOW=false;return loadReport()}
   if(error){toast('Error al cargar el informe');return}
+  data=data.filter(keepNS);
   const by={};
   data.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,n:0,cash:0,card:0,bny:0,total:0});o.n++;o.total+=x.fare||0;const pr=(x.ratings||[]).find(r=>r.role==='pasajero'&&r.rated_at);if(pr){o.rs=(o.rs||0)+pr.stars;o.rc=(o.rc||0)+1}if(PAGA_BY(x))o.bny+=x.fare||0;else if(x.payment==='Efectivo')o.cash+=x.fare||0;else if(x.payment)o.card+=x.fare||0});
   const rows=Object.values(by).sort((x,y)=>y.n-x.n);rep={rows,trips:data};
