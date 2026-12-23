@@ -421,7 +421,7 @@ function render(){
     const air=b.service==='Aeropuerto';
     html+='<article class="rw '+e(st)+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
       '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small></div>'+
-      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
+      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
         '<div><b>'+e(short(b.origin))+'</b><span class="ar">→</span><b>'+e(short(b.destination))+'</b></div>'+
         '<div class="sub">'+e(b.name)+' · '+e(b.pax)+' pax · '+e(b.bags)+' maletas'+(air?'':' · '+e(b.service))+'</div></div>'+
       '<div class="fr">'+e(clp(b.fare))+'<small>'+e(b.payment||'Pago no indicado')+'</small></div>'+
@@ -435,7 +435,7 @@ function render(){
         (b.direction?'<div>'+e(b.direction)+'</div>':'')+
         (b.comments?'<div class="full">Comentarios: <b>'+e(b.comments)+'</b></div>':'')+
         rateTxt(b)+fcLine(b)+
-        (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y'].map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':'')+'</select></label></div>':'')+
+        (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y'].map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':(!PAGA_BY(b)&&!['Efectivo','Tarjeta a bordo'].includes(b.payment)?'<option value="" selected>'+e(b.payment)+'</option>':''))+'</select></label></div>':'')+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
         '<div class="more">'+
           (st==='confirmada'&&drv?'<button class="ib wa" data-do="wad">WhatsApp al conductor</button>':'')+

@@ -5,7 +5,16 @@
 --  2. Máximo 40 reservas web en 10 minutos en total (freno contra bots).
 --  3. Un valor informado nunca puede ser menor a $15.000.
 --  4. Una reserva web no puede marcarse como "WhatsApp" ni como "Precio negociado".
---  5. Desde la web solo se puede elegir Efectivo o Tarjeta a bordo ("Paga B&Y" lo marca solo el equipo).
+--  5. Desde la web solo se puede elegir Efectivo, Tarjeta a bordo o pagar con Webpay
+--     ("Paga B&Y" lo marca el equipo; "Pago online" solo lo marca Transbank al confirmar el pago).
+--  Además agrega las columnas del pago online con Webpay.
+
+alter table public.bookings add column if not exists webpay_token text;
+alter table public.bookings add column if not exists paid_at timestamptz;
+alter table public.bookings add column if not exists paid_amount integer;
+alter table public.bookings add column if not exists webpay_auth text;
+alter table public.bookings add column if not exists webpay_card text;
+create index if not exists bookings_webpay_token_idx on public.bookings (webpay_token);
 
 create or replace function public.check_booking_insert()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -24,7 +33,8 @@ begin
   if coalesce(new.comments, '') ilike '%precio negociado%' then
     raise exception 'Texto no permitido en comentarios';
   end if;
-  if new.payment is not null and new.payment not in ('Efectivo', 'Tarjeta a bordo') then
+  new.webpay_token := null; new.paid_at := null; new.paid_amount := null; new.webpay_auth := null; new.webpay_card := null;
+  if new.payment is not null and new.payment not in ('Efectivo', 'Tarjeta a bordo', 'Webpay (pendiente)') then
     raise exception 'Forma de pago no permitida';
   end if;
   if new.fare is not null and new.fare < 15000 then
