@@ -21,8 +21,10 @@ header .w{display:flex;align-items:center;gap:18px;height:72px}
 .brand img{height:40px;display:block;filter:drop-shadow(0 0 6px rgba(220,226,234,.25))}
 .shine{position:relative;display:block;-webkit-mask:url(logo-plata.png) center/contain no-repeat;mask:url(logo-plata.png) center/contain no-repeat}
 .shine::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:shine 4.5s ease-in-out infinite}
+.brand .ent{position:relative;overflow:hidden}
+.brand .ent::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:shine 4.5s ease-in-out .45s infinite}
 @keyframes shine{0%,55%{background-position:150% 0}85%,100%{background-position:-50% 0}}
-@media (prefers-reduced-motion:reduce){.shine::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.shine::after,.brand .ent::after{animation:none}}
 .brand .ent{font-size:11px;letter-spacing:.22em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--metal);color:#16181c;font-weight:700}
 header nav{display:flex;gap:24px;margin-left:auto}
 header nav a{text-decoration:none;color:#c7ccd4;font-size:14.5px}header nav a:hover{color:#fff}
