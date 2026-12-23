@@ -148,6 +148,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 .chip.fcw{background:rgba(255,120,90,.16);color:#ffb4a0;border-color:rgba(255,120,90,.5)}.fcw-t{color:#ffb4a0;font-weight:600}.fcok-t{color:#8fd19e}
 .nf .pw textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(232,184,96,.55);background:rgba(232,184,96,.05);color:inherit}.nf .pwb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}#n-fill{padding:8px 16px;font-size:14px}#n-fillmsg{color:var(--dim);font-size:13px}#n-fillmsg.ok{color:#8fd19e}
 .chip.bny{background:rgba(76,195,138,.16);color:#8fd19e;border-color:rgba(76,195,138,.5)}
+.payed label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}.payed select{width:auto;padding:6px 10px}
 </style>
 <link rel="manifest" href="/admin.webmanifest">
 <meta name="theme-color" content="#0a0907">
@@ -434,6 +435,7 @@ function render(){
         (b.direction?'<div>'+e(b.direction)+'</div>':'')+
         (b.comments?'<div class="full">Comentarios: <b>'+e(b.comments)+'</b></div>':'')+
         rateTxt(b)+fcLine(b)+
+        (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y'].map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':'')+'</select></label></div>':'')+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
         '<div class="more">'+
           (st==='confirmada'&&drv?'<button class="ib wa" data-do="wad">WhatsApp al conductor</button>':'')+
@@ -448,6 +450,7 @@ function render(){
   $('list').querySelectorAll('.rw').forEach(card=>{
     const b=BK.find(x=>x.id===card.dataset.id);
     card.querySelector('[data-tg]').addEventListener('click',ev=>{if(ev.target.closest('button,select,a,input'))return;const d=card.querySelector('.rd');d.hidden=!d.hidden;d.hidden?OPEN.delete(b.id):OPEN.add(b.id)});
+    {const ps=card.querySelector('[data-pay]');if(ps)ps.addEventListener('change',async()=>{const v=ps.value;if(!v)return;ps.disabled=true;const {error}=await db.from('bookings').update({payment:v}).eq('id',b.id);ps.disabled=false;if(error){toast('No se pudo cambiar la forma de pago');return}b.payment=v;toast(v==='Paga B&Y'?'Marcada como Paga B&Y.'+(b.driver_id?' Avísale al conductor que no cobre (el botón WA ya lo incluye).':''):'Forma de pago: '+v);loadBookings()})}
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');
       act(b,btn.dataset.do,sel?drvId(sel.value):b.driver_id,btn)}));
@@ -479,7 +482,7 @@ async function act(b,what,drvId,btn){
       window.open('https://wa.me/'+b.phone.replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank','noopener');
     }else if(what==='wad'){
       const dd=b.driver||d;if(!dd){toast('La reserva no tiene conductor');return}
-      const msg='Hola '+dd.name+', servicio asignado Black & Yellow:\n\n'+fd(b.trip_date)+' · '+b.trip_time+' · '+b.service+' · '+b.vehicle+(b.flight?'\nVuelo: '+b.flight:'')+'\nDesde: '+b.origin+'\nHacia: '+b.destination+'\nPasajero: '+b.name+' · '+b.phone+'\nPax: '+b.pax+' · Maletas: '+b.bags+(b.payment?'\nPago: '+b.payment:'')+(b.fare?'\nValor: '+clp(b.fare):'')+(b.comments?'\nComentarios: '+b.comments:'')+'\nN° reserva: '+b.id.slice(0,8).toUpperCase();
+      const msg='Hola '+dd.name+', servicio asignado Black & Yellow:\n\n'+fd(b.trip_date)+' · '+b.trip_time+' · '+b.service+' · '+b.vehicle+(b.flight?'\nVuelo: '+b.flight:'')+'\nDesde: '+b.origin+'\nHacia: '+b.destination+'\nPasajero: '+b.name+' · '+b.phone+'\nPax: '+b.pax+' · Maletas: '+b.bags+(b.payment?'\nPago: '+(PAGA_BY(b)?'PAGADO POR B&Y – NO cobrar al pasajero':b.payment):'')+(b.fare?'\nValor: '+clp(b.fare):'')+(b.comments?'\nComentarios: '+b.comments:'')+'\nN° reserva: '+b.id.slice(0,8).toUpperCase();
       window.open('https://wa.me/'+String(dd.phone).replace(/\D/g,'')+'?text='+encodeURIComponent(msg),'_blank','noopener');
     }else if(what==='done'){
       const {error}=await db.from('bookings').update({status:'realizada'}).eq('id',b.id);if(error)throw error;
