@@ -5,6 +5,7 @@
 --  2. Máximo 40 reservas web en 10 minutos en total (freno contra bots).
 --  3. Un valor informado nunca puede ser menor a $15.000.
 --  4. Una reserva web no puede marcarse como "WhatsApp" ni como "Precio negociado".
+--  5. Desde la web solo se puede elegir Efectivo o Tarjeta a bordo ("Paga B&Y" lo marca solo el equipo).
 
 create or replace function public.check_booking_insert()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -22,6 +23,9 @@ begin
   end if;
   if coalesce(new.comments, '') ilike '%precio negociado%' then
     raise exception 'Texto no permitido en comentarios';
+  end if;
+  if new.payment is not null and new.payment not in ('Efectivo', 'Tarjeta a bordo') then
+    raise exception 'Forma de pago no permitida';
   end if;
   if new.fare is not null and new.fare < 15000 then
     raise exception 'Valor fuera de rango';

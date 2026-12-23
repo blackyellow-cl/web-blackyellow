@@ -45,6 +45,8 @@ async function sendRatings(b, rows) {
   return { sent, why };
 }
 
+const PBY = b => /online|paga b&y|transferencia/i.test(b.payment || '');
+
 async function send(to, subject, html, replyTo, tries = 0) {
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -114,14 +116,14 @@ function tripTableL(b, L) {
   return `<table style="border-collapse:collapse;font-size:14px">
 ${row(t.svc, tv(L, b.service))}${row(t.veh, tv(L, b.vehicle))}${b.direction ? row(t.dir, tv(L, b.direction)) : ''}${b.flight ? row(t.fl, b.flight) : ''}
 ${row(t.from, b.origin)}${row(t.to, b.destination)}${row(t.date, fdate(b.trip_date))}${row(t.time, b.trip_time)}
-${row(t.pax, b.pax)}${row(t.bags, b.bags)}${row(t.fare, money)}${b.payment ? row(t.pay, tv(L, b.payment)) : ''}</table>`;
+${row(t.pax, b.pax)}${row(t.bags, b.bags)}${row(t.fare, money)}${b.payment ? row(t.pay, PBY(b) ? ({ es: 'Pagado (no se cobra a bordo)', en: 'Paid (nothing to pay on board)', pt: 'Pago (nada a pagar a bordo)' })[L] || 'Pagado' : tv(L, b.payment)) : ''}</table>`;
 }
 
 function tripTable(b) {
   return `<table style="border-collapse:collapse;font-size:14px">
 ${row('Servicio', b.service)}${row('Vehículo', b.vehicle)}${b.direction ? row('Trayecto', b.direction) : ''}${b.flight ? row('N° de vuelo', b.flight) : ''}
 ${row('Desde', b.origin)}${row('Hacia', b.destination)}${row('Fecha', fdate(b.trip_date))}${row('Hora', b.trip_time)}
-${row('Pasajeros', b.pax)}${row('Maletas', b.bags)}${row('Valor', clp(b.fare))}${b.payment ? row('Pago', b.payment) : ''}</table>`;
+${row('Pasajeros', b.pax)}${row('Maletas', b.bags)}${row('Valor', clp(b.fare))}${b.payment ? row('Pago', PBY(b) ? 'Paga B&Y (pagado online)' : b.payment) : ''}</table>`;
 }
 
 export default async (req) => {
@@ -206,7 +208,7 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
       // correo al conductor con los datos del pasajero
       let driverSent = false;
       if (d.email) {
-        const di = `<p style="font-size:15px;color:#333">Hola ${esc(d.name)}, tienes un servicio asignado. Estos son los datos del pasajero:</p>
+        const di = `<p style="font-size:15px;color:#333">Hola ${esc(d.name)}, tienes un servicio asignado. Estos son los datos del pasajero:</p>${PBY(b) ? '<p style="font-size:16px;font-weight:700;background:#e7f7ee;color:#11643a;border-radius:10px;padding:12px 14px;margin:10px 0">Pagado por B&amp;Y: NO cobres al pasajero. Este viaje se te paga en la liquidación semanal.</p>' : ''}
 <table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row('Pasajero', b.name)}${row('Teléfono', b.phone)}${b.flight ? row('N° de vuelo', b.flight) : ''}${row('Pago', b.payment || 'No indicado')}${b.comments ? row('Comentarios', b.comments) : ''}</table>
 <h3 style="margin:0 0 6px">Servicio</h3>${tripTable(b)}
 <p style="font-size:13px;color:#6b6455;margin-top:18px">N° de reserva: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b>. Ante cualquier cambio, comunícate con la Torre de Control.</p>`;
