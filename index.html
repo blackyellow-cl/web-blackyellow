@@ -696,6 +696,11 @@ const stopsV=()=>[...document.querySelectorAll('#stops input')].map(x=>x.value.t
 const AIRRE=/aeropuerto|airport|aeroporto|\bSCL\b|arturo merino|pudahuel.*aero/i,taxiAir=()=>isTaxi()&&[$('r-orig').value,$('r-dest').value,...stopsV()].some(x=>AIRRE.test(x));
 const fromAir=()=>isAir()&&$('r-dir').value==='from';
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'-'+m+'-'+y};
+// Tarifa especial temporal: +35% para viajes entre el 24-12 a las 22:00 y el 25-12 a las 22:00 (hora del viaje)
+const SURGES=[{from:'2026-12-24T22:00',to:'2026-12-25T22:00',pct:0.35,t:{es:'Tarifa especial de Navidad (+35%)',en:'Christmas special fare (+35%)',pt:'Tarifa especial de Natal (+35%)'}}];
+const surgeAt=(d,h)=>{if(!d||!h)return null;const k=d+'T'+String(h).slice(0,5);return SURGES.find(x=>k>=x.from&&k<x.to)||null};
+const SG=(x,d,h)=>{const z=surgeAt(d,h);return z&&x?Math.round(x*(1+z.pct)/500)*500:x};
+const surgeTxt=z=>z?(z.t[document.documentElement.lang]||z.t.es):'';
 function upd(){
   $('dir-wrap').hidden=!isAir();$('fr').classList.toggle('noair',!isAir());
   const fa=fromAir(),ta=isAir()&&!fa;
@@ -713,15 +718,19 @@ function upd(){
   if(!isAir())$('r-dest').placeholder=g('exact');else{const ph=document.querySelector('#r-dest');ph.placeholder=g('destph')}
   const mu=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+', Chile');
   [['r-orig','m-orig',!fa],['r-dest','m-dest',!ta]].forEach(([i,m,on])=>{const q=v[i];$(m).hidden=!(on&&q.length>3);if(on&&q)$(m).href=mu(q)});
-  const ai=isAir()?(fa?'r-dest':'r-orig'):null,addr=ai?v[ai]:'',gc=ai&&$(ai).dataset.com&&FARE[$(ai).dataset.com]?$(ai).dataset.com:null,com0=gc||(addr?findCom(addr):null),com=(!gc&&com0==='Las Condes')?null:com0,vi=$('r-veh').selectedIndex,fbo=isAir()&&$(fa?'r-orig-t':'r-dest-t').value==='fbo',fv=com?FARE[com][vi]+(fbo?10000:0):null,fp=fv?'$'+fv.toLocaleString('es-CL'):null;window.__bk={o,de,fv,com,fa};
+  const ai=isAir()?(fa?'r-dest':'r-orig'):null,addr=ai?v[ai]:'',gc=ai&&$(ai).dataset.com&&FARE[$(ai).dataset.com]?$(ai).dataset.com:null,com0=gc||(addr?findCom(addr):null),com=(!gc&&com0==='Las Condes')?null:com0,vi=$('r-veh').selectedIndex,fbo=isAir()&&$(fa?'r-orig-t':'r-dest-t').value==='fbo',fv=com?SG(FARE[com][vi]+(fbo?10000:0),$('r-fecha').value,$('r-hora').value):null,fp=fv?'$'+fv.toLocaleString('es-CL'):null;window.__bk={o,de,fv,com,fa};
   ['w-wait','w-ret'].forEach(i=>$(i).hidden=isAir()||isTaxi());if(isTaxi()&&$('r-ret').checked)$('r-ret').checked=false;
   $('w-stops').hidden=!isTaxi();$('r-veh').options[1].disabled=isTaxi();if(isTaxi()&&$('r-veh').selectedIndex===1){$('r-veh').selectedIndex=0;v['r-veh']=$('r-veh').value}if(typeof capUpd==='function')capUpd();
   document.querySelector('label[data-i18n="81"]').classList.toggle('rq',!isTaxi());
   {const ta=taxiAir(),h=ta?g('txair')+' <button type="button" data-air>'+g('txgo')+'</button>':'';if($('e-tx').dataset.h!==h){$('e-tx').innerHTML=h;$('e-tx').dataset.h=h}$('e-tx').hidden=!ta}{const on=!isAir()&&$('r-ret').checked;$('w-rf').hidden=!on;$('w-rh').hidden=!on;if(!on)$('e-ret').hidden=true}
-  const KM=!isAir()&&!taxiAir()&&window.KMF?KMF.get():null;window.__km=KM&&KM.ok?KM:null;
+  let KM=!isAir()&&!taxiAir()&&window.KMF?KMF.get():null;
+  if(KM&&KM.ok&&(surgeAt($('r-fecha').value,$('r-hora').value)||(KM.ret&&surgeAt($('r-rf').value,$('r-rh').value)))){const d0=$('r-fecha').value,h0=$('r-hora').value,leg=SG(KM.leg,d0,h0),wait=SG(KM.wait,d0,h0),ret=KM.ret?SG(KM.ret,$('r-rf').value,$('r-rh').value):KM.ret;KM=Object.assign({},KM,{leg,wait,ret,total:leg+ret+wait})}
+  window.__km=KM&&KM.ok?KM:null;
+  const SZ=surgeAt($('r-fecha').value,$('r-hora').value)||(window.__km&&__km.ret?surgeAt($('r-rf').value,$('r-rh').value):null);
   $('i-wp').hidden=$('r-pay').value!=='Webpay (pendiente)';{const ok=isAir()?!!fv:!!window.__km,o=$('r-pay').querySelector('option[value="Webpay (pendiente)"]');if(o){o.disabled=!ok;if(!ok&&$('r-pay').value===o.value){$('r-pay').value='';v['r-pay']=''}}}
   let KMD='';if(!isAir()){$('r-fare').hidden=!(v['r-orig']&&v['r-dest']);$('r-fare').innerHTML=!KM?'':KM.pending?g('kmcalc'):!KM.ok?g('kmfail'):(()=>{const m=x=>'$'+x.toLocaleString('es-CL');KMD=g('kmgo')+': '+KM.km.toLocaleString('es-CL',{maximumFractionDigits:1})+' km'+(KM.tag?' + '+g('kmtag')+' '+m(KM.tag):'')+' = '+m(KM.leg)+(KM.ret?'<br>'+g('kmret')+': '+m(KM.ret):'')+(KM.wait?'<br>'+g('kmwait')+' '+KM.wh+' h: '+m(KM.wait):'')+'<br>'+g(isTaxi()?'kmnote2':'kmnote');return g('kmtot')+': <b>'+m(KM.total)+'</b> · '+v['r-veh']+'<span class="kmb">'+KMD+'</span>'})()}
   else{$('r-fare').hidden=false;$('r-fare').innerHTML=fp?g('fare')+': <b>'+fp+'</b> · '+v['r-veh']+' · '+com.replace(/[&<>]/g,''):g(com0==='Las Condes'&&!com?'farelc':'fareask')}
+  if(SZ&&!$('r-fare').hidden&&(fp||window.__km))$('r-fare').innerHTML+='<br><small style="color:var(--gold)">🎄 '+surgeTxt(SZ)+'</small>';
   if(o)l.push('• '+g('from')+': '+o+(!fa&&o?' ('+mu(o)+')':''));
   if(isTaxi())stopsV().forEach((x,n)=>l.push('• '+g('stop')+' '+(n+1)+': '+x));
   if(de)l.push('• '+g('to')+': '+de+(!ta&&de?' ('+mu(de)+')':''));
@@ -734,9 +743,10 @@ function upd(){
   {const e=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const fd2=x=>{if(!x)return'';const[y,m,d]=x.split('-');return d+'-'+m+'-'+y};
   const rows=[[g('svc'),v['r-tipo']],[g('veh'),v['r-veh']]];if(isAir()){const d=$('r-dir');rows.push([g('dir'),d.options[d.selectedIndex].text])}
   rows.push([g('from'),o||'—']);if(isTaxi()&&stopsV().length)rows.push([g('stops'),stopsV().join(' → ')]);rows.push([g('to'),de||'—'],[g('date'),fd2(v['r-fecha'])||'—'],[fa?g('arr'):g('time'),v['r-hora']||'—'],[g('pax'),v['r-pax']||'—'],[g('pay'),v['r-pay']?$('r-pay').options[$('r-pay').selectedIndex].text:'—']);
-  $('r-sum').innerHTML='<h3>'+e(g('sumt'))+'</h3><dl>'+rows.map(([a,b])=>'<dt>'+e(a)+'</dt><dd>'+e(b)+'</dd>').join('')+'</dl><div class="tot"><span>'+e(g('fare'))+'</span>'+(isAir()?(fp?'<b>'+e(fp)+'</b>':'<b class="q">'+e(g('fareconf'))+'</b>'):(window.__km?'<b>$'+e(__km.total.toLocaleString('es-CL'))+'</b>':'<b class="q">'+e(g('quotef'))+'</b>'))+'</div>'+(KMD?'<p class="kmb" style="margin:10px 0 0">'+KMD+'</p>':'');}
+  $('r-sum').innerHTML='<h3>'+e(g('sumt'))+'</h3><dl>'+rows.map(([a,b])=>'<dt>'+e(a)+'</dt><dd>'+e(b)+'</dd>').join('')+'</dl><div class="tot"><span>'+e(g('fare'))+'</span>'+(isAir()?(fp?'<b>'+e(fp)+'</b>':'<b class="q">'+e(g('fareconf'))+'</b>'):(window.__km?'<b>$'+e(__km.total.toLocaleString('es-CL'))+'</b>':'<b class="q">'+e(g('quotef'))+'</b>'))+'</div>'+(KMD?'<p class="kmb" style="margin:10px 0 0">'+KMD+'</p>':'')+(SZ&&(fp||window.__km)?'<p class="kmb" style="margin:8px 0 0;color:var(--gold)">🎄 '+e(surgeTxt(SZ))+'</p>':'');}
   if(isAir())l.push('• '+g('fare')+': '+(fp?fp+' ('+v['r-veh']+', '+com+')':g('fareconf')));
   else if(window.__km){const K=__km;if(K.ret)l.push('• '+g('kmret')+': '+fd($('r-rf').value)+' '+$('r-rh').value);if(K.wh)l.push('• '+g('kmwait')+': '+K.wh+' h');l.push('• '+g('kmtot')+': $'+K.total.toLocaleString('es-CL'))}
+  if(SZ&&(fp||window.__km))l.push('• '+surgeTxt(SZ));
   if(v['r-nom'])l.push(g('name')+' '+v['r-nom']+'.');
   if(v['r-tel'])l.push('• '+g('tel')+': '+(v['r-pre']||'+56')+' '+v['r-tel']);
   if(v['r-mail'])l.push('• '+g('mail')+': '+v['r-mail']);
@@ -790,6 +800,7 @@ $('r-go').addEventListener('click',async ev=>{
   const K=!air?window.__km:null;let rb=null;
   if(K){b.fare=K.leg+K.wait;const SP=isTaxi()?stopsV():[];b.comments=[SP.length?'Paradas: '+SP.map((x,n)=>(n+1)+') '+x).join(' · '):null,b.comments,'Valor por km: '+K.km.toLocaleString('es-CL',{maximumFractionDigits:1})+' km, TAG $'+K.tag.toLocaleString('es-CL')+(K.wait?' · Espera '+K.wh+' h ($'+K.wait.toLocaleString('es-CL')+')':'')+(K.ret?' · Con retorno el '+fd(val('r-rf'))+' '+val('r-rh'):'')].filter(Boolean).join('\n');
     if(K.ret){const id2=crypto.randomUUID?crypto.randomUUID():id.replace(/^.{8}/,Math.random().toString(16).slice(2,10));rb=Object.assign({},b,{id:id2,origin:b.destination,destination:b.origin,trip_date:val('r-rf'),trip_time:val('r-rh'),fare:K.ret,comments:'Retorno de la reserva '+id.slice(0,8).toUpperCase()+(val('r-obs')?'\n'+val('r-obs'):'')})}}
+  {const z1=surgeAt(b.trip_date,b.trip_time);if(z1&&b.fare)b.comments=[b.comments,'Tarifa especial +'+Math.round(z1.pct*100)+'% (24-12 22:00 a 25-12 22:00)'].filter(Boolean).join('\n');if(rb){const z2=surgeAt(rb.trip_date,rb.trip_time);if(z2)rb.comments=[rb.comments,'Tarifa especial +'+Math.round(z2.pct*100)+'% (24-12 22:00 a 25-12 22:00)'].filter(Boolean).join('\n')}}
   const ME=window.__me;if(ME&&ME.id)b.user_id=ME.id;
   const CO=window.__co;if(CO&&$('co-on')&&$('co-on').checked){if((CO.cost_centers||[]).length&&!$('co-cc').value){$('co-cc').focus();$('co-i').textContent={es:'Elige un centro de costo.',en:'Choose a cost center.',pt:'Escolha um centro de custo.'}[document.documentElement.lang]||'Elige un centro de costo.';return}
     b.company_id=CO.id;b.cost_center=$('co-cc').value||null;if(CO.billing==='mensual')b.payment='Factura mensual (empresa)';if(rb){rb.company_id=b.company_id;rb.cost_center=b.cost_center;rb.payment=b.payment}}
