@@ -87,6 +87,22 @@ const TX = {
     vT:'Seu comprovante está pronto', vS:'Seu comprovante de despesas está pronto', vP:(n,d)=>`Olá ${n}, o comprovante da sua viagem de ${d} já está disponível.`, vB:'Baixar em Minha conta', vH:'Entre em Minha conta, encontre a viagem em "Minhas viagens" e toque em "Baixar comprovante".',
     nT:'Pedido de comprovante', nS:'Sobre seu pedido de comprovante', nP:(n,d)=>`Olá ${n}, não foi possível emitir o comprovante da viagem de ${d}. Fale conosco pelo WhatsApp +56 9 5016 0664 ou responda este e-mail.` }
 };
+// Punto de encuentro en el aeropuerto SCL (retiros desde el aeropuerto)
+const MEET = {
+  es: { t: 'Dónde encontrar a tu conductor', nat: 'Vuelos nacionales: sal por la Puerta 3 y dirígete a Expreso 1.', int: 'Vuelos internacionales: sal por la Puerta 5 y dirígete a Expreso 1.', fbo: 'Tu conductor te esperará en Aviasur - FBO - AeroCardal.',
+    s: ['Cuando aterrices, escríbele a tu conductor por el chat de tu viaje.', 'Avísale cuando ya tengas tu equipaje y vayas saliendo.', 'Tu conductor sigue tu vuelo y te espera hasta 30 minutos desde el aterrizaje. Si te demoras en migraciones o equipaje, avísale por el chat.'] },
+  en: { t: 'Where to meet your driver', nat: 'Domestic flights: exit through Door 3 and head to Expreso 1.', int: 'International flights: exit through Door 5 and head to Expreso 1.', fbo: 'Your driver will wait for you at Aviasur - FBO - AeroCardal.',
+    s: ['Once you land, message your driver in your trip chat.', 'Let them know when you have your luggage and are on your way out.', 'Your driver tracks your flight and waits up to 30 minutes after landing. If immigration or baggage claim takes longer, let them know in the chat.'] },
+  pt: { t: 'Onde encontrar seu motorista', nat: 'Voos nacionais: saia pela Porta 3 e vá até o Expreso 1.', int: 'Voos internacionais: saia pela Porta 5 e vá até o Expreso 1.', fbo: 'Seu motorista vai esperar você na Aviasur - FBO - AeroCardal.',
+    s: ['Quando pousar, escreva ao seu motorista pelo chat da viagem.', 'Avise quando já estiver com a bagagem e saindo.', 'Seu motorista acompanha o seu voo e espera até 30 minutos após o pouso. Se demorar na imigração ou na bagagem, avise pelo chat.'] }
+};
+const airPick = b => b.service === 'Aeropuerto' && /desde/i.test(b.direction || '');
+const meetBlock = (b, L) => {
+  if (!airPick(b)) return '';
+  const m = MEET[L] || MEET.es, o = String(b.origin || ''), where = /FBO|Aviasur/i.test(o) ? m.fbo : /Internacional/i.test(o) ? m.int : m.nat;
+  return `<div style="background:#fbf6ea;border:1px solid #e8d3a0;border-radius:10px;padding:12px 14px;margin:14px 0"><p style="margin:0 0 6px;font-weight:700;color:#1a1814">📍 ${esc(m.t)}</p><p style="margin:0 0 8px;color:#333">${esc(where)}</p><ol style="margin:0;padding-left:20px;color:#333">${(/FBO|Aviasur/i.test(o) ? m.s.slice(0, 1).concat(m.s.slice(2)) : m.s).map(x => `<li style="margin:2px 0">${esc(x)}</li>`).join('')}</ol></div>`;
+};
+
 const RT = {
   es: { s:'¿Cómo estuvo tu viaje?', t:'¿Cómo estuvo tu viaje?', p:(n,d,dr)=>`Hola ${n}, gracias por viajar con Black & Yellow. ¿Cómo estuvo tu traslado del ${d}${dr?' con '+dr:''}? Tu opinión nos ayuda a mejorar y nos toma 10 segundos.`, b:'Valorar mi viaje', h:'Toca una estrella para empezar.' },
   en: { s:'How was your trip?', t:'How was your trip?', p:(n,d,dr)=>`Hi ${n}, thank you for riding with Black & Yellow. How was your transfer on ${d}${dr?' with '+dr:''}? Your feedback helps us improve and takes 10 seconds.`, b:'Rate my trip', h:'Tap a star to start.' },
@@ -228,7 +244,7 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       const L = lng(b), t = TX[L];
       const inner = `<p style="font-size:15px;color:#333">${esc(t.okP(b.name))}</p>
 <table style="border-collapse:collapse;font-size:15px;margin:10px 0 18px">${row(t.drv, d.name)}${row(t.tel, d.phone)}${d.vehicle ? row(t.veh, d.vehicle) : ''}${d.plate ? row(t.plate, d.plate) : ''}</table>
-${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
+${meetBlock(b, L)}${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
 <p style="font-size:13px;color:#6b6455;margin-top:18px">${t.ref}: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b> · ${t.help}</p>`;
       if (/@/.test(b.email || '')) {
         await send(b.email, `${t.okS} · ${fdate(b.trip_date)} ${b.trip_time}`, shellL(L, t.okT, inner), process.env.NOTIFY_TO);
@@ -268,7 +284,7 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
         en: { s: 'Your driver is on the way', p: `Hi ${b.name.split(' ')[0]}, ${d.name} is on the way to pick you up${d.vehicle ? ' in a ' + d.vehicle : ''}${d.plate ? ' (plate ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? 'Your driver will wait up to 30 minutes after your flight lands. If you need more time (for example at immigration or baggage claim), message your driver in your trip chat.' : 'You have a 15-minute courtesy wait from your booking time.', b: 'Track my trip live' },
         pt: { s: 'Seu motorista está a caminho', p: `Olá ${b.name.split(' ')[0]}, ${d.name} já está a caminho para buscar você${d.vehicle ? ' em um ' + d.vehicle : ''}${d.plate ? ' (placa ' + d.plate + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? 'Seu motorista vai esperar até 30 minutos após o pouso do seu voo. Se precisar de mais tempo (por exemplo, na imigração ou na retirada de bagagem), escreva ao motorista pelo chat da viagem.' : 'Você tem 15 minutos de espera de cortesia a partir do horário da sua reserva.', b: 'Acompanhar minha viagem' } }[L] || null;
       const t = T || { s: 'Tu conductor va en camino', p: '', c: '', b: 'Ver mi viaje' };
-      const inner = `<p style="font-size:16px;color:#333">${esc(t.p)}</p>${t.c ? `<p style="font-size:14px;color:#6b6455">${esc(t.c)}</p>` : ''}${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, t.b)}`;
+      const inner = `<p style="font-size:16px;color:#333">${esc(t.p)}</p>${t.c ? `<p style="font-size:14px;color:#6b6455">${esc(t.c)}</p>` : ''}${meetBlock(b, L)}${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, t.b)}`;
       try { await send(b.email, t.s, shellL(L, t.s, inner), process.env.NOTIFY_TO); } catch (e) { console.error('enroute', e); }
       try { await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ enroute_sent: true }), headers: { Prefer: 'return=minimal' } }); } catch (e) { }
       return json(200, { ok: true });
