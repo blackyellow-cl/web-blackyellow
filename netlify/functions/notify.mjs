@@ -282,6 +282,24 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
       return json(200, { ok: true, sent, why, again: !(ins || []).length });
     }
 
+    // El cliente canceló desde la web (Mi viaje o Mi cuenta) → aviso al equipo, al conductor y confirmación al cliente
+    if (body.action === 'client_cancel') {
+      if (b.status !== 'cancelada' || !/Cancelada por el cliente desde la web/.test(b.comments || '') || b.cancel_mail_sent) return json(200, { ok: true, skipped: true });
+      await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ cancel_mail_sent: true }), headers: { Prefer: 'return=minimal' } });
+      const ref = b.id.slice(0, 8).toUpperCase(), line = (String(b.comments).match(/Cancelada por el cliente desde la web[^\n]*/) || [''])[0];
+      const refund = /corresponde reembolso total/.test(line), noref = /no corresponde reembolso/.test(line);
+      const det = `Reserva N° ${ref} · ${esc(b.trip_date)} ${esc(b.trip_time)}<br>Cliente: ${esc(b.name)} · ${esc(b.phone)}<br>${esc(b.origin)} → ${esc(b.destination)}<br>Pago: ${esc(b.payment || '—')}`;
+      try { await send(process.env.NOTIFY_TO, `Reserva cancelada por el cliente · N° ${ref}`, shellL('es', 'Reserva cancelada por el cliente', `<p style="color:#333">${esc(line)}</p><p style="color:#333">${det}</p>${refund ? '<p style="color:#333"><b>Recuerda hacer el reembolso total en el portal de Transbank (o por transferencia si pagó así).</b></p>' : ''}${btn(`${SITE}/admin`, 'Abrir el panel')}`)); } catch (e) { console.error('cc team', e); }
+      if (b.driver?.email) { try { await send(b.driver.email, `Servicio cancelado · ${esc(b.trip_date)} ${esc(b.trip_time)}`, shellL('es', 'Servicio cancelado', `<p style="font-size:16px;color:#333">Hola ${esc(b.driver.name.split(' ')[0])}, el cliente canceló este servicio. Ya no tienes que realizarlo.</p><p style="color:#333">${det}</p>`)); } catch (e) { console.error('cc drv', e); } }
+      if (/@/.test(b.email || '')) {
+        const L = lng(b), T = { es: ['Tu reserva fue cancelada', `Cancelamos tu reserva N° ${ref} del ${b.trip_date} a las ${b.trip_time}.`, refund ? 'Te reembolsaremos el valor total al mismo medio de pago; el plazo depende de tu banco.' : noref ? 'Como la cancelaste con menos de 2 horas de anticipación, según nuestras condiciones no corresponde reembolso.' : 'No tiene ningún costo para ti.'],
+          en: ['Your booking was cancelled', `We cancelled your booking No. ${ref} on ${b.trip_date} at ${b.trip_time}.`, refund ? 'We will refund the full amount to your original payment method; timing depends on your bank.' : noref ? 'Since it was cancelled less than 2 hours before, no refund applies under our terms.' : 'There is no charge to you.'],
+          pt: ['Sua reserva foi cancelada', `Cancelamos sua reserva Nº ${ref} de ${b.trip_date} às ${b.trip_time}.`, refund ? 'Reembolsaremos o valor total no mesmo meio de pagamento; o prazo depende do seu banco.' : noref ? 'Como foi cancelada com menos de 2 horas de antecedência, de acordo com nossas condições não há reembolso.' : 'Não há nenhum custo para você.'] }[L] || [];
+        try { await send(b.email, T[0], shellL(L, T[0], `<p style="font-size:16px;color:#333">${esc(T[1])}</p><p style="color:#333">${esc(T[2])}</p>${btn(`${SITE}/condiciones`, L === 'en' ? 'Terms of service' : L === 'pt' ? 'Condições do serviço' : 'Condiciones del servicio')}`), process.env.NOTIFY_TO); } catch (e) { console.error('cc client', e); }
+      }
+      return json(200, { ok: true });
+    }
+
     // El conductor marcó "Pasajero no se presentó" (cumplida la espera de cortesía: 15 min en ciudad, 30 min desde el aterrizaje en aeropuerto) → aviso al equipo
     if (body.action === 'noshow') {
       if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
