@@ -122,6 +122,8 @@ function setL(l){L=l;try{localStorage.setItem('by-lang',l)}catch(x){}document.do
   document.querySelectorAll('.lg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));last?show():form()}
 document.querySelectorAll('.lg button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.l)));
 setL(L);
+// Desde "Mi cuenta": abre el viaje directo, sin volver a escribir los datos
+{try{const k=JSON.parse(sessionStorage.getItem('by-trip')||'null');if(k&&k.r===refV&&/^\d{4}$/.test(k.d)){sessionStorage.removeItem('by-trip');const d=document.getElementById('d');if(d){d.value=k.d;look()}}}catch(x){}}
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
 </body>

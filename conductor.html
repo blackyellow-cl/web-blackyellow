@@ -217,7 +217,8 @@ function renderDet(t){
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="banner b-loc" id="locmsg">📍 Compartiendo tu ubicación con la Torre de Control y el pasajero mientras dure el servicio. Mantén la app abierta.</div>';
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="chat"><h4>💬 Chat con el pasajero</h4><div class="msgs" id="msgs"><p class="empty" style="padding:8px">Sin mensajes aún.</p></div><div class="quick">'+QUICK.map(q=>'<button type="button" class="sm" data-q="'+e(q)+'">'+e(q)+'</button>').join('')+'</div><form id="cf" class="cf"><input id="ci" maxlength="500" placeholder="Escribe un mensaje" aria-label="Mensaje para el pasajero" autocomplete="off"><button class="gold" aria-label="Enviar">Enviar</button></form></div>';
     if(!t.accepted_at&&!st)h+='<button type="button" class="gold big" id="acc">Aceptar servicio</button>';
-    else if(NEXT[st])h+='<button type="button" class="gold big" id="nx" data-s="'+NEXT[st][0]+'">'+NEXT[st][1]+'</button>';
+    else if(NEXT[st]){const early=NEXT[st][0]!=='en_camino'&&Date.now()<bookedAt(t)-10*60e3,from=new Date(bookedAt(t)-10*60e3).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'});
+      h+=early?'<button type="button" class="gold big" disabled style="opacity:.55">'+NEXT[st][1]+'</button><p style="color:var(--dim);font-size:13px;text-align:center;margin:6px 0 0">Podrás marcar tu llegada desde las '+e(from)+' (10 minutos antes del servicio).</p>':'<button type="button" class="gold big" id="nx" data-s="'+NEXT[st][0]+'">'+NEXT[st][1]+'</button>'}
     h+='<p class="err" id="d-err" role="alert"></p>';
   }
   const keep=$('ci')?$('ci').value:'',kf=document.activeElement&&document.activeElement.id==='ci';
@@ -228,7 +229,7 @@ function renderDet(t){
     if(s==='finalizado'&&!confirm('¿Finalizar el viaje? Se marcará como realizado.'))return;
     if(s==='en_camino')await askLoc();
     nx.disabled=true;const {error}=await db.rpc('driver_state',{p_id:t.id,p_state:s});
-    if(error){$('d-err').textContent=/activo/.test(error.message)?'Este servicio ya no está activo. Revisa con la Torre de Control.':'No se pudo actualizar. Revisa tu conexión.';nx.disabled=false;return}
+    if(error){$('d-err').textContent=/temprano/.test(error.message)?'Aún es muy temprano: podrás marcar tu llegada desde 10 minutos antes de la hora del servicio.':/activo/.test(error.message)?'Este servicio ya no está activo. Revisa con la Torre de Control.':'No se pudo actualizar. Revisa tu conexión.';nx.disabled=false;return}
     const {data:{session}}=await db.auth.getSession();
     if(s==='en_camino'||s==='finalizado')fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:s==='en_camino'?'enroute':'done'})}).catch(()=>{});
     if(s==='llegue'){const u=arriveMsg(t);await load();location.href=u;return}
