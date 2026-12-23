@@ -399,7 +399,7 @@ async function loadDrivers(){
 }
 function renderDrivers(){
   const sb='min-height:34px;padding:4px 10px;font-size:13px';
-  const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td style="white-space:nowrap;font-weight:700;color:var(--gold)">'+(d.mobile?'Móvil '+e(d.mobile):'<span style="color:var(--dim);font-weight:400">—</span>')+'</td><td><button class="dlink" type="button" data-open="'+d.id+'" title="Ver datos e historial">'+e(d.name)+'</button></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
+  const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td style="white-space:nowrap;font-weight:700;color:var(--gold)">'+(d.mobile?'Móvil '+e(d.mobile)+(d.active?'':'<br><small style="color:var(--dim);font-weight:400">(anterior)</small>'):'<span style="color:var(--dim);font-weight:400">—</span>')+'</td><td><button class="dlink" type="button" data-open="'+d.id+'" title="Ver datos e historial">'+e(d.name)+'</button></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
     '<td style="white-space:nowrap">'+(d.active&&d.email?'<button class="btn gold" type="button" data-inv="'+d.id+'" style="'+sb+'" title="Le llega un correo para crear su contraseña de la app">Enviar acceso a la app</button> ':'')+'<button class="btn" type="button" data-ed="'+d.id+'" style="'+sb+'">Editar</button> <button class="btn red" type="button" data-rm="'+d.id+'" style="'+sb+'">Eliminar</button></td></tr>';
   const ed=d=>'<tr style="background:#1d1a14"><td></td><td><input data-k="name" value="'+e(d.name)+'" aria-label="Nombre" style="min-width:140px;min-height:34px"></td><td><input data-k="phone" value="'+e(d.phone)+'" aria-label="Teléfono" style="min-width:120px;min-height:34px"></td>'+
     '<td><select data-k="vehicle_type" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td>'+
@@ -450,12 +450,12 @@ dd.addEventListener('click',ev=>{if(ev.target===dd)dd.close()});
 $('dd-mo').addEventListener('change',loadDriverTrips);
 $('dd-f').addEventListener('submit',async ev=>{ev.preventDefault();
   const mv=$('dd-mv').value===''?null:parseInt($('dd-mv').value,10);if(mv!==null&&!(mv>0)){toast('Número de móvil no válido');return}
-  if(mv&&drivers.some(x=>x.id!==DDID&&+x.mobile===mv)){toast('El móvil '+mv+' ya está asignado a '+drivers.find(x=>x.id!==DDID&&+x.mobile===mv).name);return}
+  {const o=mv&&$('dd-a').checked?drivers.find(x=>x.id!==DDID&&x.active&&+x.mobile===mv):null;if(o){toast('El móvil '+mv+' lo tiene '+o.name+' (activo). Desactiva primero a uno de los dos.');return}}
   const row={mobile:mv,name:$('dd-n').value.trim(),phone:$('dd-p').value.trim(),vehicle_type:$('dd-k').value,vehicle:$('dd-v').value.trim()||null,plate:$('dd-l').value.trim().toUpperCase()||null,email:$('dd-m').value.trim()||null,active:$('dd-a').checked};
   if(!row.name||!row.phone){toast('Nombre y teléfono son obligatorios');return}
   if(row.email&&!$('dd-m').checkValidity()){toast('Correo no válido');return}
   $('dd-s').disabled=true;const {error}=await db.from('drivers').update(row).eq('id',DDID);$('dd-s').disabled=false;
-  if(error){toast(/mobile/i.test(error.message||'')?(/duplicate|unique/i.test(error.message)?'Ese número de móvil ya existe':'Falta activar el número de móvil en la base de datos (SQL 25)'):'No se pudo guardar');return}
+  if(error){toast(/mobile/i.test(error.message||'')?(/duplicate|unique/i.test(error.message)?'Ese número de móvil ya lo tiene un conductor activo':'Falta activar el número de móvil en la base de datos (SQL 25)'):'No se pudo guardar');return}
   toast('Conductor actualizado');await loadDrivers();loadBookings();const d=drivers.find(x=>x.id===DDID);if(d)$('dd-t').innerHTML=e(d.name)+'<small>'+e([d.vehicle_type||'Sedán',d.vehicle,d.plate].filter(Boolean).join(' · '))+(d.active?'':' · inactivo')+'</small>'});
 async function loadDriverTrips(){
   const v=$('dd-mo').value,t=new Date();let a,b;
@@ -489,16 +489,16 @@ function renderDriverTrips(){
 $('df').addEventListener('submit',async ev=>{
   ev.preventDefault();
   const mv=parseInt($('dmv').value,10);if(!(mv>0)){toast('Indica el número de móvil');$('dmv').focus();return}
-  if(drivers.some(x=>+x.mobile===mv)){toast('El móvil '+mv+' ya está asignado a '+drivers.find(x=>+x.mobile===mv).name);$('dmv').focus();return}
+  {const o=drivers.find(x=>x.active&&+x.mobile===mv);if(o){toast('El móvil '+mv+' lo tiene '+o.name+'. Si ya no trabaja con ustedes, desactívalo en su ficha y vuelve a agregar.');$('dmv').focus();return}}
   const row={mobile:mv,name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle_type:$('dk').value,vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null,email:$('dm').value.trim()||null};
   const {error}=await db.from('drivers').insert(row);
-  if(error){toast(/mobile/i.test(error.message||'')?(/duplicate|unique/i.test(error.message)?'Ese número de móvil ya existe':'Falta activar el número de móvil en la base de datos (SQL 25)'):'No se pudo agregar');return}
+  if(error){toast(/mobile/i.test(error.message||'')?(/duplicate|unique/i.test(error.message)?'Ese número de móvil ya lo tiene un conductor activo':'Falta activar el número de móvil en la base de datos (SQL 25)'):'No se pudo agregar');return}
   $('df').reset();toast('Conductor agregado');loadDrivers();
 });
 
 let BK=[],OPEN=new Set();
 const dLabel=x=>(x.mobile?'Móvil '+x.mobile+' · ':'')+x.name+' · '+(x.vehicle_type||'Sedán')+(x.plate?' · '+x.plate:'');
-const drvId=v=>{v=(v||'').trim().toLowerCase();if(!v)return '';{const n=v.match(/^(?:m[oó]vil\s*)?(\d+)$/);if(n){const d=drivers.find(x=>String(x.mobile||'')===n[1]);if(d)return d.id}}const m=drivers.find(x=>dLabel(x).toLowerCase()===v)||drivers.filter(x=>x.active&&dLabel(x).toLowerCase().includes(v)).sort((a,b)=>a.name.length-b.name.length)[0];return m?m.id:''};
+const drvId=v=>{v=(v||'').trim().toLowerCase();if(!v)return '';{const n=v.match(/^(?:m[oó]vil\s*)?(\d+)$/);if(n){const d=drivers.find(x=>x.active&&String(x.mobile||'')===n[1]);if(d)return d.id}}const m=drivers.find(x=>dLabel(x).toLowerCase()===v)||drivers.filter(x=>x.active&&dLabel(x).toLowerCase().includes(v)).sort((a,b)=>a.name.length-b.name.length)[0];return m?m.id:''};
 const DOW=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const dayLabel=d=>{const t=today(),[y,m,dd]=d.split('-').map(Number),dt=new Date(y,m-1,dd),td=new Date(t),tm=new Date(td);tm.setDate(td.getDate()+1);
   const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
