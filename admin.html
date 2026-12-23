@@ -631,7 +631,7 @@ function tripText(b){const d=drivers.find(x=>x.id===b.driver_id)||b.driver||null
     '🛣️ '+(b.direction||b.service||'')+' · '+(b.vehicle||''),'📍 Desde: '+(b.origin||''),'🏁 Hacia: '+(b.destination||''),
     '👤 Pasajero: '+(b.name||'')+' · '+(b.phone||''),'👥 '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
   if(b.fare)L.push('💰 Valor: '+clp(b.fare)+(b.payment?(PAGA_BY(b)?' · PAGADO POR B&Y – NO cobrar al pasajero':' · Cobrar: '+b.payment):''));
-  if(b.comments)L.push('📝 '+String(b.comments).replace(/\n+/g,' · '));
+  {const c=String(b.comments||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^(Modificada|Retarificado|Tarifa especial|Valor por km|Pasajero no se presentó|Cancelada)/i.test(x)).join(' · ');if(c)L.push('📝 '+c)}
   if(d&&d.name)L.push('','🧑‍✈️ Conductor: '+(d.mobile?'Móvil '+d.mobile+' · ':'')+d.name+(d.vehicle?' · '+d.vehicle:'')+(d.plate?' · '+d.plate:''));
   return L.join('\n')}
 async function copyTrip(b){const t=tripText(b);
