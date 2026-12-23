@@ -5,6 +5,8 @@
 //   NOTIFY_TO                  correo que recibe las reservas (ej. reservasblackyellow@gmail.com)
 //   MAIL_FROM                  remitente verificado en Resend (ej. "Black & Yellow <reservas@blackyellow.cl>")
 
+import { buildPdf, closeMonth, monthTrips, pdfName } from '../lib/comisiones.mjs';
+
 const SB_URL = 'https://xgbqatipekvydhgsvezu.supabase.co';
 const SITE = 'https://blackyellow.cl';
 
@@ -157,6 +159,23 @@ export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
   let body; try { body = await req.json(); } catch { return json(400, { error: 'json' }); }
+
+  // Informe de comisiones (solo administradores): descargar PDF, enviarlo a un conductor o cerrar el mes completo
+  if (['commission_pdf', 'commission_send', 'close_month'].includes(body.action)) {
+    if (!(await isAdmin(req))) return json(403, { error: 'forbidden' });
+    const month = String(body.month || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return json(400, { error: 'month' });
+    try {
+      if (body.action === 'close_month') return json(200, await closeMonth(month, { force: !!body.force }));
+      const id = String(body.driver || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json(400, { error: 'driver' });
+      if (body.action === 'commission_send') { const r = await closeMonth(month, { force: true, onlyDriver: id, adminCopy: false }); return json(200, r); }
+      const [d] = await sb(`/rest/v1/drivers?id=eq.${id}&select=id,name,phone,email,vehicle,plate,vehicle_type`);
+      if (!d) return json(404, { error: 'driver' });
+      const pdf = await buildPdf(d, month, await monthTrips(month, id));
+      return new Response(pdf, { status: 200, headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(pdfName(d, month))}` } });
+    } catch (e) { console.error('commission', e); return json(500, { error: 'No se pudo generar el informe' }); }
+  }
 
   // Solicitud de cuenta empresa desde blackyellow.cl/empresas
   if (body.action === 'lead') {

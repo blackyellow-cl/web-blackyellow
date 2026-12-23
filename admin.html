@@ -309,7 +309,8 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 </div>
 <h3 style="margin:8px 0 6px;font-size:17px">Comisión del mes <small style="font-weight:400;color:var(--dim)">(del 1 al último día)</small></h3>
 <p class="count" id="rinfo"></p>
-<div style="overflow-x:auto"><table><thead><tr><th>Conductor</th><th>Servicios</th><th>Efectivo</th><th>Tarjeta (POS)</th><th>Pagó B&amp;Y</th><th>Total</th><th>Comisión 13% <small style="font-weight:400;color:var(--dim)">(se descuenta a fin de mes)</small></th><th>Valoración</th></tr></thead><tbody id="rt"></tbody></table></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Conductor</th><th>Servicios</th><th>Efectivo</th><th>Tarjeta (POS)</th><th>Pagó B&amp;Y</th><th>Total</th><th>Comisión 13% <small style="font-weight:400;color:var(--dim)">(se descuenta a fin de mes)</small></th><th>Valoración</th><th>Informe PDF</th></tr></thead><tbody id="rt"></tbody></table></div>
+<div class="bar" style="margin-top:10px;align-items:center"><button class="btn gold" type="button" id="rclose">Cerrar mes y enviar informes</button><span class="count" id="rcinfo">El cierre se hace solo al terminar el último día del mes. Usa este botón solo si necesitas adelantarlo o reenviar.</span></div>
 <h3 style="margin:26px 0 8px;font-size:17px">Valoraciones del mes <span class="count" id="rvinfo"></span></h3>
 <style>.rvt{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.rvt button{border:1px solid var(--line);background:transparent;color:var(--text,#eee);border-radius:999px;padding:6px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer}.rvt button[aria-pressed=true]{background:var(--gold);color:#111;border-color:var(--gold)}.rvt button small{opacity:.7;font-weight:500;margin-left:4px}.rvp{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;font-size:13px;color:var(--dim)}.rvp button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:8px;padding:5px 10px;font-family:inherit;cursor:pointer}.rvp button:disabled{opacity:.35;cursor:default}.tcorp{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:linear-gradient(135deg,#f4f6f8,#b9c0c9 60%,#eef0f3);color:#16181c;white-space:nowrap}.tpart{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim);white-space:nowrap}</style>
 <div class="rvt" id="rvtabs" role="group" aria-label="Filtrar por estrellas"></div>
@@ -685,7 +686,7 @@ async function loadWeek(){
   if(error&&NOSHOW){NOSHOW=false;return loadWeek()}
   if(error){toast('Error al cargar la semana');return}
   wkData=data.filter(BYPAYS);const by={};
-  wkData.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,n:0,total:0});o.n++;o.total+=x.fare||0});
+  wkData.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,id:x.driver_id,n:0,total:0});o.n++;o.total+=x.fare||0});
   const rows=Object.values(by).sort((p,q)=>q.total-p.total),m=v=>'$'+Math.round(v).toLocaleString('es-CL'),tot=rows.reduce((s,o)=>s+o.total,0);
   $('wk-i').textContent=wkData.length?wkData.length+' viajes pagados por B&Y en la semana. Se paga el total de cada viaje, también cuando el pasajero no se presentó; la comisión se descuenta a fin de mes.':'No hay viajes pagados por B&Y en esta semana.';
   $('wk-t').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td><b>'+m(o.total)+'</b></td></tr>').join('')+'<tr><th>Total</th><th>'+wkData.length+'</th><th>'+m(tot)+'</th></tr>':'<tr><td colspan="3" style="color:var(--dim)">Sin viajes pagados por B&Y.</td></tr>';
@@ -699,6 +700,20 @@ $('wk-x').addEventListener('click',async()=>{await loadWeek();const [a]=wkRange(
 const mRange=()=>{const m=$('rm').value,[y,mm]=m.split('-').map(Number),n=new Date(y,mm,1);return [m+'-01',n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-01',$('rm').selectedOptions[0].textContent]};
 let rep={rows:[],trips:[]};
 let RVD=[],rvTab='all',rvPage=0;const RVN=5;
+let CLOS={};
+async function comCall(body){const {data:{session}}=await db.auth.getSession();return fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify(body)})}
+document.addEventListener('click',async ev=>{
+  const dl=ev.target.closest('[data-cpdf]'),sd=ev.target.closest('[data-csend]'),cl=ev.target.closest('#rclose');if(!dl&&!sd&&!cl)return;
+  const month=$('rm').value,mn=$('rm').selectedOptions[0].textContent,btn=dl||sd||cl;
+  if(dl){btn.disabled=true;try{const r=await comCall({action:'commission_pdf',month,driver:dl.dataset.cpdf});if(!r.ok)throw 0;const bl=await r.blob(),cd=r.headers.get('content-disposition')||'',fn=decodeURIComponent((cd.match(/filename\*=UTF-8''([^;]+)/)||[])[1]||'Comisiones.pdf');const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(x){toast('No se pudo generar el PDF')}btn.disabled=false;return}
+  if(sd){const d=drivers.find(x=>x.id===sd.dataset.csend);if(!d)return;if(!d.email){toast(d.name+' no tiene correo: descarga el PDF y envíaselo tú');return}
+    if(!confirm('¿Enviar a '+d.name+' ('+d.email+') el informe de comisiones de '+mn+'?'))return;btn.disabled=true;
+    try{const r=await comCall({action:'commission_send',month,driver:d.id});const j=await r.json().catch(()=>({}));if(!r.ok)throw 0;toast(j.sent?'Informe enviado a '+d.name:'No se pudo enviar el correo');loadReport()}catch(x){toast('No se pudo enviar el informe')}btn.disabled=false;return}
+  if(cl){const again=Object.keys(CLOS).length;const force=again?confirm('Este mes ya tiene informes enviados.\n\nAceptar: reenviar a TODOS los conductores.\nCancelar: enviar solo a los que faltan.'):false;
+    if(!confirm('¿Cerrar '+mn+' y enviar el informe de comisiones en PDF a cada conductor con servicios'+(force?' (reenviando a todos)':'')+'?\n\nTe llegará una copia con todos los informes.'))return;
+    btn.disabled=true;toast('Generando y enviando informes…');
+    try{const r=await comCall({action:'close_month',month,force});const j=await r.json().catch(()=>({}));if(!r.ok)throw 0;toast('Listo: '+(j.sent||0)+' informes enviados'+(j.skipped?', '+j.skipped+' ya estaban enviados':'')+(j.noEmail&&j.noEmail.length?'. Sin correo: '+j.noEmail.join(', '):''));loadReport()}catch(x){toast('No se pudo cerrar el mes')}btn.disabled=false}
+});
 function renderRV(){
   if(!RATINGS){$('rvtabs').innerHTML='';$('rvpager').innerHTML='';$('rv').innerHTML='<tr><td colspan="8" style="color:var(--dim)">Falta activar las valoraciones en la base de datos.</td></tr>';return}
   const cnt=k=>k==='all'?RVD.length:RVD.filter(o=>o.r.stars===k).length;
@@ -711,6 +726,7 @@ function renderRV(){
 document.addEventListener('click',ev=>{const t=ev.target.closest('#rvtabs button');if(t){rvTab=t.dataset.k==='all'?'all':+t.dataset.k;rvPage=0;renderRV();return}const p=ev.target.closest('#rvpager button');if(p&&!p.disabled){rvPage+=+p.dataset.p;renderRV()}});
 async function loadReport(){
   const [a,b,mn]=mRange();
+  CLOS={};try{const {data:cl}=await db.from('month_closures').select('driver_id,sent_at,emailed').eq('month',$('rm').value);(cl||[]).forEach(c=>CLOS[c.driver_id]=new Date(c.sent_at).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})+(c.emailed?'':' (sin correo)'))}catch(x){}
   const mk=sel=>{let q=db.from('bookings').select(sel).gte('trip_date',a).lt('trip_date',b).not('driver_id','is',null).order('trip_date').order('trip_time');
   return stF(q).limit(5000)};
   let {data,error}=await mk('*,driver:drivers(name,vehicle_type,plate)'+(COMP?',company:companies(name)':'')+(RATINGS?',ratings(role,stars,ok,comment,rated_at)':''));
@@ -720,7 +736,7 @@ async function loadReport(){
   if(error){console.error(error);toast('Error al cargar el informe: '+(error.message||''));return}
   data=data.filter(keepNS);
   const by={};
-  data.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,n:0,cash:0,card:0,bny:0,total:0});o.n++;o.total+=x.fare||0;const pr=(x.ratings||[]).find(r=>r.role==='pasajero'&&r.rated_at);if(pr){o.rs=(o.rs||0)+pr.stars;o.rc=(o.rc||0)+1}if(BYPAYS(x))o.bny+=x.fare||0;else if(x.payment==='Efectivo')o.cash+=x.fare||0;else if(x.payment)o.card+=x.fare||0});
+  data.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,id:x.driver_id,n:0,cash:0,card:0,bny:0,total:0});o.n++;o.total+=x.fare||0;const pr=(x.ratings||[]).find(r=>r.role==='pasajero'&&r.rated_at);if(pr){o.rs=(o.rs||0)+pr.stars;o.rc=(o.rc||0)+1}if(BYPAYS(x))o.bny+=x.fare||0;else if(x.payment==='Efectivo')o.cash+=x.fare||0;else if(x.payment)o.card+=x.fare||0});
   const rows=Object.values(by).sort((x,y)=>y.n-x.n);rep={rows,trips:data};
   const sum=rows.reduce((s,o)=>({n:s.n+o.n,cash:s.cash+o.cash,card:s.card+o.card,bny:s.bny+o.bny,total:s.total+o.total}),{n:0,cash:0,card:0,bny:0,total:0});
   const m=v=>'$'+Math.round(v).toLocaleString('es-CL');
@@ -731,7 +747,7 @@ async function loadReport(){
   const sent=data.reduce((n,x)=>n+(x.ratings||[]).length,0);
   $('rvinfo').textContent=RATINGS?'· '+allR.length+' respondidas de '+sent+' enviadas':'';
   RVD=allR;rvPage=0;renderRV();
-  $('rt').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td>'+m(o.cash)+'</td><td>'+m(o.card)+'</td><td>'+m(o.bny)+'</td><td>'+m(o.total)+'</td><td>'+m(o.total*0.13)+'</td><td>'+avg(o)+'</td></tr>').join('')+'<tr><th>Total</th><th>'+sum.n+'</th><th>'+m(sum.cash)+'</th><th>'+m(sum.card)+'</th><th>'+m(sum.bny)+'</th><th>'+m(sum.total)+'</th><th>'+m(sum.total*0.13)+'</th><th></th></tr>':'<tr><td colspan="7" style="color:var(--dim)">No hay servicios con conductor asignado en este mes.</td></tr>';
+  $('rt').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td>'+m(o.cash)+'</td><td>'+m(o.card)+'</td><td>'+m(o.bny)+'</td><td>'+m(o.total)+'</td><td>'+m(o.total*0.13)+'</td><td>'+avg(o)+'</td><td style="white-space:nowrap">'+(o.id?'<button class="ib" type="button" data-cpdf="'+o.id+'">Descargar</button> <button class="ib gold" type="button" data-csend="'+o.id+'">Enviar</button>'+(CLOS[o.id]?'<br><small style="color:var(--dim)">Enviado '+e(CLOS[o.id])+'</small>':''):'')+'</td></tr>').join('')+'<tr><th>Total</th><th>'+sum.n+'</th><th>'+m(sum.cash)+'</th><th>'+m(sum.card)+'</th><th>'+m(sum.bny)+'</th><th>'+m(sum.total)+'</th><th>'+m(sum.total*0.13)+'</th><th></th><th></th></tr>':'<tr><td colspan="9" style="color:var(--dim)">No hay servicios con conductor asignado en este mes.</td></tr>';
 }
 // ---- Empresas ----
 let COMPS=[],EOPEN=new Set();
