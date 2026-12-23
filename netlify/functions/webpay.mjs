@@ -11,6 +11,7 @@ const SITE = 'https://blackyellow.cl';
 const RETURN_URL = SITE + '/.netlify/functions/webpay';
 const PENDING = 'Webpay (pendiente)';
 const PAID = 'Pago online (Webpay)';
+const TEST_PAID = 'Prueba Webpay (sin cobro real)'; // ambiente de pruebas: no se cobró dinero, no cuenta como pagado
 
 function tbk() {
   const prod = process.env.TBK_ENV === 'production';
@@ -71,7 +72,7 @@ async function create(body) {
 async function markFailed(token, note) {
   const rows = await sb(`/rest/v1/bookings?webpay_token=eq.${encodeURIComponent(token)}&select=id,comments,payment`);
   for (const b of rows) {
-    if (b.payment === PAID) continue;
+    if (b.payment === PAID || b.payment === TEST_PAID) continue;
     await sb(`/rest/v1/bookings?id=eq.${b.id}`, {
       method: 'PATCH', headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({ payment: 'Tarjeta a bordo', comments: [b.comments, note].filter(Boolean).join('\n') })
@@ -94,9 +95,9 @@ async function back(req) {
     const id = abort ? await markFailed(abort, 'Pago Webpay no completado (anulado por el cliente)') : null;
     return go(`${SITE}/pago?ok=0${id ? '&r=' + id.slice(0, 8).toUpperCase() : ''}`);
   }
-  const rows = await sb(`/rest/v1/bookings?webpay_token=eq.${encodeURIComponent(token)}&select=id,fare,payment`);
+  const rows = await sb(`/rest/v1/bookings?webpay_token=eq.${encodeURIComponent(token)}&select=id,fare,payment,comments`);
   if (!rows.length) return go(`${SITE}/pago?ok=0`);
-  if (rows.every(b => b.payment === PAID)) return go(`${SITE}/pago?ok=1&r=${rows[0].id.slice(0, 8).toUpperCase()}`);
+  if (rows.every(b => b.payment === PAID || b.payment === TEST_PAID)) return go(`${SITE}/pago?ok=1&r=${rows[0].id.slice(0, 8).toUpperCase()}`);
   let r;
   try { r = await tbkCall('PUT', '/' + encodeURIComponent(token)); } catch (e) { console.error('commit', e); r = null; }
   const amount = rows.reduce((s, b) => s + (b.fare || 0), 0);
@@ -106,6 +107,15 @@ async function back(req) {
     return go(`${SITE}/pago?ok=0${id ? '&r=' + id.slice(0, 8).toUpperCase() : ''}`);
   }
   const now = new Date().toISOString();
+  if (!tbk().prod) {
+    for (const b of rows) {
+      await sb(`/rest/v1/bookings?id=eq.${b.id}`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ payment: TEST_PAID, comments: [b.comments, 'PRUEBA de Webpay (ambiente de integración): no se cobró dinero. Cobrar a bordo.'].filter(Boolean).join('\n') })
+      });
+    }
+    return go(`${SITE}/pago?ok=1&r=${rows[0].id.slice(0, 8).toUpperCase()}`);
+  }
   for (const b of rows) {
     await sb(`/rest/v1/bookings?id=eq.${b.id}`, {
       method: 'PATCH', headers: { Prefer: 'return=minimal' },
