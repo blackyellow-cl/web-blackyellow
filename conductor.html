@@ -124,7 +124,7 @@ const LINK=(location.hash.match(/type=(invite|recovery)/)||[])[1]||null;
 
 async function start(){
   if(!window.supabase){$('l-err').textContent='No se pudo cargar. Revisa tu conexión.';show('v-login');return}
-  db=supabase.createClient(SB,SBK);
+  db=supabase.createClient(SB,SBK,{auth:{storageKey:'by-auth-conductor',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data:{session}}=await db.auth.getSession();
   if(!session){show('v-login');if(LINK)$('l-err').textContent='El enlace expiró o ya se usó. Pide uno nuevo a la Torre de Control o usa "Olvidé mi contraseña".';return}
   if(LINK){history.replaceState(null,'',location.pathname);show('v-pass');return}
