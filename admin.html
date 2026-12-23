@@ -507,8 +507,11 @@ async function act(b,what,drvId,btn){
         if(j.none)msg='Ya respondieron la valoración';else if(j.sent){const w=[j.sent.pasajero?'al pasajero':'',j.sent.conductor?'al conductor':''].filter(Boolean);msg=w.length?'Valoración reenviada '+w.join(' y ')+'.':'No se envió ningún correo.';const why=j.why||{};if(why.pasajero)msg+=' Pasajero: '+why.pasajero+'.';if(why.conductor)msg+=' Conductor: '+why.conductor+'.';}}catch(x){}
       toast(msg);
     }else if(what==='cancel'){
-      if(!confirm('¿Cancelar esta reserva?'))return;
-      const {error}=await db.from('bookings').update({status:'cancelada'}).eq('id',b.id);if(error)throw error;toast('Reserva cancelada');
+      const web=/online|webpay\)/i.test(b.payment||'')||!!b.paid_at,when=new Date(b.trip_date+'T'+String(b.trip_time||'00:00').slice(0,5)),hrs=(when-Date.now())/36e5,ok=hrs>=2;
+      const note=web?(ok?'Cancelada con '+Math.floor(hrs)+' h de anticipación: corresponde reembolso total del pago web.':'Cancelada con menos de 2 h de anticipación: según las condiciones, no corresponde reembolso del pago web.'):'';
+      if(!confirm('¿Cancelar esta reserva?'+(note?'\n\n'+note+(ok?' Recuerda hacer el reembolso en el portal de Transbank.':''):'')))return;
+      const up={status:'cancelada'};if(note)up.comments=[b.comments,note].filter(Boolean).join('\n');
+      const {error}=await db.from('bookings').update(up).eq('id',b.id);if(error)throw error;toast(note?'Reserva cancelada. '+note:'Reserva cancelada');
     }
   }catch(err){toast('No se pudo guardar el cambio')}
   finally{btn.disabled=false;loadBookings()}
