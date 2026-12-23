@@ -628,7 +628,7 @@ function offerMsg(b){const D=['Domingo','Lunes','Martes','Miércoles','Jueves','
 // ---- Copiar todos los datos del viaje (respaldo si falla el servidor: se pega en WhatsApp al conductor) ----
 function tripText(b){const d=drivers.find(x=>x.id===b.driver_id)||b.driver||null;
   const L=['🚘 *Servicio Black & Yellow* · N° '+b.id.slice(0,8).toUpperCase(),'','📅 '+fd(b.trip_date)+' · 🕐 '+String(b.trip_time||'').slice(0,5)+(b.flight?' · ✈️ Vuelo '+b.flight:''),
-    '🛣️ '+(b.direction||b.service||'')+' · '+(b.vehicle||''),'📍 Desde: '+(b.origin||''),'🏁 Hacia: '+(b.destination||''),
+    '📍 Desde: '+(b.origin||''),'🏁 Destino: '+(b.destination||''),
     '👤 Pasajero: '+(b.name||'')+' · '+(b.phone||''),'👥 '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
   if(b.fare)L.push('💰 Valor: '+clp(b.fare)+(b.payment?(PAGA_BY(b)?' · PAGADO POR B&Y – NO cobrar al pasajero':' · Cobrar: '+b.payment):''));
   {const c=String(b.comments||'').split('\n').map(x=>x.trim()).filter(x=>x&&!/^(Modificada|Retarificado|Tarifa especial|Valor por km|Pasajero no se presentó|Cancelada)/i.test(x)).join(' · ');if(c)L.push('📝 '+c)}
