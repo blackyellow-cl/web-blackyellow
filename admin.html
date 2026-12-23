@@ -553,11 +553,11 @@ function fcLine(b){
 
 // ---- Pago semanal a conductores (viajes que pagó B&Y) ----
 const PAGA_BY=x=>/online|paga b&y|transferencia/i.test(x.payment||'');
-// Pasajero no se presentó: se le paga completo al conductor (lo paga B&Y) y cuenta como servicio con comisión; solo si era en efectivo no hay pago
+// Pasajero no se presentó: solo si B&Y recibió el pago (online o transferencia) se le paga completo al conductor y cuenta como servicio con comisión; con pago a bordo no hay pago
 let NOSHOW=true;
 const stF=q=>{const s=$('rs').value==='both'?'realizada,confirmada':'realizada';return NOSHOW?q.or('status.in.('+s+'),trip_state.eq.no_show'):q.in('status',s.split(','))};
 const NS=x=>x.trip_state==='no_show';
-const keepNS=x=>!NS(x)||!/efectivo/i.test(x.payment||'');
+const keepNS=x=>!NS(x)||PAGA_BY(x);
 const BYPAYS=x=>PAGA_BY(x)||(NS(x)&&keepNS(x));
 let wkOff=0,wkData=[];
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -572,7 +572,7 @@ async function loadWeek(){
   wkData=data.filter(BYPAYS);const by={};
   wkData.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,n:0,total:0});o.n++;o.total+=x.fare||0});
   const rows=Object.values(by).sort((p,q)=>q.total-p.total),m=v=>'$'+Math.round(v).toLocaleString('es-CL'),tot=rows.reduce((s,o)=>s+o.total,0);
-  $('wk-i').textContent=wkData.length?wkData.length+' viajes pagados por B&Y en la semana. Se paga el total de cada viaje, también cuando el pasajero no se presentó (salvo si era en efectivo); la comisión se descuenta a fin de mes.':'No hay viajes pagados por B&Y en esta semana.';
+  $('wk-i').textContent=wkData.length?wkData.length+' viajes pagados por B&Y en la semana. Se paga el total de cada viaje, también cuando el pasajero no se presentó; la comisión se descuenta a fin de mes.':'No hay viajes pagados por B&Y en esta semana.';
   $('wk-t').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td><b>'+m(o.total)+'</b></td></tr>').join('')+'<tr><th>Total</th><th>'+wkData.length+'</th><th>'+m(tot)+'</th></tr>':'<tr><td colspan="3" style="color:var(--dim)">Sin viajes pagados por B&Y.</td></tr>';
 }
 $('wk-p').addEventListener('click',()=>{wkOff--;loadWeek()});$('wk-n').addEventListener('click',()=>{wkOff++;loadWeek()});
