@@ -146,6 +146,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 .v-foot b{color:#1a1814;font-size:12.5px;letter-spacing:.06em}
 .v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
 .chip.fcw{background:rgba(255,120,90,.16);color:#ffb4a0;border-color:rgba(255,120,90,.5)}.fcw-t{color:#ffb4a0;font-weight:600}.fcok-t{color:#8fd19e}
+.nf .pw textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(232,184,96,.55);background:rgba(232,184,96,.05);color:inherit}.nf .pwb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}#n-fill{padding:8px 16px;font-size:14px}#n-fillmsg{color:var(--dim);font-size:13px}#n-fillmsg.ok{color:#8fd19e}
 </style>
 <link rel="manifest" href="/admin.webmanifest">
 <meta name="theme-color" content="#0a0907">
@@ -197,6 +198,7 @@ dialog#nd::backdrop{background:rgba(0,0,0,.7)}
 <dialog id="nd" aria-labelledby="nd-t">
 <form id="nf" class="nf" novalidate>
 <h2 id="nd-t">Nueva reserva <small>(WhatsApp o teléfono)</small></h2>
+<div class="s3 pw"><label for="n-paste">Pegar mensaje de WhatsApp <small>(opcional: completa el formulario solo)</small></label><textarea id="n-paste" rows="3" placeholder="Pega aquí el resumen de Chispa o el mensaje del cliente"></textarea><div class="pwb"><button type="button" class="btn gold" id="n-fill">Completar formulario</button><small id="n-fillmsg" role="status"></small></div></div>
 <div><label for="n-svc">Servicio</label><select id="n-svc"><option>Aeropuerto</option><option>Evento</option><option>Turismo / viaje fuera de la ciudad</option><option>Taxi</option></select></div>
 <div><label for="n-veh">Vehículo</label><select id="n-veh"><option>Sedán</option><option>Van</option></select></div>
 <div id="w-dir"><label for="n-dir">Trayecto</label><select id="n-dir"><option>Hacia el aeropuerto</option><option>Desde el aeropuerto</option></select></div>
@@ -665,6 +667,64 @@ function upDir(){const air=$('n-svc').selectedIndex===0;$('w-dir').style.visibil
   if(air){const from=$('n-dir').selectedIndex===1,o=$('n-o'),d=$('n-d');
     if(from){if(!scl(o.value))o.value='Aeropuerto SCL · Terminal Internacional';if(scl(d.value))d.value='';o.setAttribute('list','n-scl');d.removeAttribute('list')}
     else{if(!scl(d.value))d.value='Aeropuerto SCL · Terminal Nacional';if(scl(o.value))o.value='';d.setAttribute('list','n-scl');o.removeAttribute('list')}}}
+
+// ---- Pegar mensaje de WhatsApp → completar formulario ----
+const MES={enero:1,febrero:2,marzo:3,abril:4,mayo:5,junio:6,julio:7,agosto:8,septiembre:9,setiembre:9,octubre:10,noviembre:11,diciembre:12,january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,janeiro:1,fevereiro:2,marco:3,maio:5,junho:6,julho:7,setembro:9,outubro:10,novembro:11,dezembro:12};
+const norm=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function waDate(t){const n=norm(t),now=new Date(),pad=x=>String(x).padStart(2,'0');let d,m,y;
+  if(/\bhoy\b|\btoday\b|\bhoje\b/.test(n)){d=now.getDate();m=now.getMonth()+1;y=now.getFullYear()}
+  else if(/\bmanana\b|\btomorrow\b|\bamanha\b/.test(n)){const x=new Date(now.getTime()+864e5);d=x.getDate();m=x.getMonth()+1;y=x.getFullYear()}
+  else{let k=n.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(k){y=+k[1];m=+k[2];d=+k[3]}
+    else if((k=n.match(/(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?/))){d=+k[1];m=+k[2];y=k[3]?(+k[3]<100?2000+ +k[3]:+k[3]):0}
+    else if((k=n.match(/(\d{1,2})\s*(?:de\s+)?([a-z]+)(?:\s+(?:de\s+)?(\d{4}))?/))&&MES[k[2]]){d=+k[1];m=MES[k[2]];y=k[3]?+k[3]:0}
+    else if((k=n.match(/([a-z]+)\s+(\d{1,2})(?:,?\s*(\d{4}))?/))&&MES[k[1]]){m=MES[k[1]];d=+k[2];y=k[3]?+k[3]:0}
+    else return '';
+    if(!y){y=now.getFullYear();if(new Date(y,m-1,d)<new Date(now.getFullYear(),now.getMonth(),now.getDate()-1))y++}}
+  if(!(m>=1&&m<=12&&d>=1&&d<=31))return '';return y+'-'+pad(m)+'-'+pad(d)}
+function waTime(t){const k=norm(t).match(/(\d{1,2})[:.h](\d{2})\s*(am|pm|a\.?\s?m\.?|p\.?\s?m\.?)?/);if(!k)return '';let h=+k[1];const ap=(k[3]||'').replace(/[\s.]/g,'');if(ap.startsWith('p')&&h<12)h+=12;if(ap.startsWith('a')&&h===12)h=0;return h<24?String(h).padStart(2,'0')+':'+k[2]:''}
+const KEYS=[[/^(nombre|name|nome|pasajero principal)$/,'name'],[/^(origen|desde|from|pickup|recogida|origem|punto de retiro|direccion de retiro)$/,'o'],[/^(destino|hacia|to|drop ?off|destination)$/,'d'],[/^(fecha|date|data|dia)$/,'date'],[/^(hora( de retiro)?|horario|time|pickup time|hora de recogida)$/,'time'],[/^(telefono|celular|phone|telefone|whatsapp|fono)$/,'tel'],[/^(correo( electronico)?|email|e-mail|mail)$/,'mail'],[/^(pasajeros|passengers|passageiros|personas|pax)$/,'pax'],[/^(maletas|equipaje|bags|luggage|malas|bagagem)$/,'bags'],[/^(vehiculo|vehicle|veiculo)$/,'veh'],[/^(pago|metodo de pago|forma de pago|payment|pagamento)$/,'pay'],[/^(servicio|service|servico)$/,'svc'],[/^(trayecto|direction|direccion del viaje)$/,'dir'],[/^(vuelo|n° de vuelo|numero de vuelo|flight|voo)$/,'fl'],[/^(valor|tarifa|precio|price|total)$/,'fare'],[/^(comentarios|comments|observaciones|notas)$/,'c']];
+function parseWA(txt){const out={},lang={en:0,pt:0};
+  txt.split(/\r?\n/).forEach(line=>{const L=line.replace(/^[^\p{L}\d+]+/u,'').trim(),m=L.match(/^([^:]{2,30}):\s*(.+)$/);if(!m)return;
+    const key=norm(m[1].replace(/\*/g,'')),val=m[2].replace(/\*/g,'').trim();
+    if(/^(name|from|to|date|time|phone|passengers|bags|luggage|flight|payment|vehicle)$/.test(key))lang.en++;
+    if(/^(nome|origem|data|horario|telefone|passageiros|malas|voo|pagamento|veiculo)$/.test(key))lang.pt++;
+    const f=KEYS.find(([re])=>re.test(key));if(f&&!out[f[1]])out[f[1]]=val});
+  const all=txt;
+  if(!out.mail){const k=all.match(/[\w.+-]+@[\w-]+\.[\w.-]+/);if(k)out.mail=k[0]}
+  if(!out.tel){const k=all.match(/\+?56[\s-]?9[\s-]?\d{4}[\s-]?\d{4}|\b9[\s-]?\d{4}[\s-]?\d{4}\b/);if(k)out.tel=k[0]}
+  const fl=(out.fl||'')+' '+(out.o||'')+' '+(out.d||'')+' '+all;{const k=fl.match(/\b(?:vuelo|flight|voo)\s*:?\s*([A-Z0-9]{2}\s?\d{1,4})\b/i)||(out.fl||'').match(/([A-Z0-9]{2}\s?\d{1,4})/i);if(k)out.flight=k[1].replace(/\s/g,'').toUpperCase()}
+  ['o','d'].forEach(x=>{if(out[x])out[x]=out[x].replace(/\s*[-–,(]?\s*(vuelo|flight|voo)\s*:?\s*[A-Z0-9]{2}\s?\d{1,4}\)?/i,'').trim()});
+  out.dateV=waDate(out.date||'')||(out.date?'':'');out.timeV=waTime(out.time||'');
+  if(!out.timeV){const k=all.match(/hora[^:\n]*:\s*([^\n]+)/i);if(k)out.timeV=waTime(k[1])}
+  out.lang=lang.en>2?'en':lang.pt>2?'pt':'';return out}
+$('n-fill').addEventListener('click',()=>{
+  const t=$('n-paste').value.trim(),msg=$('n-fillmsg');msg.className='';if(!t){msg.textContent='Pega primero el mensaje.';return}
+  const P=parseWA(t),set=(id,v)=>{if(v!==undefined&&v!==''&&v!==null){$(id).value=v;n++}};let n=0;
+  ['n-o','n-d','n-f','n-h','n-fl','n-n','n-t','n-e','n-c'].forEach(i=>{$(i).value='';delete $(i).dataset.com});if(!$('n-neg').checked)$('n-v').value='';$('n-p').value=1;$('n-m').value=0;$('n-stops').innerHTML='';
+  const air=x=>/aeropuerto|airport|aeroporto|\bscl\b|arturo merino|\bamb\b/i.test(x||'');
+  const term=x=>/aviasur|fbo|cardal/i.test(x)?'Aeropuerto SCL · Aviasur - FBO - AeroCardal':/internacional|international/i.test(x)?'Aeropuerto SCL · Terminal Internacional':/nacional|domestic/i.test(x)?'Aeropuerto SCL · Terminal Nacional':'';
+  const isAir=air(P.o)||air(P.d)||/aeropuerto/i.test(P.svc||'');
+  if(P.svc&&!isAir){const s=norm(P.svc),ix=/taxi/.test(s)?3:/turismo|fuera/.test(s)?2:/evento/.test(s)?1:-1;if(ix>=0)$('n-svc').selectedIndex=ix}
+  else if(isAir)$('n-svc').selectedIndex=0;
+  if(P.veh)$('n-veh').value=/van/i.test(P.veh)?'Van':'Sedán';
+  if(isAir){const from=air(P.o)&&!air(P.d);$('n-dir').selectedIndex=from?1:0}
+  $('n-svc').dispatchEvent(new Event('change'));$('n-veh').dispatchEvent(new Event('change'));
+  if(isAir){const from=$('n-dir').selectedIndex===1,ap=from?P.o:P.d,addr=from?P.d:P.o,tt=term(ap||'');
+    if(tt)$(from?'n-o':'n-d').value=tt;n++;set(from?'n-d':'n-o',addr)}
+  else{set('n-o',P.o);set('n-d',P.d)}
+  set('n-f',P.dateV);set('n-h',P.timeV);set('n-fl',P.flight);
+  const num=x=>{const k=String(x||'').match(/\d+/);return k?+k[0]:''};set('n-p',num(P.pax));if(P.bags!==undefined)set('n-m',num(P.bags)===''?0:num(P.bags));
+  set('n-n',P.name);set('n-t',P.tel);set('n-e',P.mail);
+  if(P.pay){$('n-pay').value=/efectivo|cash|dinheiro/i.test(P.pay)?'Efectivo':'Tarjeta a bordo';n++}
+  if(P.lang)$('n-lang').value=P.lang;
+  if(P.c)set('n-c',P.c);
+  ['n-o','n-d'].forEach(i=>$(i).dispatchEvent(new Event('input',{bubbles:true})));
+  const fare=num(String(P.fare||(P.veh||'').match(/\$\s?[\d.]+/)?.[0]||'').replace(/\./g,''));
+  setTimeout(()=>{if(window.nFare)nFare();setTimeout(()=>{if(fare&&!$('n-v').value)$('n-v').value=fare;
+    const miss=[['n-o','origen'],['n-d','destino'],['n-f','fecha'],['n-h','hora'],['n-n','nombre'],['n-t','teléfono']].filter(([i])=>!$(i).value.trim()).map(x=>x[1]);
+    msg.className=miss.length?'':'ok';msg.textContent=n?('Listo: completé '+n+' campos. '+(miss.length?'Falta: '+miss.join(', ')+'. ':'')+'Revisa antes de guardar.'):'No reconocí datos en el mensaje.'},900)},50);
+});
+$('nb').addEventListener('click',()=>{$('n-paste').value='';$('n-fillmsg').textContent=''});
 function fillDrv(){const vt=$('n-veh').value,av=drivers.filter(x=>x.active),m=av.filter(x=>(x.vehicle_type||'Sedán')===vt),o=av.filter(x=>(x.vehicle_type||'Sedán')!==vt);
   $('dl-n').innerHTML=m.concat(o).map(x=>'<option value="'+e(dLabel(x))+'"></option>').join('');$('n-p').max=vt==='Van'?7:4}
 ['n-svc','n-dir'].forEach(i=>$(i).addEventListener('change',upDir));$('n-veh').addEventListener('change',fillDrv);
