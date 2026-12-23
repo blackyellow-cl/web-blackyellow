@@ -349,7 +349,7 @@ $('f-ad').addEventListener('submit',async ev=>{ev.preventDefault();
 // ----- viajes -----
 const ST={pendiente:'Pendiente',confirmada:'Confirmada',realizada:'Realizada',cancelada:'Cancelada'};
 // ---- Viaje en vivo dentro de Mi cuenta ----
-let LV=null,lvT=null,lvC=null,lvLast=0,lvN=0,lvG=0;
+let LV=null,lvT=null,lvC=null,lvLast=0,lvN=0,lvG=0,lvSending=false;
 const lvKey=t=>({p_ref:t.id.slice(0,8).toUpperCase(),p_last4:String(t.phone||'').replace(/\D/g,'').slice(-4)});
 const rpcA=async(fn,b)=>{const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok)throw new Error(await r.text());return r.json()};
 function pickLive(){const c=trips.filter(t=>t.status==='confirmada'&&hrsTo(t)>-8&&hrsTo(t)<24).sort((a,b)=>hrsTo(a)-hrsTo(b));return c[0]||null}
@@ -366,7 +366,7 @@ async function liveTick(){const t=LV;if(!t)return;let v;try{v=(await rpcA('trip_
   h+='<h3 style="margin:14px 0 4px;font-size:15px">💬 '+T('Chat con tu conductor')+'</h3>'+(on?'<div class="msgs" id="lv-m"><p class="meta" style="margin:4px">'+T('Escríbele a tu conductor si necesitas indicarle algo.')+'</p></div><form class="cf" id="lv-f"><input id="lv-i" maxlength="500" autocomplete="off" placeholder="'+T('Escribe un mensaje')+'" aria-label="'+T('Escribe un mensaje')+'"><button class="btn gold">'+T('Enviar')+'</button></form>':'<p class="meta">'+T('El chat se abre cuando tu conductor va en camino.')+'</p>');
   box.innerHTML=h;box.hidden=false;lvLast=0;lvN=0;lvG++;clearInterval(lvC);
   if(on){const i=$('lv-i');i.value=keep;if(kf)i.focus();pullLv();lvC=setInterval(()=>{if(!document.hidden)pullLv()},5000);
-    $('lv-f').addEventListener('submit',async ev=>{ev.preventDefault();const tx=i.value.trim();if(!tx)return;try{await rpcA('trip_send',{...lvKey(t),p_body:tx});i.value='';pullLv()}catch(x){}})}}
+    $('lv-f').addEventListener('submit',async ev=>{ev.preventDefault();const tx=i.value.trim();if(!tx||lvSending)return;lvSending=true;i.value='';const bt=ev.target.querySelector('button');if(bt)bt.disabled=true;try{await rpcA('trip_send',{...lvKey(t),p_body:tx});pullLv()}catch(x){const n=$('lv-i');if(n&&!n.value)n.value=tx}lvSending=false;const b2=$('lv-f')&&$('lv-f').querySelector('button');if(b2)b2.disabled=false})}}
 async function pullLv(){const t=LV,g=lvG,after=lvLast;if(!t||!$('lv-m'))return;let j;try{j=await rpcA('trip_msgs',{...lvKey(t),p_after:after})}catch(x){return}const box=$('lv-m');if(g!==lvG||after!==lvLast||!box||!j.length)return;if(!lvN)box.innerHTML='';
   j.forEach(m=>{lvLast=Math.max(lvLast,m.id);lvN++;const d=document.createElement('div');d.className='msg '+(m.sender==='pasajero'?'me':'them');d.textContent=m.body;const sm=document.createElement('small');sm.textContent=new Date(m.created_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false});d.appendChild(sm);box.appendChild(d)});box.scrollTop=box.scrollHeight}
 function startLive(){const t=pickLive();if(t&&LV&&t.id===LV.id&&lvT)return;clearInterval(lvT);clearInterval(lvC);LV=t;if(!t){$('live').hidden=true;return}liveTick();lvT=setInterval(()=>{if(!document.hidden)liveTick()},15000)}

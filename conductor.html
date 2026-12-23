@@ -216,6 +216,7 @@ function renderDet(t){
     if(st==='llegue'&&!cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>'+(t.landed_at?'':'<p style="color:var(--dim);font-size:13px;margin:-4px 0 8px">Mientras no marques el aterrizaje, los 30 minutos se cuentan desde la hora de llegada que indicó el cliente ('+e(t.trip_time)+'). Si el vuelo aterriza a otra hora, márcalo:</p><button type="button" class="big" id="land" style="margin-bottom:10px">✈️ El vuelo aterrizó</button>');
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="banner b-loc" id="locmsg">📍 Compartiendo tu ubicación con la Torre de Control y el pasajero mientras dure el servicio. Mantén la app abierta.</div>';
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="chat"><h4>💬 Chat con el pasajero</h4><div class="msgs" id="msgs"><p class="empty" style="padding:8px">Sin mensajes aún.</p></div><div class="quick">'+QUICK.map(q=>'<button type="button" class="sm" data-q="'+e(q)+'">'+e(q)+'</button>').join('')+'</div><form id="cf" class="cf"><input id="ci" maxlength="500" placeholder="Escribe un mensaje" aria-label="Mensaje para el pasajero" autocomplete="off"><button class="gold" aria-label="Enviar">Enviar</button></form></div>';
+    if(st==='en_camino'&&Date.now()<GEO_FROM)h+='<p style="color:var(--dim);font-size:13px;margin:0 0 8px">📍 Desde el 5 de enero, para marcar "Llegué" tendrás que estar en el punto de retiro (la app revisa tu ubicación).</p>';
     if(!t.accepted_at&&!st)h+='<button type="button" class="gold big" id="acc">Aceptar servicio</button>';
     else if(NEXT[st]){const early=NEXT[st][0]!=='en_camino'&&Date.now()<bookedAt(t)-10*60e3,from=new Date(bookedAt(t)-10*60e3).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'});
       h+=early?'<button type="button" class="gold big" disabled style="opacity:.55">'+NEXT[st][1]+'</button><p style="color:var(--dim);font-size:13px;text-align:center;margin:6px 0 0">Podrás marcar tu llegada desde las '+e(from)+' (10 minutos antes del servicio).</p>':'<button type="button" class="gold big" id="nx" data-s="'+NEXT[st][0]+'">'+NEXT[st][1]+'</button>'}
@@ -228,8 +229,10 @@ function renderDet(t){
   const nx=$('nx');if(nx)nx.onclick=async()=>{const s=nx.dataset.s;
     if(s==='finalizado'&&!confirm('¿Finalizar el viaje? Se marcará como realizado.'))return;
     if(s==='en_camino')await askLoc();
+    if(s==='llegue'){nx.disabled=true;$('d-err').textContent='';const ol=nx.textContent;nx.textContent='Verificando tu ubicación…';
+      try{await arriveCheck(t)}catch(x){$('d-err').textContent=x.message;nx.disabled=false;nx.textContent=ol;return}nx.textContent=ol}
     nx.disabled=true;const {error}=await db.rpc('driver_state',{p_id:t.id,p_state:s});
-    if(error){$('d-err').textContent=/temprano/.test(error.message)?'Aún es muy temprano: podrás marcar tu llegada desde 10 minutos antes de la hora del servicio.':/activo/.test(error.message)?'Este servicio ya no está activo. Revisa con la Torre de Control.':'No se pudo actualizar. Revisa tu conexión.';nx.disabled=false;return}
+    if(error){$('d-err').textContent=/punto de retiro/.test(error.message)?'Debes estar en el punto de retiro para marcar tu llegada.':/temprano/.test(error.message)?'Aún es muy temprano: podrás marcar tu llegada desde 10 minutos antes de la hora del servicio.':/activo/.test(error.message)?'Este servicio ya no está activo. Revisa con la Torre de Control.':'No se pudo actualizar. Revisa tu conexión.';nx.disabled=false;return}
     const {data:{session}}=await db.auth.getSession();
     if(s==='en_camino'||s==='finalizado')fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:s==='en_camino'?'enroute':'done'})}).catch(()=>{});
     if(s==='llegue'){const u=arriveMsg(t);await load();location.href=u;return}
@@ -259,12 +262,26 @@ async function pullChat(){if(!chatId)return;const {data,error}=await db.rpc('dri
     if(m.sender==='pasajero'&&chatN>0&&document.hidden===false){try{navigator.vibrate&&navigator.vibrate(150)}catch(x){}}});
   box.scrollTop=box.scrollHeight}
 function startChat(t){chatId=t.id;pullChat();chatT=setInterval(()=>{if(!document.hidden)pullChat()},5000);
-  const send=async txt=>{txt=String(txt||'').trim();if(!txt)return;const {error}=await db.rpc('driver_send',{p_id:t.id,p_body:txt});if(error){$('d-err').textContent=/activo/.test(error.message)?'El chat ya no está activo.':'No se pudo enviar el mensaje.';return}
+  const send=async txt=>{txt=String(txt||'').trim();if(!txt||window.__snd)return;window.__snd=1;const typed=$('ci')&&$('ci').value.trim()===txt;if(typed)$('ci').value='';const {error}=await db.rpc('driver_send',{p_id:t.id,p_body:txt});window.__snd=0;if(error){if(typed&&$('ci')&&!$('ci').value)$('ci').value=txt;$('d-err').textContent=/activo/.test(error.message)?'El chat ya no está activo.':'No se pudo enviar el mensaje.';return}
     $('ci').value='';pullChat();const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:'msg'})}).catch(()=>{})};
   $('cf').onsubmit=ev=>{ev.preventDefault();send($('ci').value)};
   $('det').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>send(b.dataset.q))}
 
 // ---- Ubicación en vivo ----
+// ---- Llegada en el punto de retiro (obligatoria desde el 5 de enero de 2027) ----
+const GEO_FROM=Date.parse('2027-01-05T03:00:00Z'),GK='AIzaSyDqrp0UTpHrzzFhyMp5urbcPLJTXPxD_UI',SCL={lat:-33.3930,lng:-70.7858};
+const isAirPick=t=>/^Aeropuerto SCL/i.test(t.origin||'');
+async function pickupOf(t){if(isAirPick(t))return SCL;const k='by-pk-'+t.id;try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c)return c}catch(x){}
+  const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GK,'X-Goog-FieldMask':'places.location'},body:JSON.stringify({textQuery:t.origin+', Chile',regionCode:'CL',languageCode:'es'})});
+  if(!r.ok)throw new Error('geo');const j=await r.json(),l=j.places&&j.places[0]&&j.places[0].location;if(!l)throw new Error('geo');const c={lat:l.latitude,lng:l.longitude};try{localStorage.setItem(k,JSON.stringify(c))}catch(x){}return c}
+const herePos=()=>new Promise((ok,ko)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok(p.coords),ko,{enableHighAccuracy:true,timeout:15000,maximumAge:20000}):ko(new Error('nogps')));
+async function arriveCheck(t){const enforce=Date.now()>=GEO_FROM;let c,pk;
+  try{c=await herePos()}catch(x){if(enforce)throw new Error('Activa la ubicación (GPS) del teléfono y permite que la app la use para marcar tu llegada.');return null}
+  try{pk=await pickupOf(t)}catch(x){if(enforce)throw new Error('No pudimos ubicar la dirección de retiro en el mapa. Avisa a la Torre de Control.');return null}
+  const {data,error}=await db.rpc('driver_arrive_check',{p_id:t.id,p_plat:pk.lat,p_plng:pk.lng,p_lat:c.latitude,p_lng:c.longitude,p_acc:c.accuracy||0});
+  if(error){if(enforce)throw new Error('No se pudo verificar tu ubicación. Revisa tu conexión.');return null}
+  if(!data.ok&&enforce){const km=data.dist>=1000?(data.dist/1000).toFixed(1).replace('.',',')+' km':data.dist+' m';throw new Error('Estás a '+km+' del punto de retiro. Debes estar a menos de '+(data.radius>=1000?data.radius/1000+' km':data.radius+' m')+' para marcar tu llegada.')}
+  return data}
 async function askLoc(){if(!navigator.geolocation)return;try{await new Promise((ok)=>navigator.geolocation.getCurrentPosition(ok,ok,{enableHighAccuracy:true,timeout:8000}))}catch(x){}}
 function activeTrip(){return TRIPS.find(t=>t.status==='confirmada'&&['en_camino','llegue','en_viaje'].includes(t.trip_state))}
 function syncLoc(){const a=activeTrip();if(a&&watchId===null)startLoc();if(!a&&watchId!==null)stopLoc()}
