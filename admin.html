@@ -272,6 +272,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div class="ddb">
 <h3>Datos del conductor</h3>
 <form class="ddf" id="dd-f" novalidate>
+<div><label for="dd-mv">Móvil N° *</label><input id="dd-mv" type="number" min="1" step="1"></div>
 <div><label for="dd-n">Nombre *</label><input id="dd-n" required></div>
 <div><label for="dd-p">Teléfono *</label><input id="dd-p" required></div>
 <div><label for="dd-k">Tipo</label><select id="dd-k"><option>Sedán</option><option>Van</option></select></div>
@@ -289,6 +290,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 </dialog>
 <div id="t-drv" hidden>
 <form class="drv" id="df">
+<div><label for="dmv">Móvil N°</label><input id="dmv" type="number" min="1" step="1" required placeholder="25" style="max-width:110px"></div>
 <div><label for="dn">Nombre</label><input id="dn" required></div>
 <div><label for="dp">Teléfono</label><input id="dp" required placeholder="+56 9 ..."></div>
 <div><label for="dk">Tipo</label><select id="dk"><option>Sedán</option><option>Van</option></select></div>
@@ -297,7 +299,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div><label for="dm">Correo</label><input id="dm" type="email" placeholder="conductor@correo.com"></div>
 <button class="btn gold">Agregar</button>
 </form>
-<div class="bar" style="margin-bottom:8px"><input id="dq" type="search" placeholder="Buscar conductor por nombre, patente o teléfono" aria-label="Buscar conductor" style="width:auto;flex:1;min-width:200px"><span class="count" id="dinfo"></span></div><div style="overflow-x:auto"><table><thead><tr><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
+<div class="bar" style="margin-bottom:8px"><input id="dq" type="search" placeholder="Buscar conductor por móvil, nombre, patente o teléfono" aria-label="Buscar conductor" style="width:auto;flex:1;min-width:200px"><span class="count" id="dinfo"></span></div><div style="overflow-x:auto"><table><thead><tr><th>Móvil</th><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
 </div>
 <div id="t-vou" hidden>
 <div class="bar">
@@ -397,17 +399,17 @@ async function loadDrivers(){
 }
 function renderDrivers(){
   const sb='min-height:34px;padding:4px 10px;font-size:13px';
-  const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td><button class="dlink" type="button" data-open="'+d.id+'" title="Ver datos e historial">'+e(d.name)+'</button></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
+  const ro=d=>'<tr'+(d.active?'':' style="opacity:.55"')+'><td style="white-space:nowrap;font-weight:700;color:var(--gold)">'+(d.mobile?'Móvil '+e(d.mobile):'<span style="color:var(--dim);font-weight:400">—</span>')+'</td><td><button class="dlink" type="button" data-open="'+d.id+'" title="Ver datos e historial">'+e(d.name)+'</button></td><td>'+e(d.phone)+'</td><td>'+e(d.vehicle_type||'Sedán')+'</td><td>'+e(d.vehicle||'—')+'</td><td>'+e(d.plate||'—')+'</td><td>'+(d.email?e(d.email):'<span style="color:var(--dim)">Sin correo</span>')+'</td><td>'+(d.active?'<span style="color:var(--ok)">Sí</span>':'<span style="color:var(--dim)">No</span>')+'</td>'+
     '<td style="white-space:nowrap">'+(d.active&&d.email?'<button class="btn gold" type="button" data-inv="'+d.id+'" style="'+sb+'" title="Le llega un correo para crear su contraseña de la app">Enviar acceso a la app</button> ':'')+'<button class="btn" type="button" data-ed="'+d.id+'" style="'+sb+'">Editar</button> <button class="btn red" type="button" data-rm="'+d.id+'" style="'+sb+'">Eliminar</button></td></tr>';
-  const ed=d=>'<tr style="background:#1d1a14"><td><input data-k="name" value="'+e(d.name)+'" aria-label="Nombre" style="min-width:140px;min-height:34px"></td><td><input data-k="phone" value="'+e(d.phone)+'" aria-label="Teléfono" style="min-width:120px;min-height:34px"></td>'+
+  const ed=d=>'<tr style="background:#1d1a14"><td></td><td><input data-k="name" value="'+e(d.name)+'" aria-label="Nombre" style="min-width:140px;min-height:34px"></td><td><input data-k="phone" value="'+e(d.phone)+'" aria-label="Teléfono" style="min-width:120px;min-height:34px"></td>'+
     '<td><select data-k="vehicle_type" aria-label="Tipo" style="width:auto;min-height:34px"><option'+(d.vehicle_type==='Van'?'':' selected')+'>Sedán</option><option'+(d.vehicle_type==='Van'?' selected':'')+'>Van</option></select></td>'+
     '<td><input data-k="vehicle" value="'+e(d.vehicle||'')+'" aria-label="Vehículo" style="min-width:130px;min-height:34px"></td><td><input data-k="plate" value="'+e(d.plate||'')+'" aria-label="Patente" style="width:100px;min-height:34px;text-transform:uppercase"></td>'+
     '<td><input data-k="email" type="email" value="'+e(d.email||'')+'" placeholder="Sin correo" aria-label="Correo" style="min-width:160px;min-height:34px"></td>'+
     '<td><input data-k="active" type="checkbox" '+(d.active?'checked':'')+' aria-label="Activo" style="width:20px;min-height:20px"></td>'+
     '<td style="white-space:nowrap"><button class="btn gold" type="button" data-sv="'+d.id+'" style="'+sb+'">Guardar</button> <button class="btn" type="button" data-cx style="'+sb+'">Cancelar</button></td></tr>';
-  const fq=($('dq').value||'').trim().toLowerCase(),list=fq?drivers.filter(d=>[d.name,d.plate,d.phone,d.vehicle,d.email].join(' ').toLowerCase().includes(fq)):drivers;
+  const fq=($('dq').value||'').trim().toLowerCase(),list=fq?drivers.filter(d=>(/^(m[oó]vil\s*)?\d+$/.test(fq)&&String(d.mobile||'')===fq.replace(/\D/g,''))||[d.mobile?'movil '+d.mobile+' móvil '+d.mobile:'',d.name,d.plate,d.phone,d.vehicle,d.email].join(' ').toLowerCase().includes(fq)):drivers;
   $('dinfo').textContent=drivers.filter(d=>d.active).length+' activos de '+drivers.length;
-  $('dt').innerHTML=list.length?list.map(d=>d.id===EDIT?ed(d):ro(d)).join(''):drivers.length?'<tr><td colspan="8" style="color:var(--dim)">Sin resultados.</td></tr>':'<tr><td colspan="8" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
+  $('dt').innerHTML=list.length?list.map(d=>d.id===EDIT?ed(d):ro(d)).join(''):drivers.length?'<tr><td colspan="9" style="color:var(--dim)">Sin resultados.</td></tr>':'<tr><td colspan="9" style="color:var(--dim)">Aún no hay conductores. Agrégalos arriba.</td></tr>';
   $('dt').querySelectorAll('[data-ed],[data-open]').forEach(c=>c.addEventListener('click',()=>openDriver(c.dataset.ed||c.dataset.open)));
   $('dt').querySelectorAll('[data-inv]').forEach(c=>c.addEventListener('click',async()=>{const d=drivers.find(x=>x.id===c.dataset.inv);if(!d||!confirm('¿Enviar el acceso a la app a '+d.name+' ('+d.email+')?'))return;c.disabled=true;
     try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'invite',driver:d.id})});const j=await r.json().catch(()=>({}));
@@ -441,17 +443,19 @@ let DDID=null,DDT=[],DDOPEN=new Set();
 const dd=$('dd');
 function openDriver(id){const d=drivers.find(x=>x.id===id);if(!d)return;DDID=id;DDOPEN.clear();
   $('dd-t').innerHTML=e(d.name)+'<small>'+e([d.vehicle_type||'Sedán',d.vehicle,d.plate].filter(Boolean).join(' · '))+(d.active?'':' · inactivo')+'</small>';
-  $('dd-n').value=d.name||'';$('dd-p').value=d.phone||'';$('dd-k').value=d.vehicle_type==='Van'?'Van':'Sedán';$('dd-v').value=d.vehicle||'';$('dd-l').value=d.plate||'';$('dd-m').value=d.email||'';$('dd-a').checked=!!d.active;
+  $('dd-mv').value=d.mobile||'';$('dd-n').value=d.name||'';$('dd-p').value=d.phone||'';$('dd-k').value=d.vehicle_type==='Van'?'Van':'Sedán';$('dd-v').value=d.vehicle||'';$('dd-l').value=d.plate||'';$('dd-m').value=d.email||'';$('dd-a').checked=!!d.active;
   $('dd-mo').selectedIndex=0;dd.showModal();loadDriverTrips()}
 $('dd-x').addEventListener('click',()=>dd.close());
 dd.addEventListener('click',ev=>{if(ev.target===dd)dd.close()});
 $('dd-mo').addEventListener('change',loadDriverTrips);
 $('dd-f').addEventListener('submit',async ev=>{ev.preventDefault();
-  const row={name:$('dd-n').value.trim(),phone:$('dd-p').value.trim(),vehicle_type:$('dd-k').value,vehicle:$('dd-v').value.trim()||null,plate:$('dd-l').value.trim().toUpperCase()||null,email:$('dd-m').value.trim()||null,active:$('dd-a').checked};
+  const mv=$('dd-mv').value===''?null:parseInt($('dd-mv').value,10);if(mv!==null&&!(mv>0)){toast('Número de móvil no válido');return}
+  if(mv&&drivers.some(x=>x.id!==DDID&&+x.mobile===mv)){toast('El móvil '+mv+' ya está asignado a '+drivers.find(x=>x.id!==DDID&&+x.mobile===mv).name);return}
+  const row={mobile:mv,name:$('dd-n').value.trim(),phone:$('dd-p').value.trim(),vehicle_type:$('dd-k').value,vehicle:$('dd-v').value.trim()||null,plate:$('dd-l').value.trim().toUpperCase()||null,email:$('dd-m').value.trim()||null,active:$('dd-a').checked};
   if(!row.name||!row.phone){toast('Nombre y teléfono son obligatorios');return}
   if(row.email&&!$('dd-m').checkValidity()){toast('Correo no válido');return}
   $('dd-s').disabled=true;const {error}=await db.from('drivers').update(row).eq('id',DDID);$('dd-s').disabled=false;
-  if(error){toast('No se pudo guardar');return}
+  if(error){toast(/mobile/i.test(error.message||'')?(/duplicate|unique/i.test(error.message)?'Ese número de móvil ya existe':'Falta activar el número de móvil en la base de datos (SQL 25)'):'No se pudo guardar');return}
   toast('Conductor actualizado');await loadDrivers();loadBookings();const d=drivers.find(x=>x.id===DDID);if(d)$('dd-t').innerHTML=e(d.name)+'<small>'+e([d.vehicle_type||'Sedán',d.vehicle,d.plate].filter(Boolean).join(' · '))+(d.active?'':' · inactivo')+'</small>'});
 async function loadDriverTrips(){
   const v=$('dd-mo').value,t=new Date();let a,b;
@@ -484,15 +488,17 @@ function renderDriverTrips(){
 }
 $('df').addEventListener('submit',async ev=>{
   ev.preventDefault();
-  const row={name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle_type:$('dk').value,vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null,email:$('dm').value.trim()||null};
+  const mv=parseInt($('dmv').value,10);if(!(mv>0)){toast('Indica el número de móvil');$('dmv').focus();return}
+  if(drivers.some(x=>+x.mobile===mv)){toast('El móvil '+mv+' ya está asignado a '+drivers.find(x=>+x.mobile===mv).name);$('dmv').focus();return}
+  const row={mobile:mv,name:$('dn').value.trim(),phone:$('dp').value.trim(),vehicle_type:$('dk').value,vehicle:$('dv').value.trim()||null,plate:$('dl').value.trim().toUpperCase()||null,email:$('dm').value.trim()||null};
   const {error}=await db.from('drivers').insert(row);
-  if(error){toast('No se pudo agregar');return}
+  if(error){toast(/mobile/i.test(error.message||'')?(/duplicate|unique/i.test(error.message)?'Ese número de móvil ya existe':'Falta activar el número de móvil en la base de datos (SQL 25)'):'No se pudo agregar');return}
   $('df').reset();toast('Conductor agregado');loadDrivers();
 });
 
 let BK=[],OPEN=new Set();
-const dLabel=x=>x.name+' · '+(x.vehicle_type||'Sedán')+(x.plate?' · '+x.plate:'');
-const drvId=v=>{v=(v||'').trim().toLowerCase();if(!v)return '';const m=drivers.find(x=>dLabel(x).toLowerCase()===v)||drivers.filter(x=>x.active&&dLabel(x).toLowerCase().includes(v)).sort((a,b)=>a.name.length-b.name.length)[0];return m?m.id:''};
+const dLabel=x=>(x.mobile?'Móvil '+x.mobile+' · ':'')+x.name+' · '+(x.vehicle_type||'Sedán')+(x.plate?' · '+x.plate:'');
+const drvId=v=>{v=(v||'').trim().toLowerCase();if(!v)return '';{const n=v.match(/^(?:m[oó]vil\s*)?(\d+)$/);if(n){const d=drivers.find(x=>String(x.mobile||'')===n[1]);if(d)return d.id}}const m=drivers.find(x=>dLabel(x).toLowerCase()===v)||drivers.filter(x=>x.active&&dLabel(x).toLowerCase().includes(v)).sort((a,b)=>a.name.length-b.name.length)[0];return m?m.id:''};
 const DOW=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const dayLabel=d=>{const t=today(),[y,m,dd]=d.split('-').map(Number),dt=new Date(y,m-1,dd),td=new Date(t),tm=new Date(td);tm.setDate(td.getDate()+1);
   const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
@@ -618,15 +624,15 @@ function offerMsg(b){const D=['Domingo','Lunes','Martes','Miércoles','Jueves','
     '🚗 '+(b.vehicle||'')+' · '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
   const sp=(String(b.comments||'').match(/Paradas: ([^\n]+)/)||[])[1];if(sp)L.push('🛑 Con paradas');
   if(b.fare)L.push('💰 Valor: *'+clp(b.fare)+'*'+(b.payment?(PAGA_BY(b)?' · Paga B&Y (no se cobra al pasajero)':' · '+b.payment):''));
-  L.push('','Interesados, responder *TOMO* + N° '+b.id.slice(0,8).toUpperCase());return L.join('\n')}
+  L.push('','Interesados, responder con su *número de móvil* · N° '+b.id.slice(0,8).toUpperCase());return L.join('\n')}
 // ---- Copiar todos los datos del viaje (respaldo si falla el servidor: se pega en WhatsApp al conductor) ----
-function tripText(b){const d=b.driver||null;
+function tripText(b){const d=drivers.find(x=>x.id===b.driver_id)||b.driver||null;
   const L=['🚘 *Servicio Black & Yellow* · N° '+b.id.slice(0,8).toUpperCase(),'','📅 '+fd(b.trip_date)+' · 🕐 '+String(b.trip_time||'').slice(0,5)+(b.flight?' · ✈️ Vuelo '+b.flight:''),
     '🛣️ '+(b.direction||b.service||'')+' · '+(b.vehicle||''),'📍 Desde: '+(b.origin||''),'🏁 Hacia: '+(b.destination||''),
     '👤 Pasajero: '+(b.name||'')+' · '+(b.phone||''),'👥 '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
   if(b.fare)L.push('💰 Valor: '+clp(b.fare)+(b.payment?(PAGA_BY(b)?' · PAGADO POR B&Y – NO cobrar al pasajero':' · Cobrar: '+b.payment):''));
   if(b.comments)L.push('📝 '+String(b.comments).replace(/\n+/g,' · '));
-  if(d&&d.name)L.push('','🧑‍✈️ Conductor: '+d.name+(d.vehicle?' · '+d.vehicle:'')+(d.plate?' · '+d.plate:''));
+  if(d&&d.name)L.push('','🧑‍✈️ Conductor: '+(d.mobile?'Móvil '+d.mobile+' · ':'')+d.name+(d.vehicle?' · '+d.vehicle:'')+(d.plate?' · '+d.plate:''));
   return L.join('\n')}
 async function copyTrip(b){const t=tripText(b);
   try{await navigator.clipboard.writeText(t);toast('Datos copiados. Pégalos en WhatsApp al conductor.')}
