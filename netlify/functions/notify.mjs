@@ -282,6 +282,18 @@ ${tripBtn(b, t)}<h3 style="margin:14px 0 6px">${t.trip}</h3>${tripTableL(b, L)}
       return json(200, { ok: true, sent, why, again: !(ins || []).length });
     }
 
+    // El conductor marcó "Pasajero no se presentó" (cumplidos los 15 minutos de cortesía) → aviso al equipo
+    if (body.action === 'noshow') {
+      if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
+      if (b.trip_state !== 'no_show') return json(400, { error: 'state' });
+      const ref = b.id.slice(0, 8).toUpperCase();
+      const inner = `<p style="font-size:16px;color:#333"><b>${esc(b.driver?.name || 'El conductor')}</b> marcó que el pasajero <b>no se presentó</b> en el retiro.</p>
+        <p style="color:#333">Reserva N° ${ref} · ${esc(b.trip_date)} ${esc(b.trip_time)}<br>Pasajero: ${esc(b.name)} · ${esc(b.phone)}<br>Retiro: ${esc(b.origin)}<br>Pago: ${esc(b.payment || '—')}</p>
+        <p style="color:#333">La reserva quedó cancelada. Revisa si corresponde algún cobro o pago al conductor.</p>${btn(`${SITE}/admin`, 'Abrir el panel')}`;
+      try { await send(process.env.NOTIFY_TO, `Pasajero no se presentó · N° ${ref}`, shellL('es', 'Pasajero no se presentó', inner)); } catch (e) { console.error('noshow', e); }
+      return json(200, { ok: true });
+    }
+
     if (body.action === 'rate_resend') {
       if (!(await isAdmin(req))) return json(403, { error: 'not admin' });
       const rows = await sb(`/rest/v1/ratings?booking_id=eq.${id}&rated_at=is.null&select=role,token`);

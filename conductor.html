@@ -177,6 +177,8 @@ $('refresh').onclick=()=>load();
 $('d-back').onclick=()=>{stopChat();OPEN=null;show('v-list');renderList()};
 
 const navUrl=(dest,via)=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest+', Chile')+(via&&via.length?'&waypoints='+encodeURIComponent(via.map(x=>x+', Chile').join('|')):'');
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent);
+const goUrl=dest=>IOS?'https://maps.apple.com/?daddr='+encodeURIComponent(dest+', Chile'):'geo:0,0?q='+encodeURIComponent(dest+', Chile');
 const wazeUrl=dest=>'https://waze.com/ul?navigate=yes&q='+encodeURIComponent(dest+', Chile');
 const telOf=p=>String(p||'').replace(/[^\d+]/g,'');
 const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(/^9\d{8}$/.test(d))d='56'+d;return d};
@@ -201,7 +203,7 @@ function renderDet(t){
   if(active&&st==='llegue')h+='<a class="b gold big" id="wa-arr" href="'+e(arriveMsg(t))+'" target="_blank" rel="noopener" style="background:#25d366;border-color:#25d366;color:#06240f">Avisar por WhatsApp que llegué</a>';
   h+='<div class="row"><a class="b" href="tel:'+e(telOf(t.phone))+'">Llamar al pasajero</a><a class="b" href="https://wa.me/'+e(waNum(t.phone))+'" target="_blank" rel="noopener">WhatsApp</a></div>';
   if(active){
-    h+='<div class="row"><a class="b ghost" href="'+e(navUrl(dest,via))+'" target="_blank" rel="noopener">Navegar con Maps'+(inTrip?' al destino':' al retiro')+'</a><a class="b ghost" href="'+e(wazeUrl(dest))+'" target="_blank" rel="noopener">Waze</a></div>';
+    h+=via.length?'<a class="b ghost big" href="'+e(navUrl(dest,via))+'" target="_blank" rel="noopener">🧭 Navegar al destino con las paradas</a>':'<a class="b ghost big" href="'+e(goUrl(dest))+'">🧭 Navegar'+(inTrip?' al destino':' al retiro')+'</a>';
     if(st==='llegue'&&cityPickup(t))h+='<div class="banner b-wait" id="wait"></div>';
     if(st==='llegue'&&!cityPickup(t))h+='<div class="banner b-wait" style="font-weight:500">Retiro en el aeropuerto: espera al pasajero según el horario real de llegada del vuelo.</div>';
     if(['en_camino','llegue','en_viaje'].includes(st))h+='<div class="banner b-loc" id="locmsg">📍 Compartiendo tu ubicación con la Torre de Control y el pasajero mientras dure el servicio. Mantén la app abierta.</div>';
@@ -227,9 +229,15 @@ function renderDet(t){
   if($('wait')){const t0=Date.parse(t.state_at||new Date().toISOString()),W=15*60e3;
     const up=()=>{const el=$('wait');if(!el){clearInterval(tick);return}const left=W-(Date.now()-t0);
       if(left>0){const m=Math.floor(left/60e3),sg=Math.floor(left%60e3/1e3);el.className='banner b-wait';el.innerHTML='Espera de cortesía<b>'+m+':'+String(sg).padStart(2,'0')+'</b>'}
-      else{const over=Math.floor(-left/60e3);el.className='banner b-late';el.innerHTML='Cortesía de 15 minutos cumplida'+(over?' hace '+over+' min':'')+'. Avisa a la Torre de Control antes de retirarte.'}};
+      else{const over=Math.floor(-left/60e3);el.className='banner b-late';el.innerHTML='Cortesía de 15 minutos cumplida'+(over?' hace '+over+' min':'')+'. Si no encuentras al pasajero, llámalo o escríbele antes de marcarlo.';if(!$('ns')){const b=document.createElement('button');b.type='button';b.id='ns';b.className='big';b.style.cssText='margin-top:10px;background:#3a1414;border-color:#7a2a2a;color:#ffb4b4';b.textContent='Pasajero no se presentó';el.after(b);b.onclick=()=>noShow(t,b)}}};
     up();tick=setInterval(up,1000)}
 }
+
+async function noShow(t,b){if(!confirm('¿Confirmas que el pasajero no se presentó? El servicio se cancelará y se avisará a la Torre de Control.'))return;b.disabled=true;
+  const {error}=await db.rpc('driver_state',{p_id:t.id,p_state:'no_show'});
+  if(error){$('d-err').textContent=/cortes/.test(error.message)?'Aún no se cumplen los 15 minutos de cortesía.':'No se pudo marcar. Revisa tu conexión.';b.disabled=false;return}
+  const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:'noshow'})}).catch(()=>{});
+  stopChat();await load();OPEN=null;show('v-list')}
 
 // ---- Chat ----
 const QUICK=['Voy en camino','Llego en 5 minutos','Estoy en el punto de retiro','¿Dónde te encuentro?'];

@@ -55,11 +55,20 @@ end $$;
 -- Avanza el estado en orden: en_camino → llegue → en_viaje → finalizado (finalizado marca la reserva como realizada)
 create or replace function public.driver_state(p_id uuid, p_state text)
 returns text language plpgsql security definer set search_path = public as $$
-declare cur text; st text; ord text[] := array['en_camino', 'llegue', 'en_viaje', 'finalizado'];
+declare cur text; st text; sat timestamptz; ord text[] := array['en_camino', 'llegue', 'en_viaje', 'finalizado'];
 begin
-  select trip_state, status into cur, st from public.bookings where id = p_id and driver_id = public.my_driver_id() for update;
+  select trip_state, status, state_at into cur, st, sat from public.bookings where id = p_id and driver_id = public.my_driver_id() for update;
   if not found then raise exception 'Servicio no encontrado'; end if;
   if st <> 'confirmada' then raise exception 'Este servicio ya no está activo'; end if;
+  -- Pasajero no se presentó: solo desde "Llegué" y cumplidos los 15 minutos de cortesía
+  if p_state = 'no_show' then
+    if cur is distinct from 'llegue' or sat > now() - interval '15 minutes' then raise exception 'Aún no se cumplen los 15 minutos de cortesía'; end if;
+    update public.bookings
+       set trip_state = 'no_show', state_at = now(), status = 'cancelada', driver_lat = null, driver_lng = null,
+           comments = concat_ws(E'\n', nullif(comments, ''), 'Pasajero no se presentó (marcado por el conductor ' || to_char(now() at time zone 'America/Santiago', 'DD-MM HH24:MI') || ')')
+     where id = p_id;
+    return 'no_show';
+  end if;
   if array_position(ord, p_state) is null then raise exception 'Estado no válido'; end if;
   if coalesce(array_position(ord, cur), 0) >= array_position(ord, p_state) then return cur; end if;
   update public.bookings
