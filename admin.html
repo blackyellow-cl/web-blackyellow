@@ -781,7 +781,8 @@ function fcLine(b){
       const base=tx?Math.max(15000,Math.round(km*950)):Math.max([20000,40000][vi],Math.round(km*[1100,1800][vi]));
       const wh=ret?0:+(((b.comments||'').match(/Espera (\d+) h/)||[,0])[1]);
       const exp=Math.ceil((base+rt.tag)/1000)*1000+wh*12000;
-      FCK[id]=b.fare>=exp*0.9?'<div class="full fcok-t">✓ Valor revisado con la ruta ('+km.toLocaleString('es-CL')+' km, '+money(exp)+')</div>'
+      FCK[id]=b.fare>exp*1.2&&b.fare-exp>5000?'<div class="full fcw-t">⚠ Valor '+money(b.fare)+' sobre lo esperado: según la ruta ('+km.toLocaleString('es-CL')+' km) debería ser cerca de '+money(exp)+'. Revísalo antes de confirmar.</div>'
+        :b.fare>=exp*0.9?'<div class="full fcok-t">✓ Valor revisado con la ruta ('+km.toLocaleString('es-CL')+' km, '+money(exp)+')</div>'
         :'<div class="full fcw-t">⚠ Valor '+money(b.fare)+' bajo lo esperado: según la ruta ('+km.toLocaleString('es-CL')+' km) debería ser cerca de '+money(exp)+'. Revísalo antes de confirmar.</div>';
     }).catch(()=>{FCK[id]='<div class="full" style="color:var(--dim)">No se pudo revisar el valor con la ruta.</div>'}).finally(()=>{const el=document.querySelector('[data-fc="'+id+'"]');if(el)el.outerHTML=FCK[id]});
   }

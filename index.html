@@ -851,18 +851,20 @@ function tagOf(st){
   tag+=Math.round(urb*URB);
   return Math.round(tag);
 }
+const WP=x=>typeof x==='object'&&x.pid?{placeId:x.pid}:{address:(typeof x==='object'?x.v:x)+', Chile'};
 async function fetchRoute(o,d,via){
   const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GKR,'X-Goog-FieldMask':'routes.distanceMeters,routes.legs.steps.distanceMeters,routes.legs.steps.endLocation,routes.legs.steps.navigationInstruction.instructions'},
-    body:JSON.stringify({origin:{address:o+', Chile'},destination:{address:d+', Chile'},intermediates:(via||[]).map(x=>({address:x+', Chile'})),travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE',languageCode:'es',regionCode:'cl'})});
+    body:JSON.stringify({origin:WP(o),destination:WP(d),intermediates:(via||[]).map(WP),travelMode:'DRIVE',routingPreference:'TRAFFIC_UNAWARE',languageCode:'es',regionCode:'cl'})});
   if(!r.ok)throw new Error(r.status);const j=await r.json(),rt=j.routes&&j.routes[0];if(!rt||!rt.distanceMeters)throw new Error('no route');
   const st=(rt.legs||[]).flatMap(l=>(l.steps||[]).map(x=>({t:(x.navigationInstruction||{}).instructions||'',d:x.distanceMeters||0,lat:((x.endLocation||{}).latLng||{}).latitude||-33.45})));
   return {km:rt.distanceMeters/1000,tag:tagOf(st)};
 }
 function sched(){
-  const air=$('r-tipo').selectedIndex===0,o=$('r-orig').value.trim(),d=$('r-dest').value.trim();
-  if(air||o.length<4||d.length<4){route=null;pending=false;failed=false;lastKey='';return}
-  const via=$('r-tipo').selectedIndex===3?[...document.querySelectorAll('#stops input')].map(x=>x.value.trim()).filter(x=>x.length>=4):[];
-  const key=o+'|'+via.join('|')+'|'+d;if(key===lastKey)return;lastKey=key;route=null;failed=false;pending=true;
+  const W=el=>({v:el.value.trim(),pid:el.dataset.pid||''});
+  const air=$('r-tipo').selectedIndex===0,o=W($('r-orig')),d=W($('r-dest'));
+  if(air||o.v.length<4||d.v.length<4){route=null;pending=false;failed=false;lastKey='';return}
+  const via=$('r-tipo').selectedIndex===3?[...document.querySelectorAll('#stops input')].map(W).filter(x=>x.v.length>=4):[];
+  const key=[o,...via,d].map(x=>x.v+'#'+x.pid).join('|');if(key===lastKey)return;lastKey=key;route=null;failed=false;pending=true;
   clearTimeout(tm);const my=++seq;tm=setTimeout(async()=>{try{const x=await fetchRoute(o,d,via);if(my!==seq)return;route=x;failed=false}catch(e){if(my!==seq)return;failed=true;route=null}pending=false;upd()},700);
 }
 window.KMF={get(){
@@ -899,7 +901,7 @@ window.BYac=id=>{
   const mark=()=>[...ul.querySelectorAll('li[data-i]')].forEach((li,i)=>li.setAttribute('aria-selected',i===act));
   async function pick(i){
     const it=items[i];if(!it)return;close();
-    inp.value=it.full;delete inp.dataset.com;upd();
+    inp.value=it.full;delete inp.dataset.com;inp.dataset.pid=it.id;if(window.KMF)KMF.refresh();else upd();
     try{
       const r=await fetch('https://places.googleapis.com/v1/places/'+encodeURIComponent(it.id)+'?sessionToken='+tok+'&languageCode=es',{headers:{'X-Goog-Api-Key':GK,'X-Goog-FieldMask':'formattedAddress,addressComponents,location'}});
       tok=null;if(!r.ok)return;const p=await r.json();
@@ -907,7 +909,7 @@ window.BYac=id=>{
       const com=(f('administrative_area_level_3')||f('locality')||{}).longText;
       if(p.formattedAddress)inp.value=p.formattedAddress.replace(/, Chile$/,'').replace(/\b\d{7}\s+/,'').replace(/, (Región[^,]*|[^,]*Region)$/i,'');
       if(com){let k=Object.keys(FARE).find(k=>nz(k)===nz(com));if(k==='Las Condes'){const lo=p.location&&p.location.longitude;k=lo==null?null:(lo>PH_LON?'Las Condes oriente':'Las Condes')}if(k)inp.dataset.com=k}
-      upd();
+      if(window.KMF)KMF.refresh();else upd();
     }catch(e){}
   }
   async function search(q){
@@ -923,7 +925,7 @@ window.BYac=id=>{
       ul.hidden=false;inp.setAttribute('aria-expanded','true');act=-1;
     }catch(e){fail();close()}
   }
-  inp.addEventListener('input',()=>{delete inp.dataset.com;clearTimeout(t);const q=inp.value.trim();if(!ok||q.length<3){close();return}t=setTimeout(()=>search(q),250)});
+  inp.addEventListener('input',()=>{delete inp.dataset.com;delete inp.dataset.pid;clearTimeout(t);const q=inp.value.trim();if(!ok||q.length<3){close();return}t=setTimeout(()=>search(q),250)});
   inp.addEventListener('keydown',e=>{if(ul.hidden)return;const n=items.length;
     if(e.key==='ArrowDown'){e.preventDefault();act=(act+1)%n;mark()}else if(e.key==='ArrowUp'){e.preventDefault();act=(act-1+n)%n;mark()}
     else if(e.key==='Enter'&&act>=0){e.preventDefault();pick(act)}else if(e.key==='Escape'){close()}});
