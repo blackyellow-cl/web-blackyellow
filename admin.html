@@ -656,7 +656,10 @@ async function copyTrip(b){const t=tripText(b);
   catch(x){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(y){}ta.remove();
     if(ok)toast('Datos copiados. Pégalos en WhatsApp al conductor.');else prompt('Copia estos datos:',t)}}
 async function offerTrip(b){const m=offerMsg(b);let copied=false;try{await navigator.clipboard.writeText(m);copied=true}catch(x){}
-  window.open('https://wa.me/?text='+encodeURIComponent(m),'_blank','noopener');toast((copied?'Mensaje copiado. ':'')+'Elige el grupo de conductores en WhatsApp.')}
+  // WhatsApp Escritorio (computador) rompe los emojis que llegan por enlace: ahí va sin emojis; en el teléfono va completo.
+  const mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const lt=mob?m:m.replace(/^[^\p{L}\p{N}*\n]+/gmu,'').replace(/[\uFE0F\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u2300-\u23FF]|[\uD800-\uDFFF]/g,'');
+  window.open('https://wa.me/?text='+encodeURIComponent(lt),'_blank','noopener');toast((copied?'Mensaje copiado. ':'')+'Elige el grupo de conductores en WhatsApp.')}
 
 // ---- Editar reserva (pendiente o confirmada), por ejemplo cuando el cliente pide cambios por Chispa ----
 const ed=$('ed');let EB=null;
