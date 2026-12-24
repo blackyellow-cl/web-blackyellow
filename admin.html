@@ -635,11 +635,12 @@ function comOf(addr){const a=String(addr||'');
   const k=keys.find(c=>n.includes(noAcc(c)));if(k)return k;
   const parts=a.split(',').map(x=>x.trim()).filter(Boolean).filter(x=>!/regi[oó]n|chile|^\d/i.test(x));return parts.length>1?parts[parts.length-1]:(parts[0]||'—')}
 function offerMsg(b){const D=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'],dt=new Date(b.trip_date+'T12:00:00');
-  const L=['🚘 *Servicio disponible · Black & Yellow*','','📅 '+D[dt.getDay()]+' '+fd(b.trip_date)+' · 🕐 '+String(b.trip_time||'').slice(0,5)+(b.flight?' (vuelo '+b.flight+')':''),
-    '📍 Desde: *'+comOf(b.origin)+'*','🏁 Destino: *'+comOf(b.destination)+'*',
-    '🚗 '+(b.vehicle||'')+' · '+(b.pax||'?')+' pax · '+(b.bags??0)+' maletas'];
-  const sp=(String(b.comments||'').match(/Paradas: ([^\n]+)/)||[])[1];if(sp)L.push('🛑 Con paradas');
-  if(b.fare)L.push('💰 Valor: *'+clp(b.fare)+'*'+(b.payment?(PAGA_BY(b)?' · Paga B&Y (no se cobra al pasajero)':' · '+b.payment):''));
+  const mb=n=>n+(n==1?' maleta':' maletas');
+  const L=['⚡ *Servicio disponible · Black & Yellow*','','⏰ '+D[dt.getDay()]+' '+fd(b.trip_date)+' · '+String(b.trip_time||'').slice(0,5)+(b.flight?' (vuelo '+b.flight+')':''),
+    '⚪ Desde: *'+comOf(b.origin)+'*','⚫ Destino: *'+comOf(b.destination)+'*',
+    '▪️ '+(b.vehicle||'')+' · '+(b.pax||'?')+' pax · '+mb(b.bags??0)];
+  const sp=(String(b.comments||'').match(/Paradas: ([^\n]+)/)||[])[1];if(sp)L.push('⚠️ Con paradas');
+  if(b.fare)L.push('✅ Valor: *'+clp(b.fare)+'*'+(b.payment?(PAGA_BY(b)?' · Paga B&Y (no se cobra al pasajero)':' · '+b.payment):''));
   L.push('','Interesados, responder con su *número de móvil* · N° '+b.id.slice(0,8).toUpperCase());return L.join('\n')}
 // ---- Copiar todos los datos del viaje (respaldo si falla el servidor: se pega en WhatsApp al conductor) ----
 function tripText(b){const d=drivers.find(x=>x.id===b.driver_id)||b.driver||null;
