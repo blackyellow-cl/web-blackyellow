@@ -233,7 +233,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div><label for="n-m">Maletas</label><input id="n-m" type="number" min="0" max="20" value="1"></div>
 <div><label for="n-v">Valor ($)</label><input id="n-v" type="number" min="0" step="500" placeholder="23000"><label class="neg"><input type="checkbox" id="n-neg"> Precio negociado</label><small id="n-vh" class="vh"></small></div>
 <div class="s2"><label for="n-n">Nombre del pasajero *</label><input id="n-n" required></div>
-<div><label for="n-t">Teléfono *</label><input id="n-t" required type="tel" inputmode="tel" value="+56 " placeholder="+56 9 1234 5678"></div>
+<div><label for="n-t">Teléfono *</label><div style="display:flex;gap:8px"><input id="n-tp" list="n-cc" value="+56" aria-label="Prefijo del país" inputmode="tel" style="width:84px;flex:none"><datalist id="n-cc"><option value="+56">Chile</option><option value="+54">Argentina</option><option value="+55">Brasil</option><option value="+51">Perú</option><option value="+591">Bolivia</option><option value="+57">Colombia</option><option value="+593">Ecuador</option><option value="+595">Paraguay</option><option value="+598">Uruguay</option><option value="+58">Venezuela</option><option value="+52">México</option><option value="+506">Costa Rica</option><option value="+507">Panamá</option><option value="+1">EE.UU. / Canadá</option><option value="+34">España</option><option value="+351">Portugal</option><option value="+33">Francia</option><option value="+49">Alemania</option><option value="+39">Italia</option><option value="+44">Reino Unido</option><option value="+41">Suiza</option><option value="+31">Países Bajos</option><option value="+32">Bélgica</option><option value="+46">Suecia</option><option value="+47">Noruega</option><option value="+45">Dinamarca</option><option value="+353">Irlanda</option><option value="+972">Israel</option><option value="+971">Emiratos Árabes</option><option value="+7">Rusia</option><option value="+86">China</option><option value="+81">Japón</option><option value="+82">Corea del Sur</option><option value="+91">India</option><option value="+61">Australia</option><option value="+64">Nueva Zelanda</option><option value="+27">Sudáfrica</option></datalist><input id="n-t" required type="tel" inputmode="tel" placeholder="9 1234 5678" style="flex:1;min-width:0"></div></div>
 <div class="s2"><label for="n-e">Correo <small>(para enviarle la confirmación)</small></label><input id="n-e" type="email" placeholder="opcional"></div>
 <div><label for="n-pay">Pago</label><select id="n-pay"><option>Efectivo</option><option>Tarjeta a bordo</option><option value="Paga B&amp;Y">Paga B&amp;Y (online o transferencia)</option><option value="Cortesía B&amp;Y">Cortesía B&amp;Y (sin costo para el cliente)</option></select></div>
 <div><label for="n-lang">Idioma del cliente</label><select id="n-lang"><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option></select></div>
@@ -1070,13 +1070,18 @@ function parseWA(txt){const out={},lang={en:0,pt:0};
   out.dateV=waDate(out.date||'')||(out.date?'':'');out.timeV=waTime(out.time||'');
   if(!out.timeV){const k=all.match(/hora[^:\n]*:\s*([^\n]+)/i);if(k)out.timeV=waTime(k[1])}
   out.lang=lang.en>2?'en':lang.pt>2?'pt':'';return out}
-// Teléfono con +56 fijo: 954178933 / 56954178933 / 9 5417 8933 → +56 9 5417 8933 (otros países con + se dejan tal cual)
-function telCL(x){const t=String(x||'').trim(),d=t.replace(/\D/g,'');if(!d)return '+56 ';
-  if(t.startsWith('+')&&!d.startsWith('56'))return t;
-  let n=d.startsWith('56')?d.slice(2):d;if(n.length===8)n='9'+n;
-  return n.length===9?'+56 '+n[0]+' '+n.slice(1,5)+' '+n.slice(5):'+56 '+n}
-$('n-t').addEventListener('focus',()=>{if(!$('n-t').value.trim())$('n-t').value='+56 '});
-$('n-t').addEventListener('blur',()=>{$('n-t').value=telCL($('n-t').value)});
+// Teléfono: prefijo de país (+56 Chile por defecto) + número. Si se pega o escribe un número con +XX o 00XX, el prefijo cambia solo.
+const CCS=["506", "591", "598", "595", "351", "507", "593", "971", "353", "972", "39", "64", "52", "81", "47", "55", "61", "51", "86", "31", "33", "54", "58", "91", "32", "46", "56", "49", "45", "27", "41", "34", "57", "82", "44", "7", "1"];
+function telSplit(x){let t=String(x||'').trim().replace(/^00/,'+');const d=t.replace(/\D/g,'');if(!d)return null;
+  if(t.startsWith('+')){const c=CCS.find(c=>d.startsWith(c))||d.slice(0,2);return{cc:'+'+c,n:d.slice(c.length)}}
+  if(d.length===11&&d.startsWith('569'))return{cc:'+56',n:d.slice(2)};
+  return{cc:null,n:d}}
+function telFmt(cc,n){n=String(n||'').replace(/\D/g,'');if(cc==='+56'){if(n.length===8)n='9'+n;if(n.length===9)return n[0]+' '+n.slice(1,5)+' '+n.slice(5)}return n}
+function telSet(x){const r=telSplit(x);if(!r){$('n-t').value='';return}if(r.cc)$('n-tp').value=r.cc;$('n-t').value=telFmt($('n-tp').value.trim()||'+56',r.n)}
+function telCL(){let cc=$('n-tp').value.trim().replace(/[^\d+]/g,'');if(!cc)cc='+56';if(!cc.startsWith('+'))cc='+'+cc;$('n-tp').value=cc;const n=telFmt(cc,$('n-t').value);return n?cc+' '+n:''}
+$('n-t').addEventListener('blur',()=>telSet($('n-t').value));
+$('n-t').addEventListener('input',()=>{const v=$('n-t').value.trim();if(/^(\+|00)\d{1,3}[\s-]/.test(v)||/^(\+|00)\d{8,}/.test(v))telSet(v)});
+$('n-tp').addEventListener('change',()=>{if(!$('n-tp').value.trim())$('n-tp').value='+56';telSet($('n-t').value)});
 $('n-fill').addEventListener('click',()=>{
   const t=$('n-paste').value.trim(),msg=$('n-fillmsg');msg.className='';if(!t){msg.textContent='Pega primero el mensaje.';return}
   const P=parseWA(t),set=(id,v)=>{if(v!==undefined&&v!==''&&v!==null){$(id).value=v;n++}};let n=0;
@@ -1095,7 +1100,7 @@ $('n-fill').addEventListener('click',()=>{
   else{set('n-o',P.o);set('n-d',P.d)}
   set('n-f',P.dateV);set('n-h',P.timeV);set('n-fl',P.flight);
   const num=x=>{const k=String(x||'').match(/\d+/);return k?+k[0]:''};set('n-p',num(P.pax));if(P.bags!==undefined)set('n-m',num(P.bags)===''?0:num(P.bags));
-  set('n-n',P.name);if(P.tel){$('n-t').value=telCL(P.tel);n++}else $('n-t').value='+56 ';set('n-e',P.mail);
+  set('n-n',P.name);$('n-tp').value='+56';if(P.tel){telSet(P.tel);n++}set('n-e',P.mail);
   if(P.pay){$('n-pay').value=/efectivo|cash|dinheiro/i.test(P.pay)?'Efectivo':'Tarjeta a bordo';n++}
   if(P.lang)$('n-lang').value=P.lang;
   if(P.c)set('n-c',P.c);
@@ -1113,7 +1118,7 @@ $('nb').addEventListener('click',()=>{$('nf').reset();$('n-f').value=today();$('
 $('n-x').addEventListener('click',()=>nd.close());
 $('nf').addEventListener('submit',async ev=>{ev.preventDefault();
   const v=i=>$(i).value.trim(),err=m=>{$('n-err').textContent=m};
-  if(!v('n-o')||!v('n-d')||!v('n-f')||!v('n-h')||!v('n-n')||(($('n-t').value=telCL(v('n-t'))),v('n-t').replace(/\D/g,'').length<9))return err('Completa los campos con * (y un teléfono válido).');
+  if(!v('n-o')||!v('n-d')||!v('n-f')||!v('n-h')||!v('n-n')||telCL().replace(/\D/g,'').length<9)return err('Completa los campos con * (y un teléfono válido).');
   const pax=+v('n-p'),mx=$('n-veh').value==='Van'?7:4;if(!pax||pax>mx)return err('El '+($('n-veh').value==='Van'?'van':'sedán')+' lleva hasta '+mx+' pasajeros.');
   if(v('n-e')&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('n-e')))return err('Revisa el correo o déjalo vacío.');
   let did=null;if(v('n-drv')){did=drvId(v('n-drv'));if(!did)return err('No encontré ese conductor. Elígelo de la lista o deja el campo vacío.')}
@@ -1121,7 +1126,7 @@ $('nf').addEventListener('submit',async ev=>{ev.preventDefault();
   if(neg&&!v('n-v'))return err('Con precio negociado, escribe el valor.');
   const air=$('n-svc').selectedIndex===0;
   const row={service:$('n-svc').value,vehicle:$('n-veh').value,direction:air?$('n-dir').value:null,flight:v('n-fl').toUpperCase()||null,origin:v('n-o'),destination:v('n-d'),
-    trip_date:v('n-f'),trip_time:v('n-h'),pax,bags:Math.max(0,+v('n-m')||0),name:v('n-n'),phone:v('n-t'),email:v('n-e'),comments:[SP.length?'Paradas: '+SP.map((x,n)=>(n+1)+') '+x).join(' · '):null,neg?'Precio negociado':null,v('n-c')||null].filter(Boolean).join('\n')||null,
+    trip_date:v('n-f'),trip_time:v('n-h'),pax,bags:Math.max(0,+v('n-m')||0),name:v('n-n'),phone:telCL(),email:v('n-e'),comments:[SP.length?'Paradas: '+SP.map((x,n)=>(n+1)+') '+x).join(' · '):null,neg?'Precio negociado':null,v('n-c')||null].filter(Boolean).join('\n')||null,
     fare:v('n-v')?Math.round(+v('n-v')):null,payment:$('n-pay').value,lang:$('n-lang').value,source:'whatsapp',admin_notified:true,
     status:did?'confirmada':'pendiente',driver_id:did};
   if(did){const dd0=drivers.find(x=>x.id===did);if(dd0){const vv=vehFor(dd0,row.vehicle==='Van'?'Van':'Sedán');row.drv_vehicle=vv.v||null;row.drv_plate=vv.p||null}}
