@@ -233,7 +233,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div><label for="n-m">Maletas</label><input id="n-m" type="number" min="0" max="20" value="1"></div>
 <div><label for="n-v">Valor ($)</label><input id="n-v" type="number" min="0" step="500" placeholder="23000"><label class="neg"><input type="checkbox" id="n-neg"> Precio negociado</label><small id="n-vh" class="vh"></small></div>
 <div class="s2"><label for="n-n">Nombre del pasajero *</label><input id="n-n" required></div>
-<div><label for="n-t">Teléfono *</label><input id="n-t" required placeholder="+56 9 ..."></div>
+<div><label for="n-t">Teléfono *</label><input id="n-t" required type="tel" inputmode="tel" value="+56 " placeholder="+56 9 1234 5678"></div>
 <div class="s2"><label for="n-e">Correo <small>(para enviarle la confirmación)</small></label><input id="n-e" type="email" placeholder="opcional"></div>
 <div><label for="n-pay">Pago</label><select id="n-pay"><option>Efectivo</option><option>Tarjeta a bordo</option><option value="Paga B&amp;Y">Paga B&amp;Y (online o transferencia)</option><option value="Cortesía B&amp;Y">Cortesía B&amp;Y (sin costo para el cliente)</option></select></div>
 <div><label for="n-lang">Idioma del cliente</label><select id="n-lang"><option value="es">Español</option><option value="en">Inglés</option><option value="pt">Portugués</option></select></div>
@@ -1057,7 +1057,8 @@ function waTime(t){const k=norm(t).match(/(\d{1,2})[:.h](\d{2})\s*(am|pm|a\.?\s?
 const KEYS=[[/^(nombre|name|nome|pasajero principal)$/,'name'],[/^(origen|desde|from|pickup|recogida|origem|punto de retiro|direccion de retiro)$/,'o'],[/^(destino|hacia|to|drop ?off|destination)$/,'d'],[/^(fecha|date|data|dia)$/,'date'],[/^(hora( de retiro)?|horario|time|pickup time|hora de recogida)$/,'time'],[/^(telefono|celular|phone|telefone|whatsapp|fono)$/,'tel'],[/^(correo( electronico)?|email|e-mail|mail)$/,'mail'],[/^(pasajeros|passengers|passageiros|personas|pax)$/,'pax'],[/^(maletas|equipaje|bags|luggage|malas|bagagem)$/,'bags'],[/^(vehiculo|vehicle|veiculo)$/,'veh'],[/^(pago|metodo de pago|forma de pago|payment|pagamento)$/,'pay'],[/^(servicio|service|servico)$/,'svc'],[/^(trayecto|direction|direccion del viaje)$/,'dir'],[/^(vuelo|n° de vuelo|numero de vuelo|flight|voo)$/,'fl'],[/^(valor|tarifa|precio|price|total)$/,'fare'],[/^(comentarios|comments|observaciones|notas)$/,'c']];
 function parseWA(txt){const out={},lang={en:0,pt:0};
   txt.split(/\r?\n/).forEach(line=>{const L=line.replace(/^[^\p{L}\d+]+/u,'').trim(),m=L.match(/^([^:]{2,30}):\s*(.+)$/);if(!m)return;
-    const key=norm(m[1].replace(/\*/g,'')),val=m[2].replace(/\*/g,'').trim();
+    // "Dirección Origen", "Tipo de vehículo", "Cantidad de pasajeros", "Número de teléfono"… → origen, vehiculo, pasajeros, telefono
+    const key=norm(m[1].replace(/\*/g,'')).replace(/^(direccion|direcci[oó]n) (de |del )?(?=origen|destino)/,'').replace(/^(tipo|cantidad|numero|n°|nro\.?) de /,'').replace(/\s+/g,' '),val=m[2].replace(/\*/g,'').trim();
     if(/^(name|from|to|date|time|phone|passengers|bags|luggage|flight|payment|vehicle)$/.test(key))lang.en++;
     if(/^(nome|origem|data|horario|telefone|passageiros|malas|voo|pagamento|veiculo)$/.test(key))lang.pt++;
     const f=KEYS.find(([re])=>re.test(key));if(f&&!out[f[1]])out[f[1]]=val});
@@ -1069,6 +1070,13 @@ function parseWA(txt){const out={},lang={en:0,pt:0};
   out.dateV=waDate(out.date||'')||(out.date?'':'');out.timeV=waTime(out.time||'');
   if(!out.timeV){const k=all.match(/hora[^:\n]*:\s*([^\n]+)/i);if(k)out.timeV=waTime(k[1])}
   out.lang=lang.en>2?'en':lang.pt>2?'pt':'';return out}
+// Teléfono con +56 fijo: 954178933 / 56954178933 / 9 5417 8933 → +56 9 5417 8933 (otros países con + se dejan tal cual)
+function telCL(x){const t=String(x||'').trim(),d=t.replace(/\D/g,'');if(!d)return '+56 ';
+  if(t.startsWith('+')&&!d.startsWith('56'))return t;
+  let n=d.startsWith('56')?d.slice(2):d;if(n.length===8)n='9'+n;
+  return n.length===9?'+56 '+n[0]+' '+n.slice(1,5)+' '+n.slice(5):'+56 '+n}
+$('n-t').addEventListener('focus',()=>{if(!$('n-t').value.trim())$('n-t').value='+56 '});
+$('n-t').addEventListener('blur',()=>{$('n-t').value=telCL($('n-t').value)});
 $('n-fill').addEventListener('click',()=>{
   const t=$('n-paste').value.trim(),msg=$('n-fillmsg');msg.className='';if(!t){msg.textContent='Pega primero el mensaje.';return}
   const P=parseWA(t),set=(id,v)=>{if(v!==undefined&&v!==''&&v!==null){$(id).value=v;n++}};let n=0;
@@ -1078,7 +1086,8 @@ $('n-fill').addEventListener('click',()=>{
   const isAir=air(P.o)||air(P.d)||/aeropuerto/i.test(P.svc||'');
   if(P.svc&&!isAir){const s=norm(P.svc),ix=/taxi/.test(s)?3:/turismo|fuera/.test(s)?2:/evento/.test(s)?1:-1;if(ix>=0)$('n-svc').selectedIndex=ix}
   else if(isAir)$('n-svc').selectedIndex=0;
-  if(P.veh)$('n-veh').value=/van/i.test(P.veh)?'Van':'Sedán';
+  {const pv=norm(P.veh||''),px=+(String(P.pax||'').match(/\d+/)||[0])[0];
+   $('n-veh').value=P.veh?(/sedan|\bauto\b|\bcar\b|carro/.test(pv)?'Sedán':/\bvan\b|minivan|furgon/.test(pv)?'Van':'Sedán'):(px>4?'Van':'Sedán')}
   if(isAir){const from=air(P.o)&&!air(P.d);$('n-dir').selectedIndex=from?1:0}
   $('n-svc').dispatchEvent(new Event('change'));$('n-veh').dispatchEvent(new Event('change'));
   if(isAir){const from=$('n-dir').selectedIndex===1,ap=from?P.o:P.d,addr=from?P.d:P.o,tt=term(ap||'');
@@ -1086,7 +1095,7 @@ $('n-fill').addEventListener('click',()=>{
   else{set('n-o',P.o);set('n-d',P.d)}
   set('n-f',P.dateV);set('n-h',P.timeV);set('n-fl',P.flight);
   const num=x=>{const k=String(x||'').match(/\d+/);return k?+k[0]:''};set('n-p',num(P.pax));if(P.bags!==undefined)set('n-m',num(P.bags)===''?0:num(P.bags));
-  set('n-n',P.name);set('n-t',P.tel);set('n-e',P.mail);
+  set('n-n',P.name);if(P.tel){$('n-t').value=telCL(P.tel);n++}else $('n-t').value='+56 ';set('n-e',P.mail);
   if(P.pay){$('n-pay').value=/efectivo|cash|dinheiro/i.test(P.pay)?'Efectivo':'Tarjeta a bordo';n++}
   if(P.lang)$('n-lang').value=P.lang;
   if(P.c)set('n-c',P.c);
@@ -1104,7 +1113,7 @@ $('nb').addEventListener('click',()=>{$('nf').reset();$('n-f').value=today();$('
 $('n-x').addEventListener('click',()=>nd.close());
 $('nf').addEventListener('submit',async ev=>{ev.preventDefault();
   const v=i=>$(i).value.trim(),err=m=>{$('n-err').textContent=m};
-  if(!v('n-o')||!v('n-d')||!v('n-f')||!v('n-h')||!v('n-n')||v('n-t').replace(/\D/g,'').length<7)return err('Completa los campos con * (y un teléfono válido).');
+  if(!v('n-o')||!v('n-d')||!v('n-f')||!v('n-h')||!v('n-n')||(($('n-t').value=telCL(v('n-t'))),v('n-t').replace(/\D/g,'').length<9))return err('Completa los campos con * (y un teléfono válido).');
   const pax=+v('n-p'),mx=$('n-veh').value==='Van'?7:4;if(!pax||pax>mx)return err('El '+($('n-veh').value==='Van'?'van':'sedán')+' lleva hasta '+mx+' pasajeros.');
   if(v('n-e')&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('n-e')))return err('Revisa el correo o déjalo vacío.');
   let did=null;if(v('n-drv')){did=drvId(v('n-drv'));if(!did)return err('No encontré ese conductor. Elígelo de la lista o deja el campo vacío.')}
