@@ -51,6 +51,10 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 .steps{display:flex;gap:6px;margin:14px 0}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--gold)}
 .empty{color:var(--dim);text-align:center;padding:30px 10px}
 .back{margin-bottom:12px}
+.duty{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 14px}
+.duty .dot{width:12px;height:12px;border-radius:50%;background:#77716a;flex:none}.duty.on .dot{background:var(--green);box-shadow:0 0 0 5px rgba(76,195,138,.18)}
+.duty .dtx{flex:1;min-width:0;display:flex;flex-direction:column}.duty small{color:var(--dim);font-size:12.5px}
+.duty button{background:linear-gradient(135deg,#5fd39b,#2f9e6a);color:#0b0b0b;border:0;white-space:nowrap}.duty.on button{background:#332f29;color:var(--ink);border:1px solid var(--line)}
 .chat{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;background:#26231f}.chat h4{margin:0 0 8px;font-size:15px}
 .msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
 .msg{max-width:82%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}.msg small{display:block;font-size:11px;opacity:.65;margin-top:2px}
@@ -91,6 +95,7 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 </section>
 
 <section id="v-list" hidden>
+  <div id="duty" class="duty" hidden><span class="dot" aria-hidden="true"></span><div class="dtx"><b id="duty-t">Desconectado</b><small id="duty-s">Toca para empezar tu turno</small></div><button type="button" id="duty-b">Entrar en servicio</button></div>
   <div class="tabs" role="group" aria-label="Servicios"><button type="button" id="t-up" aria-pressed="true">Próximos</button><button type="button" id="t-done" aria-pressed="false">Realizados</button></div>
   <div id="list"></div>
   <p style="text-align:center;margin-top:16px"><button type="button" class="sm ghost" id="refresh">Actualizar</button></p>
@@ -138,12 +143,12 @@ async function enter(){
   if(!ME){show('v-nodrv');return}
   $('who').hidden=false;$('who').innerHTML='<b>'+e(ME.name)+'</b>'+e([ME.vehicle,ME.plate].filter(Boolean).join(' · '))+' · <a href="#" id="out" style="color:var(--gold)">Salir</a>';
   $('out').onclick=ev=>{ev.preventDefault();logout()};
-  await load();show('v-list');
+  await load();show('v-list');initDuty();
   setInterval(()=>{if(!document.hidden)load(true)},15000);
   addEventListener('online',()=>load(true));addEventListener('pageshow',e=>{if(e.persisted)load(true)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
 }
-async function logout(){stopLoc();await db.auth.signOut();location.reload()}
+async function logout(){stopLoc();if(ONLINE)try{await db.rpc('driver_online',{p_on:false})}catch(x){}await db.auth.signOut();location.reload()}
 $('nd-out').onclick=logout;
 $('f-pass').addEventListener('submit',async ev=>{ev.preventDefault();const a=$('p1').value,b=$('p2').value;$('p-err').textContent='';if(a.length<8){$('p-err').textContent='Mínimo 8 caracteres.';return}if(a!==b){$('p-err').textContent='Las contraseñas no coinciden.';return}$('p-go').disabled=true;const {error}=await db.auth.updateUser({password:a});$('p-go').disabled=false;if(error){$('p-err').textContent='No se pudo guardar. Intenta con otra contraseña.';return}enter()});
 
@@ -349,6 +354,27 @@ function startLoc(){
 function stopLoc(){if(BGEO){if(bgWatch)BGEO.removeWatcher({id:bgWatch}).catch(()=>{});bgWatch=null;watchId=null}
   else if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}try{wake&&wake.release()}catch(x){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watchId!==null&&!wake)try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w,()=>{})}catch(x){}});
+
+// ---------- En servicio / Desconectado ----------
+// En servicio: la Torre de Control lo ve disponible y (cada 2 min) dónde está. Tras 8 horas se desconecta solo.
+let ONLINE=false,dutyT=null,dutySince=null;
+function paintDuty(){const d=$('duty');d.classList.toggle('on',ONLINE);$('duty-t').textContent=ONLINE?'En servicio':'Desconectado';
+  $('duty-s').textContent=ONLINE?'Disponible'+(dutySince?' desde las '+dutySince:'')+' para la Torre de Control':'Toca para empezar tu turno';
+  $('duty-b').textContent=ONLINE?'Desconectarme':'Entrar en servicio';$('duty-b').disabled=false}
+async function ping(){if(!ONLINE)return;let c=null;try{c=await herePos()}catch(x){}
+  const {data,error}=await db.rpc('driver_ping',{p_lat:c?c.latitude:0,p_lng:c?c.longitude:0});
+  if(!error&&data!==true){ONLINE=false;clearInterval(dutyT);dutyT=null;paintDuty();$('duty-s').textContent='Te desconectamos después de 8 horas. Toca para volver a entrar.'}}
+function dutyLoop(on){clearInterval(dutyT);dutyT=null;if(on){ping();dutyT=setInterval(()=>{if(!document.hidden||BGEO)ping()},120000)}}
+async function initDuty(){const {data,error}=await db.rpc('driver_status');if(error)return; // si falta el SQL 27, no se muestra
+  ONLINE=data===true;if(ONLINE)dutySince=null;$('duty').hidden=false;paintDuty();dutyLoop(ONLINE);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ONLINE)ping()})}
+$('duty-b').onclick=async()=>{const want=!ONLINE;
+  if(!want&&activeTrip()&&!confirm('Tienes un servicio en curso. ¿Desconectarte igual? El servicio sigue activo hasta que lo finalices.'))return;
+  $('duty-b').disabled=true;if(want)await askLoc();
+  const {data,error}=await db.rpc('driver_online',{p_on:want});
+  if(error){$('duty-b').disabled=false;$('duty-s').textContent='No se pudo cambiar tu estado. Revisa tu conexión.';return}
+  ONLINE=data===true;dutySince=ONLINE?new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false}):null;
+  try{navigator.vibrate&&navigator.vibrate(ONLINE?[80,60,80]:60)}catch(x){}paintDuty();dutyLoop(ONLINE)};
 
 start();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
