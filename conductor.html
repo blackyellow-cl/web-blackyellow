@@ -55,6 +55,11 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 .duty .dot{width:12px;height:12px;border-radius:50%;background:#77716a;flex:none}.duty.on .dot{background:var(--gold);box-shadow:0 0 0 5px rgba(232,184,96,.18)}.duty.on{border-color:#5a4a2c}
 .duty .dtx{flex:1;min-width:0;display:flex;flex-direction:column}.duty small{color:var(--dim);font-size:12.5px}
 .duty button{background:linear-gradient(135deg,#f6d58e,#c98f2e);color:#0b0b0b;border:0;white-space:nowrap}.duty.on button{background:#332f29;color:var(--ink);border:1px solid var(--line)}
+.pper{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.pper button{min-height:40px;font-size:13.5px}.pper button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.prange{color:var(--dim);font-size:13px;margin:6px 2px 12px}
+.ptot{background:var(--card);border:1px solid #5a4a2c;border-radius:16px;padding:16px;text-align:center;margin-bottom:10px}.ptot small{display:block;color:var(--dim);font-size:13px}.ptot b{display:block;font-size:34px;color:var(--gold);margin:2px 0}.ptot span{color:var(--dim);font-size:13px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pgrid div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.pgrid small{display:block;color:var(--dim);font-size:12.5px}.pgrid b{display:block;font-size:20px;margin:3px 0}.pgrid span{color:var(--dim);font-size:11.5px}.pgrid .pnet b{color:var(--gold)}
+.ph{font-size:15px;margin:18px 2px 8px}.pday{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}.pday small{color:var(--dim)}.pday b{color:var(--ink)}
 .chat{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;background:#26231f}.chat h4{margin:0 0 8px;font-size:15px}
 .msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
 .msg{max-width:82%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}.msg small{display:block;font-size:11px;opacity:.65;margin-top:2px}
@@ -96,8 +101,22 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 
 <section id="v-list" hidden>
   <div id="duty" class="duty" hidden><span class="dot" aria-hidden="true"></span><div class="dtx"><b id="duty-t">Desconectado</b><small id="duty-s">Toca para empezar tu turno</small></div><button type="button" id="duty-b">Entrar en servicio</button></div>
-  <div class="tabs" role="group" aria-label="Servicios"><button type="button" id="t-up" aria-pressed="true">Próximos</button><button type="button" id="t-done" aria-pressed="false">Realizados</button></div>
+  <div class="tabs" role="group" aria-label="Servicios"><button type="button" id="t-up" aria-pressed="true">Próximos</button><button type="button" id="t-done" aria-pressed="false">Realizados</button><button type="button" id="t-prod" aria-pressed="false">Producción</button></div>
   <div id="list"></div>
+  <div id="prod" hidden>
+    <div class="pper" role="group" aria-label="Período"><button type="button" data-per="w0" aria-pressed="true">Esta semana</button><button type="button" data-per="w1" aria-pressed="false">Semana pasada</button><button type="button" data-per="m0" aria-pressed="false">Este mes</button><button type="button" data-per="m1" aria-pressed="false">Mes pasado</button></div>
+    <p id="prod-range" class="prange"></p>
+    <div class="ptot"><small>Producción total</small><b id="pr-total">$0</b><span id="pr-n">0 servicios</span></div>
+    <div class="pgrid">
+      <div><small>Cobrado a bordo</small><b id="pr-board">$0</b><span>Efectivo y tarjeta</span></div>
+      <div><small>Pagado por B&amp;Y</small><b id="pr-by">$0</b><span id="pr-by-s">Te lo transferimos</span></div>
+      <div><small>Comisión 13%</small><b id="pr-com">$0</b><span id="pr-com-s">Se descuenta a fin de mes</span></div>
+      <div class="pnet"><small>Tu neto</small><b id="pr-net">$0</b><span>Producción menos comisión</span></div>
+    </div>
+    <h3 class="ph">Detalle por día</h3>
+    <div id="pr-days"></div>
+    <p id="pr-msg" class="empty" hidden></p>
+  </div>
   <p style="text-align:center;margin-top:16px"><button type="button" class="sm ghost" id="refresh">Actualizar</button></p>
 </section>
 
@@ -188,9 +207,46 @@ function renderList(){
   $('list').innerHTML=h;
   $('list').querySelectorAll('.trip').forEach(b=>b.onclick=()=>{OPEN=b.dataset.id;renderDet(TRIPS.find(x=>x.id===OPEN));show('v-det');scrollTo(0,0)});
 }
-$('t-up').onclick=()=>{TAB='up';$('t-up').setAttribute('aria-pressed','true');$('t-done').setAttribute('aria-pressed','false');renderList()};
-$('t-done').onclick=()=>{TAB='done';$('t-done').setAttribute('aria-pressed','true');$('t-up').setAttribute('aria-pressed','false');renderList()};
-$('refresh').onclick=()=>load();
+function setTab(t){TAB=t;['up','done','prod'].forEach(k=>$('t-'+k).setAttribute('aria-pressed',String(k===t)));
+  $('list').hidden=t==='prod';$('prod').hidden=t!=='prod';if(t==='prod')loadProd();else renderList()}
+$('t-up').onclick=()=>setTab('up');$('t-done').onclick=()=>setTab('done');$('t-prod').onclick=()=>setTab('prod');
+
+// ---------- Mi producción (semanal y mensual) ----------
+// Mismas reglas que el informe de comisiones: viajes realizados + "no se presentó" pagados por B&Y. Semana de lunes a domingo.
+let PROD=null,PROD_AT=0,PER='w0';
+const PAGA_BY=t=>/online|paga b&y|transferencia|cortes|factura mensual/i.test(t.payment||'');
+const sclToday=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(new Date());return new Date(p+'T12:00:00')};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+function perRange(per){const t=sclToday(),dow=(t.getDay()+6)%7,mon=addD(t,-dow);
+  if(per==='w0')return[mon,addD(mon,7)];if(per==='w1')return[addD(mon,-7),mon];
+  const m0=new Date(t.getFullYear(),t.getMonth(),1,12);if(per==='m0')return[m0,new Date(t.getFullYear(),t.getMonth()+1,1,12)];
+  return[new Date(t.getFullYear(),t.getMonth()-1,1,12),m0]}
+const money=n=>'$'+Math.round(n||0).toLocaleString('es-CL');
+async function loadProd(force){
+  if(!PROD||force||Date.now()-PROD_AT>120000){
+    const a=[perRange('w1')[0],perRange('m1')[0]].sort((x,y)=>x-y)[0],b=addD(sclToday(),1);
+    $('pr-msg').hidden=false;$('pr-msg').textContent='Cargando…';
+    const {data,error}=await db.rpc('driver_production',{p_from:iso(a),p_to:iso(b)});
+    if(error){$('pr-msg').textContent=/driver_production|function/i.test(error.message)?'La producción estará disponible muy pronto.':'No se pudo cargar tu producción. Revisa tu conexión.';return}
+    PROD=data||[];PROD_AT=Date.now()}
+  renderProd()}
+function renderProd(){const [a,b]=perRange(PER),fa=iso(a),fb=iso(b);
+  const L=PROD.filter(t=>t.trip_date>=fa&&t.trip_date<fb);
+  const total=L.reduce((s,t)=>s+(t.fare||0),0),by=L.filter(PAGA_BY).reduce((s,t)=>s+(t.fare||0),0),com=Math.round(total*0.13);
+  const f=d=>d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'});
+  $('prod-range').textContent=(PER[0]==='w'?'Lunes a domingo · ':'')+f(a)+' al '+f(addD(b,-1))+(PER==='w0'||PER==='m0'?' (en curso)':'');
+  $('pr-total').textContent=money(total);$('pr-n').textContent=L.length+(L.length===1?' servicio':' servicios');
+  $('pr-board').textContent=money(total-by);$('pr-by').textContent=money(by);$('pr-com').textContent=money(com);$('pr-net').textContent=money(total-com);
+  $('pr-by-s').textContent=PER[0]==='w'?'Se te paga al cierre de la semana (domingo)':'Pagos semanales del mes';
+  $('pr-com-s').textContent=PER[0]==='w'?'Referencial: se descuenta a fin de mes':'Se descuenta al cierre del mes';
+  const days={};L.forEach(t=>{(days[t.trip_date]=days[t.trip_date]||[]).push(t)});
+  const keys=Object.keys(days).sort().reverse();
+  $('pr-days').innerHTML=keys.map(k=>{const d=days[k],s=d.reduce((x,t)=>x+(t.fare||0),0);
+    return '<div class="pday"><div><b>'+new Date(k+'T12:00:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'</b><br><small>'+d.length+(d.length===1?' servicio':' servicios')+(d.some(PAGA_BY)?' · '+d.filter(PAGA_BY).length+' pagado por B&amp;Y':'')+'</small></div><b>'+money(s)+'</b></div>'}).join('');
+  $('pr-msg').hidden=!!L.length;$('pr-msg').textContent=L.length?'':'Aún no tienes servicios realizados en este período.'}
+document.querySelectorAll('[data-per]').forEach(btn=>btn.onclick=()=>{PER=btn.dataset.per;document.querySelectorAll('[data-per]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));if(PROD)renderProd()});
+$('refresh').onclick=()=>TAB==='prod'?loadProd(true):load();
 $('d-back').onclick=()=>{stopChat();OPEN=null;show('v-list');renderList()};
 
 const navUrl=(dest,via)=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest+', Chile')+(via&&via.length?'&waypoints='+encodeURIComponent(via.map(x=>x+', Chile').join('|')):'');
