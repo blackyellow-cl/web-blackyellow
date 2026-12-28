@@ -330,12 +330,24 @@ async function arriveCheck(t){const enforce=!(ME&&ME.tester)&&Date.now()>=GEO_FR
 async function askLoc(){if(!navigator.geolocation)return;try{await new Promise((ok)=>navigator.geolocation.getCurrentPosition(ok,ok,{enableHighAccuracy:true,timeout:8000}))}catch(x){}}
 function activeTrip(){return TRIPS.find(t=>t.status==='confirmada'&&['en_camino','llegue','en_viaje'].includes(t.trip_state))}
 function syncLoc(){const a=activeTrip();if(a&&watchId===null)startLoc();if(!a&&watchId!==null)stopLoc()}
-function startLoc(){if(!navigator.geolocation)return;
+// En la app de Play Store (Capacitor) se usa el GPS nativo, que sigue enviando la ubicación con Waze o Maps abiertos.
+const BGEO=(()=>{try{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?C.registerPlugin('BackgroundGeolocation'):null}catch(x){return null}})();
+let bgWatch=null;
+function sendLoc(lat,lng){const a=activeTrip();if(!a){stopLoc();return}if(Date.now()-lastLoc<20000)return;lastLoc=Date.now();
+  db.rpc('driver_loc',{p_id:a.id,p_lat:lat,p_lng:lng}).then(()=>{},()=>{})}
+function startLoc(){
+  if(BGEO){if(bgWatch||watchId!==null)return;watchId='bg';
+    BGEO.addWatcher({backgroundTitle:'B&Y Conductor · viaje en curso',backgroundMessage:'Compartiendo tu ubicación con la Torre de Control y el pasajero.',requestPermissions:true,stale:false,distanceFilter:30},
+      (loc,err)=>{if(err){const m=$('locmsg');if(m)m.textContent='⚠ Activa la ubicación (Permitir todo el tiempo) para que la Torre de Control y el pasajero vean dónde vienes.';return}
+        if(loc)sendLoc(loc.latitude,loc.longitude)}).then(id=>{bgWatch=id},()=>{watchId=null});
+    return}
+  if(!navigator.geolocation)return;
   watchId=navigator.geolocation.watchPosition(p=>{const a=activeTrip();if(!a){stopLoc();return}if(Date.now()-lastLoc<20000)return;lastLoc=Date.now();
     db.rpc('driver_loc',{p_id:a.id,p_lat:p.coords.latitude,p_lng:p.coords.longitude}).then(()=>{},()=>{})},
     err=>{const m=$('locmsg');if(m)m.textContent='⚠ Activa la ubicación del teléfono para que la Torre de Control y el pasajero vean dónde vienes.'},{enableHighAccuracy:true,maximumAge:10000,timeout:30000});
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w,()=>{})}catch(x){}}
-function stopLoc(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}try{wake&&wake.release()}catch(x){}wake=null}
+function stopLoc(){if(BGEO){if(bgWatch)BGEO.removeWatcher({id:bgWatch}).catch(()=>{});bgWatch=null;watchId=null}
+  else if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}try{wake&&wake.release()}catch(x){}wake=null}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watchId!==null&&!wake)try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w,()=>{})}catch(x){}});
 
 start();
