@@ -6,7 +6,7 @@
 <title>B&Y Conductor</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="/conductor.webmanifest">
-<meta name="theme-color" content="#0a0907">
+<meta name="theme-color" content="#1f1d1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="B&Y Conductor">
@@ -14,12 +14,12 @@
 <link rel="apple-touch-icon" href="/icon-conductor-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0a0907;--card:#16130f;--line:#2e281e;--ink:#f3eee2;--dim:#a39b88;--gold:#e8b860;--green:#4cc38a;--red:#f07a62;--blue:#7fb2f0}
+:root{--bg:#1f1d1a;--card:#2a2723;--line:#3d3830;--ink:#f3eee2;--dim:#a39b88;--gold:#e8b860;--green:#4cc38a;--red:#f07a62;--blue:#7fb2f0}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,system-ui,sans-serif;font-size:15px;-webkit-tap-highlight-color:transparent}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:rgba(10,9,7,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;background:rgba(31,29,26,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header img{height:30px}header .who{margin-left:auto;text-align:right;font-size:13px;line-height:1.3}header .who b{display:block;font-size:14px}
-button,a.b{font:inherit;cursor:pointer;border-radius:14px;border:1px solid var(--line);background:#1d1914;color:var(--ink);padding:12px 14px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+button,a.b{font:inherit;cursor:pointer;border-radius:14px;border:1px solid var(--line);background:#332f29;color:var(--ink);padding:12px 14px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
 button:disabled{opacity:.5}
 .gold{background:linear-gradient(135deg,#f6d58e,#c98f2e);color:#0b0b0b;border:0}
 .big{width:100%;font-size:18px;min-height:60px}
@@ -28,7 +28,7 @@ button:disabled{opacity:.5}
 main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
 label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
-input{width:100%;font:inherit;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#0f0d0a;color:var(--ink)}
+input{width:100%;font:inherit;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#24211d;color:var(--ink)}
 .err{color:#ffb4a0;font-size:14px;min-height:20px;margin:10px 0 0}
 .ok{color:#8fd19e}
 .tabs{display:flex;gap:8px;margin:4px 0 14px}.tabs button{flex:1;min-height:42px;font-size:14px}.tabs button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
@@ -51,7 +51,7 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 .steps{display:flex;gap:6px;margin:14px 0}.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--gold)}
 .empty{color:var(--dim);text-align:center;padding:30px 10px}
 .back{margin-bottom:12px}
-.chat{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;background:#110f0c}.chat h4{margin:0 0 8px;font-size:15px}
+.chat{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;background:#26231f}.chat h4{margin:0 0 8px;font-size:15px}
 .msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
 .msg{max-width:82%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}.msg small{display:block;font-size:11px;opacity:.65;margin-top:2px}
 .msg.me{align-self:flex-end;background:#3a2f17;color:#f6e2b3;border-bottom-right-radius:4px}.msg.them{align-self:flex-start;background:#1f2a38;color:#d6e6fb;border-bottom-left-radius:4px}
@@ -208,7 +208,7 @@ function renderDet(t){
   let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="chip">'+e(dayLab(t.trip_date))+' · '+e(fd(t.trip_date))+'</span>'+chipOf(t)+'</div>';
   h+='<h3>'+e(t.trip_time)+' · '+e(t.service)+'</h3><div style="color:var(--dim);font-size:14px">'+e(t.vehicle)+(t.direction?' · '+e(t.direction):'')+' · N° '+e(t.id.slice(0,8).toUpperCase())+'</div>';
   if(active)h+='<div class="steps" aria-hidden="true">'+STATES.map((s,i)=>'<i class="'+(i<=idx?'on':'')+'"></i>').join('')+'</div>';
-  h+=PBY(t)?'<div class="banner b-bny">'+(/cortes/i.test(t.payment||'')?'Cortesía de B&amp;Y':/factura mensual/i.test(t.payment||'')?'Empresa con factura mensual':'Pagado por B&amp;Y')+': NO cobres al pasajero. Este viaje se te paga en la liquidación semanal.</div>':'<div class="banner" style="background:#1d1914;border:1px solid var(--line)">Cobrar al pasajero: <b style="color:var(--gold)">'+e(clp(t.fare))+'</b> · '+e(t.payment||'Pago no indicado')+'</div>';
+  h+=PBY(t)?'<div class="banner b-bny">'+(/cortes/i.test(t.payment||'')?'Cortesía de B&amp;Y':/factura mensual/i.test(t.payment||'')?'Empresa con factura mensual':'Pagado por B&amp;Y')+': NO cobres al pasajero. Este viaje se te paga en la liquidación semanal.</div>':'<div class="banner" style="background:#332f29;border:1px solid var(--line)">Cobrar al pasajero: <b style="color:var(--gold)">'+e(clp(t.fare))+'</b> · '+e(t.payment||'Pago no indicado')+'</div>';
   h+='<div class="kv"><span>Retiro</span><b>'+e(t.origin)+'</b>'+(!cityPickup(t)?'<span>Encuentro</span><b style="color:var(--gold)">📍 '+e(meetPt(t))+'</b>':'')+(stops.length?'<span>Paradas</span><ol class="stops">'+stops.map(s=>'<li>'+e(s)+'</li>').join('')+'</ol>':'')+'<span>Destino</span><b>'+e(t.destination)+'</b>'+
     (t.flight?'<span>Vuelo</span><span style="color:var(--ink)">'+e(t.flight)+' · <a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(t.flight)+'" target="_blank" rel="noopener" style="color:var(--gold)">Ver estado del vuelo</a></span>':'')+
     '<span>Pasajero</span><span style="color:var(--ink)">'+e(t.name)+'</span><span>Pasajeros</span><span style="color:var(--ink)">'+e(t.pax)+' · Maletas: '+e(t.bags??0)+'</span>'+(rc?'<span>Comentarios</span><span style="color:var(--ink);white-space:pre-line">'+e(rc)+'</span>':'')+'</div>';
