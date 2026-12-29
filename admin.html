@@ -186,7 +186,16 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div class="f"><label for="lp">Contraseña</label><input id="lp" type="password" autocomplete="current-password" required></div>
 <button class="btn gold" style="width:100%">Entrar</button>
 <p class="msg" id="lm"></p>
+<p style="text-align:center;margin:10px 0 0"><button type="button" class="btn" id="lforgot" style="background:transparent;border:0;color:var(--dim);font-size:13px;text-decoration:underline">Olvidé mi contraseña</button></p>
 <noscript><p class="msg">Activa JavaScript para usar el panel.</p></noscript>
+</form>
+<form id="pf" hidden>
+<h2 style="margin-top:0">Crea tu contraseña</h2>
+<p style="color:var(--dim);margin:0 0 10px">Mínimo 8 caracteres. La usarás para entrar al panel.</p>
+<div class="f"><label for="pp1">Nueva contraseña</label><input id="pp1" type="password" autocomplete="new-password" minlength="8" required></div>
+<div class="f"><label for="pp2">Repítela</label><input id="pp2" type="password" autocomplete="new-password" minlength="8" required></div>
+<button class="btn gold" style="width:100%">Guardar y entrar</button>
+<p class="msg" id="pm"></p>
 </form>
 </section>
 
@@ -196,7 +205,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <button class="btn" data-tab="drv" aria-pressed="false">Conductores</button>
 <button class="btn" data-tab="vou" aria-pressed="false">Vales<span class="bd" id="vcnt"></span></button>
 <button class="btn" data-tab="rep" aria-pressed="false">Informe</button>
-<button class="btn" data-tab="emp" aria-pressed="false">Empresas</button><button class="btn" data-tab="act" aria-pressed="false">Actividad</button>
+<button class="btn" data-tab="emp" aria-pressed="false">Empresas</button><button class="btn" data-tab="act" aria-pressed="false">Actividad</button><button class="btn" data-tab="team" aria-pressed="false" hidden id="tab-team">Equipo</button>
 </div>
 
 <div id="t-res">
@@ -351,6 +360,14 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div style="overflow-x:auto"><table><thead><tr><th>Conductor</th><th>Viajes pagados por B&amp;Y</th><th>Total a pagar</th></tr></thead><tbody id="wk-t"></tbody></table></div>
 </div>
 </section>
+<div id="t-team" hidden>
+<p style="color:var(--dim);margin:0 0 12px">Solo el perfil principal ve esta pestaña. Cada administrador entra con su propio correo, así queda registro de quién hace cada gestión.</p>
+<form class="drv" id="tmf"><div><label for="tm-n">Nombre y apellido</label><input id="tm-n" required maxlength="60" placeholder="Ej. María González"></div>
+<div><label for="tm-e">Correo</label><input id="tm-e" type="email" required placeholder="correo@ejemplo.cl"></div>
+<div style="align-self:end"><button class="btn gold" type="submit">Agregar y enviar acceso</button></div></form>
+<p class="msg" id="tm-m"></p>
+<div id="tm-list"></div>
+</div>
 <div id="t-act" hidden>
 <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px"><label for="act-who" style="margin:0">Persona</label><select id="act-who" style="max-width:280px"><option value="">Todos</option></select>
 <select id="act-ent" style="max-width:200px"><option value="">Reservas y conductores</option><option value="reserva">Solo reservas</option><option value="conductor">Solo conductores</option></select>
@@ -378,7 +395,32 @@ const clp=n=>n?'$'+Number(n).toLocaleString('es-CL'):'Por cotizar';
 const fd=d=>{const[y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),Math.max(3200,String(m).length*70))};
-let drivers=[],timer=null,ME_ADM=null;
+let drivers=[],timer=null,ME_ADM=null,ALINK=(location.hash.match(/type=(invite|recovery)/)||[])[1]||null;
+// ---------- Crear contraseña (enlace de invitación o "olvidé mi contraseña") ----------
+$('pf').addEventListener('submit',async ev=>{ev.preventDefault();const a=$('pp1').value,b=$('pp2').value;$('pm').textContent='';
+  if(a.length<8){$('pm').textContent='Mínimo 8 caracteres.';return}if(a!==b){$('pm').textContent='Las contraseñas no coinciden.';return}
+  const {error}=await db.auth.updateUser({password:a});if(error){$('pm').textContent='No se pudo guardar: '+error.message;return}
+  $('pf').hidden=true;$('lf').hidden=false;start()});
+$('lforgot').addEventListener('click',async()=>{const em=$('le').value.trim();if(!/@/.test(em)){$('lm').textContent='Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".';$('le').focus();return}
+  const {error}=await db.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/admin.html'});
+  $('lm').textContent=error?'No se pudo enviar: '+error.message:'Listo. Si el correo es de un administrador, le llegará un enlace para crear una nueva contraseña.'});
+// ---------- Equipo: administradores (solo perfil principal) ----------
+async function loadTeam(){const box=$('tm-list');box.innerHTML='<p class="count">Cargando…</p>';
+  const {data,error}=await db.from('admins').select('user_id,name,email,active,is_owner,created_at').order('created_at');
+  if(error){box.innerHTML='<p class="count">No se pudo cargar: '+e(error.message)+'</p>';return}
+  box.innerHTML='<div style="overflow-x:auto"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Estado</th><th></th></tr></thead><tbody>'+data.map(a=>'<tr'+(a.active?'':' style="opacity:.55"')+'><td><b>'+e(a.name||'(sin nombre)')+'</b>'+(a.is_owner?' <span class="chip">Principal</span>':'')+'</td><td>'+e(a.email||'')+'</td><td>'+(a.active?'Activo':'Desactivado')+'</td><td style="white-space:nowrap">'+
+    (a.email?'<button class="ib" type="button" data-tacc="'+e(a.email)+'">Reenviar acceso</button> ':'')+
+    (a.is_owner?'':'<button class="ib'+(a.active?' red':'')+'" type="button" data-tact="'+a.user_id+'" data-on="'+(!a.active)+'">'+(a.active?'Desactivar':'Activar')+'</button>')+'</td></tr>').join('')+'</tbody></table></div>';
+  box.querySelectorAll('[data-tacc]').forEach(b=>b.onclick=async()=>{b.disabled=true;const r=await teamCall({action:'admin_access',email:b.dataset.tacc});b.disabled=false;toast(r.ok?'Acceso enviado a '+b.dataset.tacc:(r.error||'No se pudo enviar'))});
+  box.querySelectorAll('[data-tact]').forEach(b=>b.onclick=async()=>{const on=b.dataset.on==='true';if(!on&&!confirm('¿Desactivar a este administrador? No podrá entrar al panel. Su historial queda guardado.'))return;
+    const {error}=await db.rpc('admin_set_active',{p_user:b.dataset.tact,p_active:on});if(error){toast(error.message);return}toast(on?'Administrador activado':'Administrador desactivado');loadTeam()})}
+async function teamCall(body){try{const {data:{session}}=await db.auth.getSession();const r=await fetch('/.netlify/functions/notify',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));return r.ok?j:{error:j.error||('Error '+r.status)}}catch(x){console.error('teamCall',x);return{error:'Sin conexión'}}}
+$('tmf').addEventListener('submit',async ev=>{ev.preventDefault();$('tm-m').textContent='Enviando…';const btn=ev.submitter||$('tmf').querySelector('button');btn.disabled=true;
+  const r=await teamCall({action:'admin_add',name:$('tm-n').value.trim(),email:$('tm-e').value.trim()});btn.disabled=false;
+  if(!r.ok){$('tm-m').textContent=r.error||'No se pudo agregar';return}
+  $('tm-m').textContent=r.kind==='reset'?'Listo. Ese correo ya tenía cuenta: lo dejamos como administrador y le enviamos un enlace para crear su contraseña.':'Listo. Le llegará un correo para crear su contraseña y entrar al panel.';
+  $('tmf').reset();loadTeam()});
 // ---------- Perfil del administrador (nombre que aparece en la Actividad) ----------
 function paintWho(){const w=$('who');w.textContent=(ME_ADM&&ME_ADM.name)||(ME_ADM&&ME_ADM.email)||'';w.title='Cambiar mi nombre';w.style.cursor='pointer'}
 function askName(){if(!('name' in (ME_ADM||{})))return;$('anm-n').value=ME_ADM.name||'';$('anm-m').textContent='';$('anm').showModal();setTimeout(()=>$('anm-n').focus(),50)}
@@ -412,11 +454,13 @@ async function showHistory(id,box){box.hidden=false;box.innerHTML='<p class="cou
 async function start(){
   const {data:{session}}=await db.auth.getSession();
   if(!session){$('login').hidden=false;$('app').hidden=true;$('out').hidden=true;$('who').textContent='';return}
-  let {data:adm,error:ae}=await db.from('admins').select('user_id,name,email,active').eq('user_id',session.user.id);
+  if(ALINK){ALINK=null;history.replaceState(null,'',location.pathname);$('login').hidden=false;$('app').hidden=true;$('lf').hidden=true;$('pf').hidden=false;setTimeout(()=>$('pp1').focus(),50);return}
+  let {data:adm,error:ae}=await db.from('admins').select('user_id,name,email,active,is_owner').eq('user_id',session.user.id);
+  if(ae)({data:adm,error:ae}=await db.from('admins').select('user_id,name,email,active').eq('user_id',session.user.id));
   if(ae)({data:adm}=await db.from('admins').select('user_id').eq('user_id',session.user.id)); // antes del SQL 30
   if(!adm||!adm.length||adm[0].active===false){$('lm').textContent='Esta cuenta no tiene permisos de administrador.';await db.auth.signOut();$('login').hidden=false;$('app').hidden=true;return}
   ME_ADM=Object.assign({email:session.user.email},adm[0]);
-  $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;paintWho();
+  $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;paintWho();$('tab-team').hidden=!ME_ADM.is_owner;
   if(!ae&&!ME_ADM.name)setTimeout(askName,600);
   await loadDrivers();await loadBookings();countVouchers();
   clearInterval(timer);timer=setInterval(()=>{loadBookings();countVouchers()},45000);
@@ -436,7 +480,7 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();$('t-act').hidden=b.dataset.tab!=='act';if(b.dataset.tab==='act')loadActivity();
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();$('t-act').hidden=b.dataset.tab!=='act';if(b.dataset.tab==='act')loadActivity();$('t-team').hidden=b.dataset.tab!=='team';if(b.dataset.tab==='team')loadTeam();
 }));
 
 let EDIT=null;

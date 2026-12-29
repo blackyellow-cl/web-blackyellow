@@ -115,6 +115,17 @@ const RT = {
 const starsRow = url => `<p style="margin:16px 0 6px;font-size:0">${[1,2,3,4,5].map(n=>`<a href="${url}&s=${n}" style="display:inline-block;text-decoration:none;font-size:34px;line-height:1;color:#e8b860;padding:0 4px">★</a>`).join('')}</p>`;
 const btn = (url, label) => `<p style="margin:16px 0"><a href="${url}" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">${esc(label)}</a></p>`;
 
+// Perfil principal (dueño): el único que agrega o desactiva administradores
+async function ownerId(req) {
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  const u = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + token } });
+  if (!u.ok) return null;
+  const user = await u.json();
+  const adm = await sb(`/rest/v1/admins?user_id=eq.${user.id}&active=eq.true&is_owner=eq.true&select=user_id,name,email`);
+  return adm.length ? adm[0] : null;
+}
+
 async function isAdmin(req) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return false;
@@ -187,6 +198,35 @@ export default async (req) => {
     try { await send([...new Set([process.env.NOTIFY_TO, 'contactoblackyellow@gmail.com'].filter(Boolean))], `Solicitud cuenta empresa: ${f('company')}`, shell('Solicitud de cuenta empresa', inner), f('email')); }
     catch (e) { console.error('lead', e); return json(502, { error: 'send' }); }
     return json(200, { ok: true });
+  }
+
+  // Agregar un administrador o reenviarle el acceso (solo el perfil principal)
+  if (body.action === 'admin_add' || body.action === 'admin_access') {
+    const owner = await ownerId(req);
+    if (!owner) return json(403, { error: 'Solo el perfil principal puede agregar administradores' });
+    const email = String(body.email || '').trim().toLowerCase(), name = String(body.name || '').trim().slice(0, 60);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(400, { error: 'Correo no válido' });
+    if (body.action === 'admin_add' && name.length < 3) return json(400, { error: 'Escribe el nombre y apellido' });
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY, H = { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}), 'content-type': 'application/json' };
+    const back = encodeURIComponent(SITE + '/admin.html');
+    let kind = 'invite', uid = null;
+    let r = await fetch(`${SB_URL}/auth/v1/invite?redirect_to=${back}`, { method: 'POST', headers: H, body: JSON.stringify({ email, data: { role: 'admin', name } }) });
+    if (r.ok) { const j = await r.json().catch(() => ({})); uid = j.id || (j.user && j.user.id) || null; }
+    else {
+      const txt = await r.text();
+      if (!(r.status === 422 || /already|registered|exists/i.test(txt))) { console.error('admin invite', r.status, txt); return json(502, { error: 'No se pudo enviar el acceso' }); }
+      kind = 'reset';
+      r = await fetch(`${SB_URL}/auth/v1/recover?redirect_to=${back}`, { method: 'POST', headers: H, body: JSON.stringify({ email }) });
+      if (!r.ok) { console.error('admin recover', r.status, await r.text()); return json(502, { error: 'No se pudo enviar el acceso' }); }
+    }
+    if (!uid) { const q = await fetch(`${SB_URL}/rest/v1/rpc/auth_user_id`, { method: 'POST', headers: H, body: JSON.stringify({ p_email: email }) }); if (q.ok) uid = await q.json(); }
+    if (!uid) return json(502, { error: 'No se encontró el usuario creado' });
+    if (body.action === 'admin_add') {
+      const up = await fetch(`${SB_URL}/rest/v1/admins?on_conflict=user_id`, { method: 'POST', headers: { ...H, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: uid, email, name, active: true }) });
+      if (!up.ok) { console.error('admin upsert', up.status, await up.text()); return json(502, { error: 'No se pudo guardar el administrador' }); }
+      await fetch(`${SB_URL}/rest/v1/audit_log`, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ actor_id: owner.user_id, actor_name: owner.name || owner.email, actor_role: 'admin', entity: 'administrador', entity_id: uid, action: 'Agregó al administrador ' + name + ' (' + email + ')' }) }).catch(() => {});
+    }
+    return json(200, { ok: true, kind });
   }
 
   // Invitación de un conductor a la app (solo administradores)

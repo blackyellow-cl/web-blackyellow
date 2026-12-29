@@ -1,7 +1,7 @@
 -- 30) Perfil para cada administrador y bitácora: quién hizo cada gestión en reservas y conductores.
--- Ejecutar en 4 bloques.
+-- Ejecutar en 5 bloques.
 
--- ===== Bloque 1 de 4: perfil de administrador =====
+-- ===== Bloque 1 de 5: perfil de administrador =====
 alter table public.admins add column if not exists name text;
 alter table public.admins add column if not exists email text;
 alter table public.admins add column if not exists active boolean not null default true;
@@ -22,7 +22,7 @@ $$;
 revoke all on function public.admin_set_name(text) from public;
 grant execute on function public.admin_set_name(text) to authenticated;
 
--- ===== Bloque 2 de 4: bitácora =====
+-- ===== Bloque 2 de 5: bitácora =====
 create table if not exists public.audit_log (
   id bigserial primary key,
   at timestamptz not null default now(),
@@ -56,7 +56,7 @@ begin
   a_name := 'Cliente'; a_role := 'cliente';
 end $$;
 
--- ===== Bloque 3 de 4: registro automático de cambios en reservas =====
+-- ===== Bloque 3 de 5: registro automático de cambios en reservas =====
 create or replace function public.audit_bookings()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare ac record; o jsonb; n jsonb; ch jsonb := '{}'; parts text[] := '{}'; k text; dn text; edited text[] := '{}';
@@ -82,6 +82,12 @@ begin
     if (o -> k) is distinct from (n -> k) then ch := ch || jsonb_build_object(k, jsonb_build_array(o -> k, n -> k)); end if;
   end loop;
   if ch = '{}'::jsonb then return new; end if;   -- solo ubicación, avisos u otros datos internos: no se registra
+  -- Un administrador que también es conductor (mismo correo): lo que hace desde la app del conductor queda como conductor
+  if ac.a_role = 'admin' and new.driver_id is not null and new.driver_id = public.my_driver_id()
+     and (ch - array['trip_state','accepted_at','landed_at','status']) = '{}'::jsonb then
+    select coalesce('Móvil ' || mobile || ' · ', '') || name into ac.a_name from public.drivers where id = new.driver_id;
+    ac.a_role := 'conductor';
+  end if;
 
   if ch ? 'status' then
     parts := parts || case new.status when 'confirmada' then 'Confirmó' when 'cancelada' then 'Canceló' when 'realizada' then 'Marcó realizada'
@@ -116,7 +122,7 @@ end $$;
 drop trigger if exists audit_bookings on public.bookings;
 create trigger audit_bookings after insert or update or delete on public.bookings for each row execute function public.audit_bookings();
 
--- ===== Bloque 4 de 4: registro de cambios en conductores =====
+-- ===== Bloque 4 de 5: registro de cambios en conductores =====
 create or replace function public.audit_drivers()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare ac record; o jsonb; n jsonb; ch jsonb := '{}'; k text; act text;
@@ -145,3 +151,34 @@ begin
 end $$;
 drop trigger if exists audit_drivers on public.drivers;
 create trigger audit_drivers after insert or update or delete on public.drivers for each row execute function public.audit_drivers();
+
+-- ===== Bloque 5 de 5: perfil principal (dueño) que agrega y desactiva administradores =====
+alter table public.admins add column if not exists is_owner boolean not null default false;
+update public.admins set is_owner = true where lower(email) = 'reservasblackyellow@gmail.com';
+
+create or replace function public.is_owner()
+returns boolean language sql stable security definer set search_path = public as
+$$ select exists (select 1 from public.admins where user_id = auth.uid() and active and is_owner) $$;
+grant execute on function public.is_owner() to authenticated;
+
+create or replace function public.admin_set_active(p_user uuid, p_active boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'Solo el perfil principal puede hacer esto'; end if;
+  if p_user = auth.uid() then raise exception 'No puedes desactivar tu propio perfil'; end if;
+  update public.admins set active = p_active where user_id = p_user and not is_owner;
+  if not found then raise exception 'Administrador no encontrado'; end if;
+  insert into public.audit_log(actor_id, actor_name, actor_role, entity, entity_id, action)
+  select auth.uid(), (select coalesce(nullif(name,''), email) from public.admins where user_id = auth.uid()), 'admin', 'administrador', p_user,
+         (case when p_active then 'Activó al administrador ' else 'Desactivó al administrador ' end) || coalesce(nullif(name,''), email)
+    from public.admins where user_id = p_user;
+end $$;
+revoke all on function public.admin_set_active(uuid, boolean) from public;
+grant execute on function public.admin_set_active(uuid, boolean) to authenticated;
+
+-- Solo para el servidor (agregar administradores desde el panel)
+create or replace function public.auth_user_id(p_email text)
+returns uuid language sql stable security definer set search_path = public, auth as
+$$ select id from auth.users where lower(email) = lower(trim(p_email)) limit 1 $$;
+revoke all on function public.auth_user_id(text) from public, anon, authenticated;
+grant execute on function public.auth_user_id(text) to service_role;
