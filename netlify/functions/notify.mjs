@@ -148,7 +148,9 @@ async function isDriverOf(req, b) {
 const VAL = { en: { 'Aeropuerto':'Airport', 'Evento':'Event', 'Turismo / viaje fuera de la ciudad':'Tourism / out-of-town trip', 'Sedán':'Sedan', 'Hacia el aeropuerto':'To the airport', 'Desde el aeropuerto':'From the airport', 'Efectivo':'Cash', 'Tarjeta a bordo':'Card on board' },
   pt: { 'Aeropuerto':'Aeroporto', 'Taxi':'Táxi', 'Turismo / viaje fuera de la ciudad':'Turismo / viagem fora da cidade', 'Sedán':'Sedã', 'Hacia el aeropuerto':'Para o aeroporto', 'Desde el aeropuerto':'Do aeroporto', 'Efectivo':'Dinheiro', 'Tarjeta a bordo':'Cartão a bordo' } };
 const lng = b => (TX[b.lang] ? b.lang : 'es');
-const tripBtn = (b, t) => `<p style="margin:18px 0 4px"><a href="${SITE}/viaje.html?r=${b.id.slice(0, 8).toUpperCase()}" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">${esc(t.mv)}</a></p>`;
+// Enlace al seguimiento: con el N° de reserva y los 4 últimos dígitos del teléfono, el pasajero ve su viaje sin escribir nada
+const tripUrl = b => { const d = String(b.phone || '').replace(/\D/g, '').slice(-4); return `${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}${d.length === 4 ? '&d=' + d : ''}`; };
+const tripBtn = (b, t) => `<p style="margin:18px 0 4px"><a href="${tripUrl(b)}" style="background:#e8b860;color:#000;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:700">${esc(t.mv)}</a></p>`;
 const tv = (L, v) => (VAL[L] && VAL[L][v]) || v;
 const shellL = (L, title, inner) => shell(title, inner).replace('Traslados al Aeropuerto de Santiago', TX[L].foot);
 function tripTableL(b, L) {
@@ -343,7 +345,7 @@ ${(() => { const M = ['Recuerda: si atendemos bien hoy, nos vuelven a llamar ma�
       if (!(await isDriverOf(req, b))) return json(403, { error: 'not allowed' });
       if (!/@/.test(b.email || '') || (b.msg_mail_at && Date.now() - new Date(b.msg_mail_at).getTime() < 10 * 60 * 1000)) return json(200, { ok: true, skipped: true });
       const L = lng(b), T = { es: ['Tienes un mensaje de tu conductor', 'Tu conductor te escribió por el chat de tu viaje.', 'Abrir el chat'], en: ['You have a message from your driver', 'Your driver sent you a message in your trip chat.', 'Open the chat'], pt: ['Você tem uma mensagem do seu motorista', 'Seu motorista enviou uma mensagem no chat da viagem.', 'Abrir o chat'] }[L] || ['Tienes un mensaje de tu conductor', 'Tu conductor te escribió.', 'Abrir el chat'];
-      const inner = `<p style="font-size:16px;color:#333">${esc(T[1])}</p>${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, T[2])}`;
+      const inner = `<p style="font-size:16px;color:#333">${esc(T[1])}</p>${btn(tripUrl(b), T[2])}`;
       try { await send(b.email, T[0], shellL(L, T[0], inner), process.env.NOTIFY_TO); } catch (e) { console.error('msg', e); }
       try { await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ msg_mail_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }); } catch (e) { }
       return json(200, { ok: true });
@@ -378,7 +380,7 @@ ${(() => { const M = ['Recuerda: si atendemos bien hoy, nos vuelven a llamar ma�
         en: { s: 'Your driver is on the way', p: `Hi ${b.name.split(' ')[0]}, ${d.name} is on the way to pick you up${(b.drv_vehicle || d.vehicle) ? ' in a ' + (b.drv_vehicle || d.vehicle) : ''}${(b.drv_plate || d.plate) ? ' (plate ' + (b.drv_plate || d.plate) + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? 'Your driver will wait up to 30 minutes after your flight lands. If you need more time (for example at immigration or baggage claim), message your driver in your trip chat.' : 'You have a 15-minute courtesy wait from your booking time.', b: 'Track my trip live' },
         pt: { s: 'Seu motorista está a caminho', p: `Olá ${b.name.split(' ')[0]}, ${d.name} já está a caminho para buscar você${(b.drv_vehicle || d.vehicle) ? ' em um ' + (b.drv_vehicle || d.vehicle) : ''}${(b.drv_plate || d.plate) ? ' (placa ' + (b.drv_plate || d.plate) + ')' : ''}.`, c: b.service === 'Aeropuerto' && b.direction === 'Desde el aeropuerto' ? 'Seu motorista vai esperar até 30 minutos após o pouso do seu voo. Se precisar de mais tempo (por exemplo, na imigração ou na retirada de bagagem), escreva ao motorista pelo chat da viagem.' : 'Você tem 15 minutos de espera de cortesia a partir do horário da sua reserva.', b: 'Acompanhar minha viagem' } }[L] || null;
       const t = T || { s: 'Tu conductor va en camino', p: '', c: '', b: 'Ver mi viaje' };
-      const inner = `<p style="font-size:16px;color:#333">${esc(t.p)}</p>${t.c ? `<p style="font-size:14px;color:#6b6455">${esc(t.c)}</p>` : ''}${meetBlock(b, L)}${btn(`${SITE}/viaje?r=${b.id.slice(0, 8).toUpperCase()}`, t.b)}`;
+      const inner = `<p style="font-size:16px;color:#333">${esc(t.p)}</p>${t.c ? `<p style="font-size:14px;color:#6b6455">${esc(t.c)}</p>` : ''}${meetBlock(b, L)}${btn(tripUrl(b), t.b)}`;
       try { await send(b.email, t.s, shellL(L, t.s, inner), process.env.NOTIFY_TO); } catch (e) { console.error('enroute', e); }
       try { await sb(`/rest/v1/bookings?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ enroute_sent: true }), headers: { Prefer: 'return=minimal' } }); } catch (e) { }
       return json(200, { ok: true, applied: body.state === 'en_camino' ? true : undefined });
