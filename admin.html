@@ -703,6 +703,7 @@ function render(){
           (st==='confirmada'&&b.driver_id?'<button class="ib" data-do="unassign" title="La reserva vuelve a Pendientes, sin conductor">Quitar conductor</button>':'')+
           '<button class="ib" type="button" data-copy title="Copia todos los datos del viaje para enviarlos por WhatsApp">📋 Copiar datos del viaje</button>'+
           '<button class="ib" type="button" data-hist title="Quién hizo cada cambio en esta reserva">🕘 Historial</button>'+
+          '<button class="ib red" type="button" data-bdel title="Borra la reserva para siempre (por ejemplo, viajes de prueba)">🗑 Eliminar</button>'+
           (st==='pendiente'||(st==='confirmada'&&!b.driver_id)?'<button class="ib" type="button" data-offer>📣 Ofrecer a conductores</button>':'')+
           (st==='pendiente'||st==='confirmada'?'<button class="ib" type="button" data-edit>✎ Editar reserva</button>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
@@ -718,6 +719,11 @@ function render(){
     card.querySelectorAll('[data-edit]').forEach(eb=>eb.addEventListener('click',()=>openEdit(b)));
     card.querySelectorAll('[data-offer]').forEach(ob=>ob.addEventListener('click',()=>offerTrip(b)));
     card.querySelectorAll('[data-copy]').forEach(cb=>cb.addEventListener('click',()=>copyTrip(b)));
+    card.querySelectorAll('[data-bdel]').forEach(db_=>db_.addEventListener('click',async()=>{
+      if(!confirm('¿Eliminar definitivamente esta reserva?\n\n'+fd(b.trip_date)+' '+(b.trip_time||'')+' · '+(b.name||'')+' · '+clp(b.fare)+'\n\nSe borran también su valoración y su chat, y deja de contar en informes y comisiones. No se puede deshacer.'))return;
+      db_.disabled=true;const {data,error}=await db.from('bookings').delete().eq('id',b.id).select('id');db_.disabled=false;
+      if(error||!data||!data.length){toast(error?'No se pudo eliminar: '+error.message:'No se pudo eliminar: falta activar el borrado en la base de datos (SQL 23)');return}
+      toast('Reserva eliminada');loadBookings()}));
     card.querySelectorAll('[data-hist]').forEach(hb=>hb.addEventListener('click',()=>{const bx=card.querySelector('[data-histbox]');if(!bx)return;if(!bx.hidden){bx.hidden=true;return}showHistory(b.id,bx)}));
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');
