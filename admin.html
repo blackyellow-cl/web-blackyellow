@@ -579,10 +579,10 @@ async function loadDriverTrips(){
   if(error){$('dd-list').innerHTML='<p class="count">No se pudo cargar el historial.</p>';return}
   DDT=data||[];renderDriverTrips()}
 function renderDriverTrips(){
-  const done=DDT.filter(x=>x.status==='realizada'),tot=done.reduce((s,x)=>s+(x.fare||0),0),act=DDT.filter(x=>x.status==='confirmada').length,canc=DDT.filter(x=>x.status==='cancelada').length;
+  const done=DDT.filter(x=>x.status==='realizada'),tot=done.reduce((s,x)=>s+(x.fare||0),0),free=done.filter(x=>x.no_commission).reduce((s,x)=>s+(x.fare||0),0),act=DDT.filter(x=>x.status==='confirmada').length,canc=DDT.filter(x=>x.status==='cancelada').length;
   const m=v=>'$'+Math.round(v).toLocaleString('es-CL');
   $('dd-c').textContent=DDT.length+(DDT.length===1?' viaje':' viajes')+' en el período';
-  $('dd-k2').innerHTML='<div>Realizados<b>'+done.length+'</b></div><div>Confirmados<b>'+act+'</b></div><div>Cancelados<b>'+canc+'</b></div><div>Total realizados<b>'+m(tot)+'</b></div><div>Comisión 13%<b>'+m(tot*0.13)+'</b></div>';
+  $('dd-k2').innerHTML='<div>Realizados<b>'+done.length+'</b></div><div>Confirmados<b>'+act+'</b></div><div>Cancelados<b>'+canc+'</b></div><div>Total realizados<b>'+m(tot)+'</b></div><div>Comisión 13%<b>'+m((tot-free)*0.13)+'</b>'+(free?'<small style="color:var(--dim)">'+m(free)+' sin comisión</small>':'')+'</div>';
   $('dd-list').innerHTML=DDT.length?DDT.map(x=>{const o=DDOPEN.has(x.id);return '<article class="dtr" data-tid="'+x.id+'"><button type="button" aria-expanded="'+o+'"><span class="dw">'+e(fd(x.trip_date))+'<small>'+e(x.trip_time)+' · '+e(x.vehicle||'')+'</small></span><span class="dr">'+e(short(x.origin))+' → '+e(short(x.destination))+'<small>'+e(x.name)+(x.company_id?' · Corporativo':'')+'</small></span><span class="chip '+e(x.status)+'">'+e(x.status)+'</span><span class="dv">'+e(clp(x.fare))+'</span></button>'+
     '<div class="dtd"'+(o?'':' hidden')+'><div>N° <b>'+e(x.id.slice(0,8).toUpperCase())+'</b> · '+e(x.service||'')+(x.direction?' · '+e(x.direction):'')+' · Pago: <b>'+e(x.payment||'No indicado')+'</b></div><div>Desde <b>'+e(x.origin)+'</b> → Hacia <b>'+e(x.destination)+'</b></div><div>Pasajero <b>'+e(x.name)+'</b> · '+e(x.phone||'')+'</div>'+(x.comments?'<div style="white-space:pre-line">Comentarios: '+e(x.comments)+'</div>':'')+
     '<div class="rf"><label for="rf-'+x.id+'" style="color:var(--dim)">Nuevo valor $</label><input id="rf-'+x.id+'" type="number" min="0" step="500" value="'+(x.fare||'')+'"><button class="ib gold" type="button" data-refare="'+x.id+'">Retarificar</button><span style="flex:1"></span><button class="ib red" type="button" data-tdel="'+x.id+'">Eliminar viaje</button></div></div></article>'}).join(''):'<p class="count">Sin viajes en este período.</p>';
@@ -703,6 +703,7 @@ function render(){
           (st==='confirmada'&&b.driver_id?'<button class="ib" data-do="unassign" title="La reserva vuelve a Pendientes, sin conductor">Quitar conductor</button>':'')+
           '<button class="ib" type="button" data-copy title="Copia todos los datos del viaje para enviarlos por WhatsApp">📋 Copiar datos del viaje</button>'+
           '<button class="ib" type="button" data-hist title="Quién hizo cada cambio en esta reserva">🕘 Historial</button>'+
+          (b.driver_id?'<label class="ib" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer" title="Este viaje no suma al 13% de comisión del conductor"><input type="checkbox" data-nocom'+(b.no_commission?' checked':'')+' style="width:auto;min-height:0;margin:0"> Sin comisión'+(b.no_commission&&b.no_commission_reason?' · '+e(b.no_commission_reason):'')+'</label>':'')+
           '<button class="ib red" type="button" data-bdel title="Borra la reserva para siempre (por ejemplo, viajes de prueba)">🗑 Eliminar</button>'+
           (st==='pendiente'||(st==='confirmada'&&!b.driver_id)?'<button class="ib" type="button" data-offer>📣 Ofrecer a conductores</button>':'')+
           (st==='pendiente'||st==='confirmada'?'<button class="ib" type="button" data-edit>✎ Editar reserva</button>':'')+
@@ -719,6 +720,11 @@ function render(){
     card.querySelectorAll('[data-edit]').forEach(eb=>eb.addEventListener('click',()=>openEdit(b)));
     card.querySelectorAll('[data-offer]').forEach(ob=>ob.addEventListener('click',()=>offerTrip(b)));
     card.querySelectorAll('[data-copy]').forEach(cb=>cb.addEventListener('click',()=>copyTrip(b)));
+    card.querySelectorAll('[data-nocom]').forEach(cb=>cb.addEventListener('change',async()=>{const on=cb.checked;let why=null;
+      if(on){why=prompt('¿Por qué este viaje va sin comisión? (opcional)\nEj.: cortesía, compensación, viaje de prueba','');if(why===null){cb.checked=false;return}why=why.trim().slice(0,80)||null}
+      cb.disabled=true;const {error}=await db.from('bookings').update({no_commission:on,no_commission_reason:on?why:null}).eq('id',b.id);cb.disabled=false;
+      if(error){cb.checked=!on;toast(/no_commission/.test(error.message)?'Falta ejecutar el SQL 31 en la base de datos':'No se pudo guardar: '+error.message);return}
+      b.no_commission=on;b.no_commission_reason=on?why:null;toast(on?'Viaje marcado sin comisión':'El viaje vuelve a cobrar comisión')}));
     card.querySelectorAll('[data-bdel]').forEach(db_=>db_.addEventListener('click',async()=>{
       if(!confirm('¿Eliminar definitivamente esta reserva?\n\n'+fd(b.trip_date)+' '+(b.trip_time||'')+' · '+(b.name||'')+' · '+clp(b.fare)+'\n\nSe borran también su valoración y su chat, y deja de contar en informes y comisiones. No se puede deshacer.'))return;
       db_.disabled=true;const {data,error}=await db.from('bookings').delete().eq('id',b.id).select('id');db_.disabled=false;
@@ -967,7 +973,7 @@ async function loadReport(){
   if(error){console.error(error);toast('Error al cargar el informe: '+(error.message||''));return}
   data=data.filter(keepNS);
   const by={};
-  data.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,id:x.driver_id,n:0,cash:0,card:0,bny:0,total:0});o.n++;o.total+=x.fare||0;const pr=(x.ratings||[]).find(r=>r.role==='pasajero'&&r.rated_at);if(pr){o.rs=(o.rs||0)+pr.stars;o.rc=(o.rc||0)+1}if(BYPAYS(x))o.bny+=x.fare||0;else if(x.payment==='Efectivo')o.cash+=x.fare||0;else if(x.payment)o.card+=x.fare||0});
+  data.forEach(x=>{const n=x.driver?.name||'(sin nombre)',o=by[n]||(by[n]={name:n,id:x.driver_id,n:0,cash:0,card:0,bny:0,total:0,free:0});o.n++;o.total+=x.fare||0;if(x.no_commission)o.free+=x.fare||0;const pr=(x.ratings||[]).find(r=>r.role==='pasajero'&&r.rated_at);if(pr){o.rs=(o.rs||0)+pr.stars;o.rc=(o.rc||0)+1}if(BYPAYS(x))o.bny+=x.fare||0;else if(x.payment==='Efectivo')o.cash+=x.fare||0;else if(x.payment)o.card+=x.fare||0});
   const rows=Object.values(by).sort((x,y)=>y.n-x.n);rep={rows,trips:data};
   const sum=rows.reduce((s,o)=>({n:s.n+o.n,cash:s.cash+o.cash,card:s.card+o.card,bny:s.bny+o.bny,total:s.total+o.total}),{n:0,cash:0,card:0,bny:0,total:0});
   const m=v=>'$'+Math.round(v).toLocaleString('es-CL');
@@ -978,7 +984,7 @@ async function loadReport(){
   const sent=data.reduce((n,x)=>n+(x.ratings||[]).length,0);
   $('rvinfo').textContent=RATINGS?'· '+allR.length+' respondidas de '+sent+' enviadas':'';
   RVD=allR;rvPage=0;renderRV();
-  $('rt').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td>'+m(o.cash)+'</td><td>'+m(o.card)+'</td><td>'+m(o.bny)+'</td><td>'+m(o.total)+'</td><td>'+m(o.total*0.13)+'</td><td>'+avg(o)+'</td><td style="white-space:nowrap">'+(o.id?'<button class="ib" type="button" data-cpdf="'+o.id+'">Descargar</button> <button class="ib gold" type="button" data-csend="'+o.id+'">Enviar</button>'+(CLOS[o.id]?'<br><small style="color:var(--dim)">Enviado '+e(CLOS[o.id])+'</small>':''):'')+'</td></tr>').join('')+'<tr><th>Total</th><th>'+sum.n+'</th><th>'+m(sum.cash)+'</th><th>'+m(sum.card)+'</th><th>'+m(sum.bny)+'</th><th>'+m(sum.total)+'</th><th>'+m(sum.total*0.13)+'</th><th></th><th></th></tr>':'<tr><td colspan="9" style="color:var(--dim)">No hay servicios con conductor asignado en este mes.</td></tr>';
+  $('rt').innerHTML=rows.length?rows.map(o=>'<tr><td>'+e(o.name)+'</td><td>'+o.n+'</td><td>'+m(o.cash)+'</td><td>'+m(o.card)+'</td><td>'+m(o.bny)+'</td><td>'+m(o.total)+'</td><td>'+m((o.total-(o.free||0))*0.13)+(o.free?' <span title="'+m(o.free)+' en viajes sin comisión" style="color:var(--dim);font-size:12px">†</span>':'')+'</td><td>'+avg(o)+'</td><td style="white-space:nowrap">'+(o.id?'<button class="ib" type="button" data-cpdf="'+o.id+'">Descargar</button> <button class="ib gold" type="button" data-csend="'+o.id+'">Enviar</button>'+(CLOS[o.id]?'<br><small style="color:var(--dim)">Enviado '+e(CLOS[o.id])+'</small>':''):'')+'</td></tr>').join('')+'<tr><th>Total</th><th>'+sum.n+'</th><th>'+m(sum.cash)+'</th><th>'+m(sum.card)+'</th><th>'+m(sum.bny)+'</th><th>'+m(sum.total)+'</th><th>'+m(sum.total*0.13)+'</th><th></th><th></th></tr>':'<tr><td colspan="9" style="color:var(--dim)">No hay servicios con conductor asignado en este mes.</td></tr>';
 }
 // ---- Empresas ----
 let COMPS=[],EOPEN=new Set();

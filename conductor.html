@@ -233,13 +233,13 @@ async function loadProd(force){
   renderProd()}
 function renderProd(){const [a,b]=perRange(PER),fa=iso(a),fb=iso(b);
   const L=PROD.filter(t=>t.trip_date>=fa&&t.trip_date<fb);
-  const total=L.reduce((s,t)=>s+(t.fare||0),0),by=L.filter(PAGA_BY).reduce((s,t)=>s+(t.fare||0),0),com=Math.round(total*0.13);
+  const total=L.reduce((s,t)=>s+(t.fare||0),0),by=L.filter(PAGA_BY).reduce((s,t)=>s+(t.fare||0),0),free=L.filter(t=>t.no_commission).reduce((s,t)=>s+(t.fare||0),0),com=Math.round((total-free)*0.13);
   const f=d=>d.toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'});
   $('prod-range').textContent=(PER[0]==='w'?'Lunes a domingo · ':'')+f(a)+' al '+f(addD(b,-1))+(PER==='w0'||PER==='m0'?' (en curso)':'');
   $('pr-total').textContent=money(total);$('pr-n').textContent=L.length+(L.length===1?' servicio':' servicios');
   $('pr-board').textContent=money(total-by);$('pr-by').textContent=money(by);$('pr-com').textContent=money(com);$('pr-net').textContent=money(total-com);
   $('pr-by-s').textContent=PER[0]==='w'?'Se te paga al cierre de la semana (domingo)':'Pagos semanales del mes';
-  $('pr-com-s').textContent=PER[0]==='w'?'Referencial: se descuenta a fin de mes':'Se descuenta al cierre del mes';
+  $('pr-com-s').textContent=(free?money(free)+' sin comisión · ':'')+(PER[0]==='w'?'Referencial: se descuenta a fin de mes':'Se descuenta al cierre del mes');
   const days={};L.forEach(t=>{(days[t.trip_date]=days[t.trip_date]||[]).push(t)});
   const keys=Object.keys(days).sort().reverse();
   $('pr-days').innerHTML=keys.map(k=>{const d=days[k],s=d.reduce((x,t)=>x+(t.fare||0),0);

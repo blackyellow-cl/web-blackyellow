@@ -61,7 +61,7 @@ create or replace function public.audit_bookings()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare ac record; o jsonb; n jsonb; ch jsonb := '{}'; parts text[] := '{}'; k text; dn text; edited text[] := '{}';
   tracked text[] := array['status','driver_id','trip_state','accepted_at','fare','payment','trip_date','trip_time','origin','destination',
-    'pax','bags','vehicle','service','direction','flight','name','phone','email','drv_vehicle','drv_plate','voucher_status','invoice_status','landed_at'];
+    'pax','bags','vehicle','service','direction','flight','name','phone','email','drv_vehicle','drv_plate','voucher_status','invoice_status','landed_at','no_commission'];
 begin
   select * into ac from public.audit_actor();
   if tg_op = 'INSERT' then
@@ -105,6 +105,7 @@ begin
   if ch ? 'landed_at' and new.landed_at is not null then parts := parts || 'Marcó vuelo aterrizado'::text; end if;
   if ch ? 'fare' then parts := parts || ('Valor ' || coalesce('$' || replace(to_char(old.fare, 'FM999,999,999'), ',', '.'), '—') || ' → ' || coalesce('$' || replace(to_char(new.fare, 'FM999,999,999'), ',', '.'), '—')); end if;
   if ch ? 'payment' then parts := parts || ('Pago: ' || coalesce(old.payment, '—') || ' → ' || coalesce(new.payment, '—')); end if;
+  if ch ? 'no_commission' then parts := parts || (case when coalesce((n->>'no_commission')::boolean, false) then 'Marcó sin comisión' || coalesce(' (' || (n->>'no_commission_reason') || ')', '') else 'Volvió a cobrar comisión' end); end if;
   if ch ? 'voucher_status' then parts := parts || ('Vale: ' || coalesce(new.voucher_status, '—')); end if;
   if ch ? 'invoice_status' then parts := parts || ('Factura: ' || coalesce(new.invoice_status, '—')); end if;
   foreach k in array array['trip_date','trip_time','origin','destination','pax','bags','vehicle','service','direction','flight','name','phone','email'] loop
