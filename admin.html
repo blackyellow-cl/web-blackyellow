@@ -196,7 +196,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <button class="btn" data-tab="drv" aria-pressed="false">Conductores</button>
 <button class="btn" data-tab="vou" aria-pressed="false">Vales<span class="bd" id="vcnt"></span></button>
 <button class="btn" data-tab="rep" aria-pressed="false">Informe</button>
-<button class="btn" data-tab="emp" aria-pressed="false">Empresas</button>
+<button class="btn" data-tab="emp" aria-pressed="false">Empresas</button><button class="btn" data-tab="act" aria-pressed="false">Actividad</button>
 </div>
 
 <div id="t-res">
@@ -351,7 +351,20 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div style="overflow-x:auto"><table><thead><tr><th>Conductor</th><th>Viajes pagados por B&amp;Y</th><th>Total a pagar</th></tr></thead><tbody id="wk-t"></tbody></table></div>
 </div>
 </section>
+<div id="t-act" hidden>
+<div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px"><label for="act-who" style="margin:0">Persona</label><select id="act-who" style="max-width:280px"><option value="">Todos</option></select>
+<select id="act-ent" style="max-width:200px"><option value="">Reservas y conductores</option><option value="reserva">Solo reservas</option><option value="conductor">Solo conductores</option></select>
+<button class="btn" type="button" id="act-r">↻</button><span id="act-info" class="count"></span></div>
+<div id="act-list"></div>
+</div>
 </main>
+<dialog id="anm" aria-labelledby="anm-t"><form method="dialog" id="anm-f" style="min-width:280px">
+<h2 id="anm-t" style="margin-top:0">Tu nombre de administrador</h2>
+<p style="color:var(--dim);margin:0 0 12px">Aparece en la Actividad, para saber quién hizo cada gestión.</p>
+<label for="anm-n">Nombre y apellido</label><input id="anm-n" required maxlength="60" placeholder="Ej. Eduardo Salinas">
+<p id="anm-m" style="color:var(--bad,#e07a5f)"></p>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" type="button" id="anm-x">Ahora no</button><button class="btn gold" type="submit">Guardar</button></div>
+</form></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
@@ -365,14 +378,46 @@ const clp=n=>n?'$'+Number(n).toLocaleString('es-CL'):'Por cotizar';
 const fd=d=>{const[y,m,dd]=String(d).split('-');return dd+'-'+m+'-'+y};
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),Math.max(3200,String(m).length*70))};
-let drivers=[],timer=null;
+let drivers=[],timer=null,ME_ADM=null;
+// ---------- Perfil del administrador (nombre que aparece en la Actividad) ----------
+function paintWho(){const w=$('who');w.textContent=(ME_ADM&&ME_ADM.name)||(ME_ADM&&ME_ADM.email)||'';w.title='Cambiar mi nombre';w.style.cursor='pointer'}
+function askName(){if(!('name' in (ME_ADM||{})))return;$('anm-n').value=ME_ADM.name||'';$('anm-m').textContent='';$('anm').showModal();setTimeout(()=>$('anm-n').focus(),50)}
+$('who').addEventListener('click',askName);$('anm-x').addEventListener('click',()=>$('anm').close());
+$('anm-f').addEventListener('submit',async ev=>{ev.preventDefault();const n=$('anm-n').value.trim();if(n.length<3){$('anm-m').textContent='Escribe tu nombre y apellido.';return}
+  const {data,error}=await db.rpc('admin_set_name',{p_name:n});if(error){$('anm-m').textContent='No se pudo guardar: '+error.message;return}
+  ME_ADM.name=data||n;paintWho();$('anm').close();toast('Listo, tus gestiones quedarán a nombre de '+ME_ADM.name)});
+
+// ---------- Actividad (bitácora: quién hizo cada gestión) ----------
+const ROLE={admin:'Administrador',conductor:'Conductor',cliente:'Cliente',sistema:'Sistema'};
+function actRow(a,showRef){const t=new Date(a.at);
+  return '<div style="display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)"><div style="min-width:92px;color:var(--dim);font-size:13px">'+t.toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false})+'</div>'+
+    '<div style="flex:1"><b>'+e(a.actor_name||'—')+'</b> <span style="color:var(--dim);font-size:12px">'+e(ROLE[a.actor_role]||a.actor_role||'')+'</span><br>'+e(a.action)+
+    (showRef&&a.entity==='reserva'&&a.entity_id?' <span style="color:var(--dim);font-size:12px">· N° '+e(String(a.entity_id).slice(0,8).toUpperCase())+'</span>':'')+'</div></div>'}
+async function loadActivity(){const box=$('act-list');box.innerHTML='<p class="count">Cargando…</p>';
+  if($('act-who').options.length<2){const {data:ad}=await db.from('admins').select('user_id,name,email');(ad||[]).forEach(x=>{const o=document.createElement('option');o.value='a:'+x.user_id;o.textContent=x.name||x.email||'Administrador';$('act-who').appendChild(o)});
+    [['r:conductor','Conductores'],['r:cliente','Clientes'],['r:sistema','Sistema']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;$('act-who').appendChild(o)})}
+  let q=db.from('audit_log').select('*').order('at',{ascending:false}).limit(300);
+  const w=$('act-who').value;if(w.startsWith('a:'))q=q.eq('actor_id',w.slice(2));else if(w.startsWith('r:'))q=q.eq('actor_role',w.slice(2));
+  if($('act-ent').value)q=q.eq('entity',$('act-ent').value);
+  const {data,error}=await q;
+  if(error){box.innerHTML='<p class="count">'+(/audit_log/.test(error.message)?'La Actividad estará disponible cuando se ejecute el SQL 30.':'No se pudo cargar: '+e(error.message))+'</p>';return}
+  $('act-info').textContent=data.length+' registros'+(data.length===300?' (últimos 300)':'');
+  box.innerHTML=data.length?data.map(a=>actRow(a,true)).join(''):'<p class="count">Sin registros todavía.</p>'}
+['act-who','act-ent'].forEach(id=>$(id).addEventListener('change',loadActivity));$('act-r').addEventListener('click',loadActivity);
+async function showHistory(id,box){box.hidden=false;box.innerHTML='<p class="count">Cargando historial…</p>';
+  const {data,error}=await db.from('audit_log').select('*').eq('entity_id',id).order('at',{ascending:false}).limit(60);
+  if(error){box.innerHTML='<p class="count">El historial estará disponible cuando se ejecute el SQL 30.</p>';return}
+  box.innerHTML='<h4 style="margin:6px 0">Historial de la reserva</h4>'+(data.length?data.map(a=>actRow(a,false)).join(''):'<p class="count">Sin cambios registrados todavía.</p>')}
 
 async function start(){
   const {data:{session}}=await db.auth.getSession();
   if(!session){$('login').hidden=false;$('app').hidden=true;$('out').hidden=true;$('who').textContent='';return}
-  const {data:adm}=await db.from('admins').select('user_id').eq('user_id',session.user.id);
-  if(!adm||!adm.length){$('lm').textContent='Esta cuenta no tiene permisos de administrador.';await db.auth.signOut();$('login').hidden=false;$('app').hidden=true;return}
-  $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;$('who').textContent=session.user.email;
+  let {data:adm,error:ae}=await db.from('admins').select('user_id,name,email,active').eq('user_id',session.user.id);
+  if(ae)({data:adm}=await db.from('admins').select('user_id').eq('user_id',session.user.id)); // antes del SQL 30
+  if(!adm||!adm.length||adm[0].active===false){$('lm').textContent='Esta cuenta no tiene permisos de administrador.';await db.auth.signOut();$('login').hidden=false;$('app').hidden=true;return}
+  ME_ADM=Object.assign({email:session.user.email},adm[0]);
+  $('login').hidden=true;$('app').hidden=false;$('out').hidden=false;paintWho();
+  if(!ae&&!ME_ADM.name)setTimeout(askName,600);
   await loadDrivers();await loadBookings();countVouchers();
   clearInterval(timer);timer=setInterval(()=>{loadBookings();countVouchers()},45000);
   if('Notification' in window&&Notification.permission==='default')document.addEventListener('click',()=>Notification.requestPermission(),{once:true});
@@ -391,7 +436,7 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();$('t-act').hidden=b.dataset.tab!=='act';if(b.dataset.tab==='act')loadActivity();
 }));
 
 let EDIT=null;
@@ -613,11 +658,12 @@ function render(){
           (st==='realizada'&&(b.ratings||[]).some(x=>x.role==='pasajero'&&!x.rated_at&&x.token)?'<a class="ib wa" target="_blank" rel="noopener" href="https://wa.me/'+String(b.phone).replace(/\D/g,'')+'?text='+encodeURIComponent('Hola '+String(b.name).split(' ')[0]+', gracias por viajar con Black & Yellow. ¿Nos cuentas cómo te fue? Califica tu viaje aquí: https://blackyellow.cl/valorar.html?t='+(b.ratings.find(x=>x.role==='pasajero').token))+'">Valoración al pasajero por WhatsApp</a>':'')+
           (st==='confirmada'&&b.driver_id?'<button class="ib" data-do="unassign" title="La reserva vuelve a Pendientes, sin conductor">Quitar conductor</button>':'')+
           '<button class="ib" type="button" data-copy title="Copia todos los datos del viaje para enviarlos por WhatsApp">📋 Copiar datos del viaje</button>'+
+          '<button class="ib" type="button" data-hist title="Quién hizo cada cambio en esta reserva">🕘 Historial</button>'+
           (st==='pendiente'||(st==='confirmada'&&!b.driver_id)?'<button class="ib" type="button" data-offer>📣 Ofrecer a conductores</button>':'')+
           (st==='pendiente'||st==='confirmada'?'<button class="ib" type="button" data-edit>✎ Editar reserva</button>':'')+
           (st!=='cancelada'&&st!=='realizada'?'<button class="ib red" data-do="cancel">Cancelar reserva</button>':'')+
           (st==='pendiente'?'<button class="ib" data-do="done">Marcar realizada</button>':'')+
-        '</div></div></article>';
+        '</div><div class="full" data-histbox hidden></div></div></article>';
   });
   $('list').innerHTML=html+Object.values(lists).join('');
   $('list').querySelectorAll('.rw').forEach(card=>{
@@ -628,6 +674,7 @@ function render(){
     card.querySelectorAll('[data-edit]').forEach(eb=>eb.addEventListener('click',()=>openEdit(b)));
     card.querySelectorAll('[data-offer]').forEach(ob=>ob.addEventListener('click',()=>offerTrip(b)));
     card.querySelectorAll('[data-copy]').forEach(cb=>cb.addEventListener('click',()=>copyTrip(b)));
+    card.querySelectorAll('[data-hist]').forEach(hb=>hb.addEventListener('click',()=>{const bx=card.querySelector('[data-histbox]');if(!bx)return;if(!bx.hidden){bx.hidden=true;return}showHistory(b.id,bx)}));
     card.querySelectorAll('[data-do]').forEach(btn=>btn.addEventListener('click',()=>{
       const sel=btn.closest('.more')?card.querySelector('.more [data-drv]'):card.querySelector('.rh [data-drv]');
       act(b,btn.dataset.do,sel?drvId(sel.value):b.driver_id,btn)}));
