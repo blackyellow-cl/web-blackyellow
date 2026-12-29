@@ -116,7 +116,7 @@ export async function buildPdf(driver, month, trips, issuedAt = new Date()) {
   tableHead();
   if (!trips.length) { pg.drawText('Sin servicios realizados en el período.', { x: M + 6, y, size: 10, font: F, color: dim }); y -= 20; }
   trips.forEach((b, i) => {
-    const cells = [String(i + 1), [fdate(b.trip_date), String(b.trip_time || '').slice(0, 5)], wrap(b.name, F, 8.5, 90), wrap(b.origin, F, 8.5, 122), wrap(b.destination, F, 8.5, 122), [money(b.fare) + (paidByBY(b) ? ' *' : '') + (b.no_commission ? ' †' : '')]];
+    const cells = [String(i + 1), [fdate(b.trip_date), String(b.trip_time || '').slice(0, 5)], wrap(b.name, F, 8.5, 90), wrap(b.origin, F, 8.5, 122), wrap(b.destination, F, 8.5, 122), [money(b.fare) + (paidByBY(b) ? ' *' : '')]];
     const lines = Math.max(...cells.map(c => Array.isArray(c) ? c.length : 1)), rh = 6 + lines * 11;
     if (y - rh < 120) { pg = newPage(); y = H - 110; tableHead(); }
     if (i % 2) pg.drawRectangle({ x: M, y: y - rh + 9, width: W - 2 * M, height: rh, color: soft });
@@ -128,6 +128,21 @@ export async function buildPdf(driver, month, trips, issuedAt = new Date()) {
     pg.drawLine({ start: { x: M, y: y + 8 }, end: { x: W - M, y: y + 8 }, thickness: 0.5, color: line });
   });
 
+  // Apartado "Servicios sin comisión": solo aparece si hay alguno
+  const freeT = trips.filter(b => b.no_commission);
+  if (freeT.length) {
+    if (y < 140 + freeT.length * 16) { pg = newPage(); y = H - 110; }
+    y -= 14;
+    pg.drawText('Servicios sin comisión', { x: M, y, size: 12, font: B, color: ink }); y -= 14;
+    pg.drawText('Black & Yellow no cobra el ' + Math.round(RATE * 100) + '% sobre estos servicios.', { x: M, y, size: 8.5, font: F, color: dim }); y -= 16;
+    freeT.forEach(b => {
+      const left = fdate(b.trip_date) + ' · ' + (b.name || '') + (b.no_commission_reason ? ' · ' + b.no_commission_reason : ''), v = money(b.fare);
+      pg.drawText(fit(left, F, 9, W - 2 * M - 110), { x: M + 6, y, size: 9, font: F, color: ink });
+      pg.drawText(v, { x: W - M - 6 - B.widthOfTextAtSize(v, 9), y, size: 9, font: B, color: ink }); y -= 15;
+    });
+    y -= 4;
+  }
+
   // Resumen y desglose
   if (y < 250) { pg = newPage(); y = H - 110; }
   y -= 14;
@@ -138,13 +153,13 @@ export async function buildPdf(driver, month, trips, issuedAt = new Date()) {
     ['Pagado a través de Black & Yellow (web, transferencia, empresas, cortesía) *', money(S.byBY)],
     ['Total de servicios del mes', money(S.total)],
   ];
-  if (S.free) rows.splice(3, 0, ['Servicios sin comisión (no suman al ' + Math.round(RATE * 100) + '%) †', money(S.free)]);
+  if (S.free) rows.splice(3, 0, ['Servicios sin comisión (no suman al ' + Math.round(RATE * 100) + '%)', money(S.free)]);
   pg.drawRectangle({ x: M, y: y - (rows.length * 20 + 64), width: W - 2 * M, height: rows.length * 20 + 64, borderColor: line, borderWidth: 1 });
   let yy = y - 18;
   const TI = rows.length - 1;
   rows.forEach(([k, v], i) => { pg.drawText(fit(k, i === TI ? B : F, 9.5, 400), { x: M + 12, y: yy, size: 9.5, font: i === TI ? B : F, color: ink }); pg.drawText(v, { x: W - M - 12 - (i === TI ? B : F).widthOfTextAtSize(v, 10), y: yy, size: 10, font: i === TI ? B : F, color: ink }); yy -= 20; });
   pg.drawRectangle({ x: M, y: yy - 10, width: W - 2 * M, height: 26, color: band });
-  const ck = `Comisión Black & Yellow (${Math.round(RATE * 100)}% del total${S.free ? ' sin los servicios †' : ''})`, cv = money(S.commission);
+  const ck = `Comisión Black & Yellow (${Math.round(RATE * 100)}% ${S.free ? 'de los servicios con comisión' : 'del total'})`, cv = money(S.commission);
   pg.drawText(ck, { x: M + 12, y: yy - 1, size: 11, font: B, color: rgb(1, 1, 1) });
   pg.drawText(cv, { x: W - M - 12 - B.widthOfTextAtSize(cv, 13), y: yy - 2, size: 13, font: B, color: gold });
   yy -= 30;
@@ -153,7 +168,6 @@ export async function buildPdf(driver, month, trips, issuedAt = new Date()) {
   y = yy - 26;
   const notes = ['* Servicios pagados a Black & Yellow: se pagan al conductor cada semana (lunes a domingo) y la comisión del mes se descuenta en este cierre.',
     'La comisión se calcula sobre el valor total de cada servicio, TAG incluido. Si ves algún error, escríbenos antes de 5 días hábiles.'];
-  if (S.free) notes.splice(1, 0, '(†) Servicio sin comisión: Black & Yellow no cobra el ' + Math.round(RATE * 100) + '% sobre ese viaje.');
   notes.forEach(n => wrap(n, F, 8, W - 2 * M, 3).forEach(l => { pg.drawText(l, { x: M, y, size: 8, font: F, color: dim }); y -= 11; }));
 
   // Pie de página en todas las hojas
