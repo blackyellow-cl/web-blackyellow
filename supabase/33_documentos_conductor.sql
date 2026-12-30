@@ -26,6 +26,7 @@ create table if not exists public.driver_docs (
   kind text not null check (kind in ('foto', 'antecedentes', 'hoja_vida', 'licencia', 'cedula', 'padron', 'permiso', 'revision', 'soap')),
   plate text not null default '',
   path text not null,
+  path2 text,
   folio text,
   vcode text,
   expires date,
@@ -48,7 +49,8 @@ create or replace function public.driver_docs_list()
 returns setof public.driver_docs language sql stable security definer set search_path = public as $$
   select * from public.driver_docs where driver_id = public.my_driver_id() order by kind
 $$;
-create or replace function public.driver_doc_save(p_kind text, p_path text, p_expires date default null, p_plate text default '', p_folio text default null, p_code text default null)
+drop function if exists public.driver_doc_save(text, text, date, text, text, text);
+create or replace function public.driver_doc_save(p_kind text, p_path text, p_expires date default null, p_plate text default '', p_folio text default null, p_code text default null, p_path2 text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare did uuid := public.my_driver_id(); pl text := upper(regexp_replace(coalesce(p_plate, ''), '[^A-Za-z0-9]', '', 'g'));
 begin
@@ -57,9 +59,11 @@ begin
   if p_kind in ('licencia', 'cedula', 'antecedentes', 'permiso', 'revision', 'soap') and p_expires is null then raise exception 'Falta la fecha de vencimiento'; end if;
   if p_kind in ('padron', 'permiso', 'revision', 'soap') and pl = '' then raise exception 'Falta la patente'; end if;
   if p_kind not in ('padron', 'permiso', 'revision', 'soap') then pl := ''; end if;
-  insert into public.driver_docs (driver_id, kind, plate, path, expires, folio, vcode, status, note, uploaded_at, reviewed_at, reviewed_by)
-  values (did, p_kind, pl, p_path, p_expires, nullif(trim(p_folio), ''), nullif(trim(p_code), ''), 'pendiente', null, now(), null, null)
-  on conflict (driver_id, kind, plate) do update set path = excluded.path, expires = excluded.expires, folio = excluded.folio, vcode = excluded.vcode,
+  if p_path2 is not null and split_part(p_path2, '/', 1) <> did::text then raise exception 'Archivo no válido'; end if;
+  if p_kind in ('licencia', 'cedula') and p_path2 is null and p_path !~* '\.pdf$' then raise exception 'Falta el reverso del documento'; end if;
+  insert into public.driver_docs (driver_id, kind, plate, path, path2, expires, folio, vcode, status, note, uploaded_at, reviewed_at, reviewed_by)
+  values (did, p_kind, pl, p_path, p_path2, p_expires, nullif(trim(p_folio), ''), nullif(trim(p_code), ''), 'pendiente', null, now(), null, null)
+  on conflict (driver_id, kind, plate) do update set path = excluded.path, path2 = excluded.path2, expires = excluded.expires, folio = excluded.folio, vcode = excluded.vcode,
     status = 'pendiente', note = null, uploaded_at = now(), reviewed_at = null, reviewed_by = null;
 end $$;
 -- ===== Parte 3b: vehículos del conductor =====
@@ -74,9 +78,9 @@ revoke all on function public.driver_vehicles() from public;
 grant execute on function public.driver_vehicles() to authenticated;
 -- ===== Parte 3c: permisos de las funciones del conductor =====
 revoke all on function public.driver_docs_list() from public;
-revoke all on function public.driver_doc_save(text, text, date, text, text, text) from public;
+revoke all on function public.driver_doc_save(text, text, date, text, text, text, text) from public;
 grant execute on function public.driver_docs_list() to authenticated;
-grant execute on function public.driver_doc_save(text, text, date, text, text, text) to authenticated;
+grant execute on function public.driver_doc_save(text, text, date, text, text, text, text) to authenticated;
 
 -- ===== Parte 4: el panel aprueba o rechaza; la foto aprobada pasa al perfil =====
 create or replace function public.admin_doc_review(p_id uuid, p_ok boolean, p_note text default null)

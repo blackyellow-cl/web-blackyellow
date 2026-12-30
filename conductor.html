@@ -388,8 +388,8 @@ setInterval(()=>{if(ME&&TAB==='home'&&!document.hidden&&!$('v-list').hidden&&!do
 
 // ---------- Mis documentos (foto, licencia, cédula, antecedentes y hoja de vida) ----------
 const DOC_DEF=[{k:'foto',n:'Foto de perfil',i:'🙂',exp:0,h:'De frente, con buena luz y sin lentes de sol. La verá el pasajero.'},
-  {k:'licencia',n:'Licencia de conducir',i:'🪪',exp:1,h:'Foto del frente de la licencia, que se lean bien los datos.'},
-  {k:'cedula',n:'Cédula de identidad',i:'🆔',exp:1,h:'Foto del frente de la cédula.'},
+  {k:'licencia',n:'Licencia de conducir',i:'🪪',exp:1,two:1,h:'Sube una foto de cada lado (frente y reverso), que se lean bien los datos. También puedes subir un PDF con ambos lados.'},
+  {k:'cedula',n:'Cédula de identidad',i:'🆔',exp:1,two:1,h:'Sube una foto de cada lado (frente y reverso). También puedes subir un PDF con ambos lados.'},
   {k:'antecedentes',n:'Certificado de antecedentes',i:'📄',exp:1,ver:1,h:'Solo PDF: sube el certificado tal como lo descargas del Registro Civil. Leemos solos el folio y el código de verificación.'},
   {k:'hoja_vida',n:'Hoja de vida del conductor',i:'🚗',exp:0,ver:1,h:'Solo PDF: sube el certificado tal como lo descargas del Registro Civil. Leemos solos el folio y el código de verificación.'}];
 const VDOC_DEF=[{k:'padron',n:'Padrón',i:'📘',exp:0,h:'Foto del padrón (certificado de inscripción) del vehículo.'},
@@ -424,7 +424,7 @@ function renderDocs(){const box=$('docs');if(!box)return;
   const card=(def,pl)=>{const d=docOf(def.k,pl),[c,t]=docState(def,d),key=def.k+'|'+(pl||''),op=DOC_OPEN===key;
     return '<div class="dc" data-dk="'+e(key)+'"><div class="d1"><div class="dic">'+(def.k==='foto'&&d?'<img src="'+e(photoUrl())+'" alt="">':def.i)+'</div><div class="dn"><b>'+e(def.n)+'</b><small>'+(d&&def.exp&&d.expires?'Vence el '+e(fd(d.expires)):d?'Subido el '+e(new Date(d.uploaded_at).toLocaleDateString('es-CL')):'Aún no lo subes')+'</small><span class="dch '+c+'" style="display:table;margin-top:5px">'+e(t)+'</span></div>'+(op?'':'<button type="button" class="'+(c==='miss'||c==='bad'||c==='warn'?'gold':'')+'" data-du="'+e(key)+'" style="min-height:34px;padding:4px 14px;font-size:13.5px;border-radius:999px;flex:none">'+(d?'Cambiar':'Subir')+'</button>')+'</div>'+
       (d&&d.status==='rechazado'&&d.note?'<p class="dnote">Motivo: '+e(d.note)+'</p>':'')+
-      (op?'<form data-df="'+e(key)+'"><p class="dhelp" style="margin-top:0">'+e(def.h)+'</p><label>Archivo</label><input type="file" name="f" accept="'+(def.k==='foto'?'image/*':def.ver?'application/pdf':'image/*,application/pdf')+'"'+(def.k==='foto'?' capture="user"':'')+' required>'+
+      (op?'<form data-df="'+e(key)+'"><p class="dhelp" style="margin-top:0">'+e(def.h)+'</p><label>'+(def.two?'Frente':'Archivo')+'</label><input type="file" name="f" accept="'+(def.k==='foto'?'image/*':def.ver?'application/pdf':'image/*,application/pdf')+'"'+(def.k==='foto'?' capture="user"':'')+' required>'+(def.two?'<label>Reverso</label><input type="file" name="f2" accept="image/*"><p class="dhelp" style="margin-top:4px">Si subiste un PDF con ambos lados, deja el reverso vacío.</p>':'')+
         (def.ver?'<p class="dhelp" data-vmsg></p><div data-vf hidden><label>Folio</label><input name="fo" inputmode="numeric" autocomplete="off"><label>Código de verificación</label><input name="co" autocomplete="off" style="text-transform:uppercase"></div>':'')+
         (def.exp?'<label>Fecha de vencimiento</label><input type="date" name="x" required value="'+(d&&d.expires?e(d.expires):'')+'">':'')+'<img class="dprev" hidden alt=""><p class="err" data-de></p><div class="row2"><button type="button" data-dx>Cancelar</button><button class="gold" type="submit">Guardar</button></div></form>':'')+'</div>'};
   box.innerHTML='<p style="color:var(--dim);font-size:13.5px;margin:0 0 12px">Sube tus documentos para que la Torre de Control los revise. Si la licencia, la cédula o los papeles del vehículo vencen, no podrás aceptar reservas hasta renovarlos.</p>'+
@@ -450,8 +450,11 @@ function renderDocs(){const box=$('docs');if(!box)return;
         else if(x.type!=='application/pdf'){throw new Error('Solo fotos o PDF.')}
         if(blob.size>8*1024*1024)throw new Error('El archivo es muy grande (máximo 8 MB).');
         const path=ME.id+'/'+k+(fpl?'-'+fpl:'')+'-'+Date.now()+'.'+(ext==='pdf'?'pdf':'jpg');
+        const in2=f.querySelector('[name=f2]'),x2=in2&&in2.files[0];let path2=null;
+        if(in2&&!x2&&ext!=='pdf')throw new Error('Falta la foto del reverso.');
+        if(x2){const b2=await shrink(x2,1800);path2=ME.id+'/'+k+'-reverso-'+Date.now()+'.jpg';const u2=await db.storage.from('driver-docs').upload(path2,b2,{contentType:'image/jpeg',upsert:false});if(u2.error)throw new Error('No se pudo subir el reverso. Revisa tu conexión.')}
         const up=await db.storage.from(k==='foto'?'driver-photos':'driver-docs').upload(path,blob,{contentType:ct,upsert:false});if(up.error)throw new Error('No se pudo subir el archivo. Revisa tu conexión.');
-        const fo=f.querySelector('[name=fo]'),co=f.querySelector('[name=co]');const {error}=await db.rpc('driver_doc_save',{p_kind:k,p_path:path,p_expires:exp?exp.value:null,p_plate:fpl||'',p_folio:fo?fo.value.trim():null,p_code:co?co.value.trim().toUpperCase():null});if(error)throw new Error(error.message||'No se pudo guardar.');
+        const fo=f.querySelector('[name=fo]'),co=f.querySelector('[name=co]');const {error}=await db.rpc('driver_doc_save',{p_kind:k,p_path:path,p_expires:exp?exp.value:null,p_plate:fpl||'',p_folio:fo?fo.value.trim():null,p_code:co?co.value.trim().toUpperCase():null,p_path2:path2});if(error)throw new Error(error.message||'No se pudo guardar.');
         DOC_OPEN=null;try{navigator.vibrate&&navigator.vibrate(60)}catch(z){}await loadDocs()}
       catch(z){er.textContent=z.message||'No se pudo subir.';btn.disabled=false;btn.textContent='Guardar'}}})}
 
