@@ -31,7 +31,28 @@ label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
 input{width:100%;font:inherit;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#24211d;color:var(--ink)}
 .err{color:#ffb4a0;font-size:14px;min-height:20px;margin:10px 0 0}
 .ok{color:#8fd19e}
-.tabs{display:flex;gap:8px;margin:4px 0 14px}.tabs button{flex:1;min-height:42px;font-size:14px}.tabs button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+.tabs button .bdg{display:inline-flex;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--gold);color:#111;font-size:12px;font-weight:700;align-items:center;justify-content:center;margin-left:4px}
+.tabs button .bdg.pl{animation:pl 1.6s ease-in-out infinite}@keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(232,184,96,.7)}50%{box-shadow:0 0 0 6px rgba(232,184,96,0)}}
+.ofr{position:relative;background:linear-gradient(160deg,#322d25,#26231f);border:1px solid #5a4a2c;border-radius:18px;padding:16px;margin-bottom:12px;animation:oin .45s cubic-bezier(.2,.9,.3,1.2) both;overflow:hidden}
+.ofr::before{content:"";position:absolute;inset:0 auto 0 -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,220,150,.08),transparent);animation:shn 3.2s ease-in-out infinite}
+@keyframes oin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}@keyframes shn{0%{left:-60%}60%,100%{left:130%}}
+.ofr .o1{display:flex;align-items:baseline;gap:10px}.ofr .ofare{margin-left:auto;font-size:26px;font-weight:800;color:var(--gold);letter-spacing:-.5px}
+.ofr .otm{font-size:22px;font-weight:700}.ofr .odt{font-size:13px;color:var(--dim)}
+.ofr .osv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ofr .osv span{font-size:12px;padding:3px 9px;border-radius:999px;background:#3a342b;color:#e9dfca}
+.ofr .osv .by{background:rgba(76,195,138,.18);color:#8fe0b4}
+.ofr .orte{position:relative;padding-left:20px;margin:6px 0 12px;font-size:14.5px;line-height:1.35}
+.ofr .orte::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--gold),#7a5b22)}
+.ofr .orte div{position:relative}.ofr .orte div::before{content:"";position:absolute;left:-19px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.ofr .orte div+div{margin-top:8px}.ofr .orte div+div::before{background:#1f1d1a;border:2px solid var(--gold);width:6px;height:6px}
+.ofr .oact{display:flex;gap:8px}.ofr .oact button{flex:1;min-height:52px;font-size:16px;transition:transform .12s}.ofr .oact button:active{transform:scale(.96)}
+.ofr .omsg{font-size:13.5px;margin:10px 0 0;color:var(--dim)}.ofr .omsg.bad{color:var(--red)}
+.ofr.gone{animation:ogo .4s ease forwards}@keyframes ogo{to{opacity:0;transform:translateX(40px);height:0;padding:0;margin:0}}
+.spin{width:18px;height:18px;border:2px solid rgba(0,0,0,.25);border-top-color:#111;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}@keyframes sp{to{transform:rotate(360deg)}}
+.win{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,13,10,.92);animation:fi .25s both;text-align:center;padding:24px}
+.win .wb{font-size:76px;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}.win h2{font-size:26px;margin:10px 0 4px;color:var(--gold)}.win p{color:var(--dim);margin:0}
+@keyframes pop{from{transform:scale(.2) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}@keyframes fi{from{opacity:0}}
+.trip{transition:transform .12s,border-color .2s}.trip:active{transform:scale(.98);border-color:var(--gold)}
+.tabs{display:flex;gap:6px;margin:4px -16px 14px;padding:0 16px 2px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:1 0 auto;min-height:42px;font-size:14px;white-space:nowrap;padding:8px 12px}.tabs button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
 h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:18px 0 8px}
 .trip{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;color:var(--ink)}
 .trip .r1{display:flex;align-items:center;gap:10px}.trip .tm{font-size:22px;font-weight:700}.trip .sv{font-size:13px;color:var(--dim)}
@@ -101,8 +122,9 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 
 <section id="v-list" hidden>
   <div id="duty" class="duty" hidden><span class="dot" aria-hidden="true"></span><div class="dtx"><b id="duty-t">Desconectado</b><small id="duty-s">Toca para empezar tu turno</small></div><button type="button" id="duty-b">Entrar en servicio</button></div>
-  <div class="tabs" role="group" aria-label="Servicios"><button type="button" id="t-up" aria-pressed="true">Próximos</button><button type="button" id="t-done" aria-pressed="false">Realizados</button><button type="button" id="t-prod" aria-pressed="false">Producción</button></div>
+  <div class="tabs" role="group" aria-label="Servicios"><button type="button" id="t-av" aria-pressed="false">Disponibles</button><button type="button" id="t-up" aria-pressed="true">Próximos</button><button type="button" id="t-done" aria-pressed="false">Realizados</button><button type="button" id="t-prod" aria-pressed="false">Producción</button></div>
   <div id="list"></div>
+  <div id="offers" hidden></div>
   <div id="prod" hidden>
     <div class="pper" role="group" aria-label="Período"><button type="button" data-per="w0" aria-pressed="true">Esta semana</button><button type="button" data-per="w1" aria-pressed="false">Semana pasada</button><button type="button" data-per="m0" aria-pressed="false">Este mes</button><button type="button" data-per="m1" aria-pressed="false">Mes pasado</button></div>
     <p id="prod-range" class="prange"></p>
@@ -162,7 +184,7 @@ async function enter(){
   if(!ME){show('v-nodrv');return}
   $('who').hidden=false;$('who').innerHTML='<b>'+e(ME.name)+'</b>'+e([ME.vehicle,ME.plate].filter(Boolean).join(' · '))+' · <a href="#" id="out" style="color:var(--gold)">Salir</a>';
   $('out').onclick=ev=>{ev.preventDefault();logout()};
-  await load();show('v-list');initDuty();
+  await load();show('v-list');initDuty();paintBadge();setTimeout(askNotif,1500);
   setInterval(()=>{if(!document.hidden)load(true)},15000);
   addEventListener('online',()=>load(true));addEventListener('pageshow',e=>{if(e.persisted)load(true)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
@@ -189,7 +211,7 @@ async function load(quiet){
   const ids=new Set(data.map(t=>t.id));
   if(knownIds){const nw=data.filter(t=>!knownIds.has(t.id)&&t.status==='confirmada');if(nw.length){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(x){}if(window.Notification&&Notification.permission==='granted')new Notification('Nuevo servicio asignado',{body:fd(nw[0].trip_date)+' '+nw[0].trip_time+' · '+nw[0].origin,icon:'/icon-192.png'})}}
   const gone=TRIPS.filter(t=>t.status==='confirmada'&&!ids.has(t.id));
-  knownIds=ids;TRIPS=data;renderList();
+  knownIds=ids;TRIPS=data;if(TAB!=='av'&&TAB!=='prod')renderList();loadOffers(true);
   if(gone.length){try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(x){}const g=gone[0],msg='Servicio cancelado o reasignado: '+fd(g.trip_date)+' '+g.trip_time+' · '+g.origin+'. Ya no tienes que realizarlo.';
     if(window.Notification&&Notification.permission==='granted')try{new Notification('Servicio cancelado',{body:msg,icon:'/icon-192.png'})}catch(x){}
     const b=document.createElement('div');b.className='banner b-late';b.setAttribute('role','alert');b.style.margin='0 0 12px';b.textContent=msg;$('list').prepend(b)}
@@ -207,9 +229,78 @@ function renderList(){
   $('list').innerHTML=h;
   $('list').querySelectorAll('.trip').forEach(b=>b.onclick=()=>{OPEN=b.dataset.id;renderDet(TRIPS.find(x=>x.id===OPEN));show('v-det');scrollTo(0,0)});
 }
-function setTab(t){TAB=t;['up','done','prod'].forEach(k=>$('t-'+k).setAttribute('aria-pressed',String(k===t)));
-  $('list').hidden=t==='prod';$('prod').hidden=t!=='prod';if(t==='prod')loadProd();else renderList()}
-$('t-up').onclick=()=>setTab('up');$('t-done').onclick=()=>setTab('done');$('t-prod').onclick=()=>setTab('prod');
+function setTab(t){TAB=t;['av','up','done','prod'].forEach(k=>$('t-'+k).setAttribute('aria-pressed',String(k===t)));
+  $('list').hidden=t==='prod'||t==='av';$('prod').hidden=t!=='prod';$('offers').hidden=t!=='av';if(t==='prod')loadProd();else if(t==='av'){renderOffers();loadOffers(true)}else renderList()}
+$('t-av').onclick=()=>setTab('av');$('t-up').onclick=()=>setTab('up');$('t-done').onclick=()=>setTab('done');$('t-prod').onclick=()=>setTab('prod');
+
+
+// ---------- Reservas disponibles para tomar (las lanza la Torre de Control desde el panel) ----------
+let OFFERS=[],OFF_OK=true,seenOffers=null,OFF_BUSY={};
+const MARGIN=30; // minutos de margen entre servicios
+function notify(title,body){try{navigator.vibrate&&navigator.vibrate([250,120,250,120,400])}catch(x){}
+  try{const C=window.Capacitor,LN=C&&C.Plugins&&C.Plugins.LocalNotifications;
+    if(LN){LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2147483647,title,body}]});return}}catch(x){}
+  try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body,icon:'/icon-conductor-192.png',tag:'by-offer'})}catch(x){}
+  try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,a.currentTime);g.gain.exponentialRampToValueAtTime(.3,a.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5)}catch(x){}}
+async function askNotif(){try{const C=window.Capacitor,LN=C&&C.Plugins&&C.Plugins.LocalNotifications;if(LN){const p=await LN.checkPermissions();if(p.display!=='granted')await LN.requestPermissions();return}}catch(x){}
+  try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(x){}}
+async function loadOffers(quiet){if(!OFF_OK)return;let r;try{r=await db.rpc('driver_offers')}catch(x){return}
+  if(r.error){if(/driver_offers|function/i.test(r.error.message||''))OFF_OK=false;return}
+  OFFERS=r.data||[];const ids=new Set(OFFERS.map(o=>o.id));
+  if(seenOffers){const nw=OFFERS.filter(o=>!seenOffers.has(o.id));if(nw.length){const o=nw[0];notify(nw.length>1?nw.length+' reservas nuevas disponibles':'Nueva reserva disponible',fd(o.trip_date)+' '+o.trip_time+' · '+o.origin+' → '+o.destination+(o.fare?' · '+money(o.fare):''))}}
+  seenOffers=ids;paintBadge();if(TAB==='av')renderOffers()}
+function paintBadge(){const n=OFFERS.length;$('t-av').innerHTML='Disponibles'+(n?'<span class="bdg pl">'+n+'</span>':'')}
+const startOf=t=>new Date(t.trip_date+'T'+String(t.trip_time).slice(0,5)+':00');
+const hm=d=>d.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false});
+const ROUTE_KEY='AIzaSyDqrp0UTpHrzzFhyMp5urbcPLJTXPxD_UI';
+const addrQ=a=>/^Aeropuerto SCL/i.test(a||'')?'Aeropuerto Internacional Arturo Merino Benítez, Pudahuel, Chile':String(a||'')+', Chile';
+const sameSpot=(a,b)=>(/aeropuerto/i.test(a||'')&&/aeropuerto/i.test(b||''))||String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+async function driveMin(a,b,when){if(sameSpot(a,b))return 0;const k='by-dur-'+addrQ(a)+'|'+addrQ(b)+'|'+(when?when.getHours():'x');
+  try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c&&Date.now()-c.t<7*864e5)return c.m}catch(x){}
+  const body={origin:{address:addrQ(a)},destination:{address:addrQ(b)},travelMode:'DRIVE',routingPreference:'TRAFFIC_AWARE',languageCode:'es'};
+  if(when&&when>Date.now()+60e3)body.departureTime=when.toISOString();
+  const r=await fetch('https://routes.googleapis.com/directions/v2:computeRoutes',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':ROUTE_KEY,'X-Goog-FieldMask':'routes.duration'},body:JSON.stringify(body)});
+  const j=await r.json();const sec=j&&j.routes&&j.routes[0]&&parseInt(j.routes[0].duration,10);if(!sec)throw new Error('ruta');
+  const m=Math.ceil(sec/60);try{localStorage.setItem(k,JSON.stringify({m,t:Date.now()}))}catch(x){}return m}
+const nStops=t=>stopsOf(t).length;
+async function tripMin(t){let m;try{m=await driveMin(t.origin,t.destination,startOf(t))}catch(x){m=60}return m+nStops(t)*10}
+// ¿El conductor alcanza a hacer este servicio sin cruzarse con los que ya tiene?
+async function fitCheck(c){const s=startOf(c),mine=TRIPS.filter(t=>t.status==='confirmada'&&t.trip_state!=='finalizado'&&Math.abs(startOf(t)-s)<36*3600e3).sort((a,b)=>startOf(a)-startOf(b));
+  const prev=mine.filter(t=>startOf(t)<=s).pop(),next=mine.find(t=>startOf(t)>s),est=await tripMin(c);
+  if(prev){const pe=new Date(+startOf(prev)+(await tripMin(prev))*60e3);let tr=0;try{tr=await driveMin(prev.destination,c.origin,pe)}catch(x){tr=30}
+    const need=new Date(+pe+(tr+MARGIN)*60e3);if(need>s)return {ok:false,est,msg:'No alcanzas: tu servicio de las '+String(prev.trip_time).slice(0,5)+' termina aprox. a las '+hm(pe)+(tr?' y luego son '+tr+' min hasta el retiro':'')+'. Con '+MARGIN+' min de margen, podrías tomar servicios desde las '+hm(need)+'.'}}
+  if(next){const ce=new Date(+s+est*60e3);let tr=0;try{tr=await driveMin(c.destination,next.origin,ce)}catch(x){tr=30}
+    const need=new Date(+ce+(tr+MARGIN)*60e3);if(need>startOf(next))return {ok:false,est,msg:'No alcanzas: este servicio termina aprox. a las '+hm(ce)+(tr?', son '+tr+' min hasta tu siguiente retiro':'')+' y tu servicio de las '+String(next.trip_time).slice(0,5)+' necesita '+MARGIN+' min de margen.'}}
+  return {ok:true,est}}
+function quickClash(c){const s=startOf(c);return TRIPS.find(t=>t.status==='confirmada'&&t.trip_state!=='finalizado'&&Math.abs(startOf(t)-s)<MARGIN*60e3)}
+function renderOffers(){const box=$('offers');
+  if(!OFF_OK){box.innerHTML='<p class="empty">Muy pronto verás aquí las reservas disponibles para tomar.</p>';return}
+  if(!OFFERS.length){box.innerHTML='<div class="empty" style="padding:28px 10px;text-align:center"><div style="font-size:40px">⚡</div><p style="margin:6px 0 2px;font-weight:600;color:var(--ink)">No hay reservas disponibles ahora</p><p style="margin:0">Te avisaremos con una notificación cuando la Torre de Control lance una nueva.</p></div>';return}
+  let h='',last='';
+  OFFERS.forEach((o,i)=>{if(o.trip_date!==last){last=o.trip_date;h+='<h2>'+e(dayLab(o.trip_date))+'</h2>'}
+    const cl=quickClash(o),by=PAGA_BY(o);
+    h+='<div class="ofr" data-o="'+o.id+'" style="animation-delay:'+(i*60)+'ms"><div class="o1"><span class="otm">'+e(String(o.trip_time).slice(0,5))+'</span><span class="odt">'+e(o.service)+'</span><span class="ofare">'+(o.fare?money(o.fare):'')+'</span></div>'+
+      '<div class="osv"><span>'+e(o.vehicle)+'</span><span>👤 '+e(o.pax)+'</span><span>🧳 '+e(o.bags||0)+'</span>'+(o.flight?'<span>✈ '+e(o.flight)+'</span>':'')+(nStops(o)?'<span>'+nStops(o)+' parada'+(nStops(o)>1?'s':'')+'</span>':'')+'<span class="'+(by?'by':'')+'">'+e(by?'Paga B&Y':(o.payment||'Pago a bordo'))+'</span></div>'+
+      '<div class="orte"><div>'+e(o.origin)+'</div><div>'+e(o.destination)+'</div></div>'+
+      (cl?'<p class="omsg bad">Choca con tu servicio de las '+e(String(cl.trip_time).slice(0,5))+'.</p>':'<div class="oact"><button type="button" class="gold" data-take="'+o.id+'">Tomar servicio</button></div><p class="omsg" data-om="'+o.id+'" hidden></p>')+'</div>'});
+  box.innerHTML=h;
+  box.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>takeFlow(b.dataset.take,b))}
+async function takeFlow(id,btn){const o=OFFERS.find(x=>x.id===id);if(!o||OFF_BUSY[id])return;const msg=box=>document.querySelector('[data-om="'+id+'"]');const m=msg();
+  if(btn.dataset.step!=='ok'){OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span> Revisando tu agenda…';m.hidden=true;
+    let r;try{r=await fitCheck(o)}catch(x){r={ok:true,est:null}}OFF_BUSY[id]=0;btn.disabled=false;
+    if(!r.ok){btn.parentNode.outerHTML='';m.hidden=false;m.className='omsg bad';m.textContent=r.msg;return}
+    btn.dataset.step='ok';btn.dataset.est=r.est||'';btn.textContent='Confirmar: es mío';m.hidden=false;m.className='omsg';m.textContent='Tu agenda está libre'+(r.est?' · duración aprox. '+r.est+' min':'')+'. Toca de nuevo para quedártelo.';
+    const cx=document.createElement('button');cx.type='button';cx.textContent='Cancelar';cx.style.flex='0 0 34%';cx.onclick=()=>{btn.dataset.step='';btn.textContent='Tomar servicio';cx.remove();m.hidden=true};btn.parentNode.appendChild(cx);return}
+  OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span> Tomando…';
+  const {data,error}=await db.rpc('driver_take',{p_id:id,p_est_min:btn.dataset.est?+btn.dataset.est:null});OFF_BUSY[id]=0;
+  if(error||data!=='ok'){btn.disabled=false;btn.dataset.step='';btn.textContent='Tomar servicio';m.hidden=false;m.className='omsg bad';
+    m.textContent=error?'No se pudo tomar. Revisa tu conexión e intenta de nuevo.':data==='choque'?'Choca con otro servicio tuyo (menos de 30 min de diferencia).':'Otro conductor la tomó primero.';
+    if(!error&&data==='tomada'){const c=document.querySelector('[data-o="'+id+'"]');setTimeout(()=>{c&&c.classList.add('gone');setTimeout(()=>loadOffers(true),420)},1400)}return}
+  try{navigator.vibrate&&navigator.vibrate([60,40,60,40,220])}catch(x){}
+  const w=document.createElement('div');w.className='win';w.innerHTML='<div class="wb">⚡</div><h2>¡Servicio tuyo!</h2><p>'+e(fd(o.trip_date)+' · '+String(o.trip_time).slice(0,5))+'<br>'+e(o.origin)+'</p>';document.body.appendChild(w);
+  try{const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id,action:'confirm'})}).catch(()=>{})}catch(x){}
+  knownIds&&knownIds.add(id);await load(true);
+  setTimeout(()=>{w.remove();const t=TRIPS.find(x=>x.id===id);setTab('up');if(t){OPEN=id;renderDet(t);show('v-det');scrollTo(0,0)}},1600)}
 
 // ---------- Mi producción (semanal y mensual) ----------
 // Mismas reglas que el informe de comisiones: viajes realizados + "no se presentó" pagados por B&Y. Semana de lunes a domingo.
@@ -417,7 +508,7 @@ let ONLINE=false,dutyT=null,dutySince=null;
 function paintDuty(){const d=$('duty');d.classList.toggle('on',ONLINE);$('duty-t').textContent=ONLINE?'En servicio':'Desconectado';
   $('duty-s').textContent=ONLINE?'Disponible'+(dutySince?' desde las '+dutySince:'')+' para la Torre de Control':'Toca para empezar tu turno';
   $('duty-b').textContent=ONLINE?'Desconectarme':'Entrar en servicio';$('duty-b').disabled=false}
-async function ping(){if(!ONLINE)return;let c=null;try{c=await herePos()}catch(x){}
+async function ping(){if(!ONLINE)return;loadOffers(true);let c=null;try{c=await herePos()}catch(x){}
   const {data,error}=await db.rpc('driver_ping',{p_lat:c?c.latitude:0,p_lng:c?c.longitude:0});
   if(!error&&data!==true){ONLINE=false;clearInterval(dutyT);dutyT=null;paintDuty();$('duty-s').textContent='Te desconectamos después de 8 horas. Toca para volver a entrar.'}}
 function dutyLoop(on){clearInterval(dutyT);dutyT=null;if(on){ping();dutyT=setInterval(()=>{if(!document.hidden||BGEO)ping()},120000)}}

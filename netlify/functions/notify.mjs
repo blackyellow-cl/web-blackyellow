@@ -313,7 +313,8 @@ ${row('Nombre', b.name)}${row('Teléfono', b.phone)}${row('Correo', b.email)}${b
       if (!u.ok) return json(401, { error: 'auth' });
       const user = await u.json();
       const adm = await sb(`/rest/v1/admins?user_id=eq.${user.id}&select=user_id`);
-      if (!adm.length) return json(403, { error: 'not admin' });
+      // También puede pedirlo el conductor que tomó el servicio desde la app (reserva ofrecida)
+      if (!adm.length && !(b.offered_at && (await isDriverOf(req, b)))) return json(403, { error: 'not admin' });
       if (!b.driver) return json(400, { error: 'no driver' });
       const d = b.driver;
       const L = lng(b), t = TX[L];

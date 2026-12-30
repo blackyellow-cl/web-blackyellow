@@ -1,0 +1,102 @@
+-- 32) Reservas ofrecidas en la app: el panel "lanza" una reserva pendiente y el primer conductor
+--     con ese tipo de vehículo que la toma se queda con ella (como en Cabify).
+--     Pegar cada bloque por separado en el editor SQL de Supabase.
+
+-- ===== Bloque 1 de 4: columnas =====
+alter table public.bookings add column if not exists offered_at timestamptz;
+alter table public.bookings add column if not exists offered_by uuid;
+-- Duración estimada del viaje en minutos (la calcula la app con Google al tomarlo), para no cruzar servicios
+alter table public.bookings add column if not exists est_min int;
+create index if not exists bookings_offered_idx on public.bookings (offered_at) where offered_at is not null and driver_id is null;
+
+-- ===== Bloque 2 de 4: el panel ofrece o retira una reserva =====
+create or replace function public.admin_offer(p_id uuid, p_on boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare ac record; r public.bookings;
+begin
+  if not public.is_admin() then raise exception 'Solo administradores'; end if;
+  update public.bookings set offered_at = case when p_on then now() else null end, offered_by = case when p_on then auth.uid() else null end
+   where id = p_id and status = 'pendiente' and driver_id is null returning * into r;
+  if not found then raise exception 'La reserva ya tiene conductor o no está pendiente'; end if;
+  ac := public.audit_actor();
+  insert into public.audit_log(actor_id, actor_name, actor_role, entity, entity_id, action)
+  values (ac.a_id, ac.a_name, ac.a_role, 'reserva', p_id, case when p_on then 'Ofreció la reserva en la app (' || r.vehicle || ')' else 'Retiró la oferta de la app' end);
+end $$;
+revoke all on function public.admin_offer(uuid, boolean) from public;
+grant execute on function public.admin_offer(uuid, boolean) to authenticated;
+
+-- ===== Bloque 3 de 4: lo que ve el conductor y tomar el servicio =====
+create or replace function public.driver_offers()
+returns table(id uuid, service text, vehicle text, direction text, flight text, origin text, destination text,
+  trip_date date, trip_time text, pax int, bags int, payment text, fare int, comments text, offered_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select b.id, b.service, b.vehicle, b.direction, b.flight, b.origin, b.destination,
+    b.trip_date, b.trip_time, b.pax, b.bags, b.payment, b.fare, b.comments, b.offered_at
+  from public.bookings b, public.drivers d
+  where d.id = public.my_driver_id() and d.active
+    and b.offered_at is not null and b.driver_id is null and b.status = 'pendiente'
+    and b.trip_date >= (now() at time zone 'America/Santiago')::date
+    and (coalesce(d.vehicle_type, 'Sedán') = b.vehicle
+         or exists (select 1 from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) x where x ->> 't' = b.vehicle))
+  order by b.trip_date, b.trip_time
+  limit 100
+$$;
+revoke all on function public.driver_offers() from public;
+grant execute on function public.driver_offers() to authenticated;
+
+drop function if exists public.driver_take(uuid);
+create or replace function public.driver_take(p_id uuid, p_est_min int default null)
+returns text language plpgsql security definer set search_path = public as $$
+declare d public.drivers; b public.bookings; vv text; vp text; x jsonb; t0 timestamp; c record;
+begin
+  d := (select dr from public.drivers dr where dr.id = public.my_driver_id() and dr.active);
+  if d.id is null then raise exception 'Tu cuenta de conductor no está activa'; end if;
+  b := (select bk from public.bookings bk where bk.id = p_id);
+  if b.id is null or b.driver_id is not null or b.status <> 'pendiente' or b.offered_at is null then return 'tomada'; end if;
+  if coalesce(d.vehicle_type, 'Sedán') = b.vehicle then vv := d.vehicle; vp := d.plate;
+  else
+    x := (select e from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) e where e ->> 't' = b.vehicle limit 1);
+    if x is null then raise exception 'Este servicio es para otro tipo de vehículo'; end if;
+    vv := x ->> 'v'; vp := x ->> 'p';
+  end if;
+  -- Respaldo: nunca dos servicios del mismo conductor con menos de 30 minutos entre sus horas de inicio
+  t0 := b.trip_date + left(b.trip_time, 5)::time;
+  for c in select trip_date, trip_time from public.bookings
+           where driver_id = d.id and status = 'confirmada' and trip_date between b.trip_date - 1 and b.trip_date + 1 loop
+    if abs(extract(epoch from (c.trip_date + left(c.trip_time, 5)::time) - t0)) < 1800 then return 'choque'; end if;
+  end loop;
+  update public.bookings set driver_id = d.id, status = 'confirmada', accepted_at = now(), est_min = p_est_min,
+         trip_state = null, state_at = null, drv_vehicle = nullif(vv, ''), drv_plate = nullif(vp, '')
+   where id = p_id and driver_id is null and status = 'pendiente' and offered_at is not null;
+  if not found then return 'tomada'; end if;
+  return 'ok';
+end $$;
+revoke all on function public.driver_take(uuid, int) from public;
+grant execute on function public.driver_take(uuid, int) to authenticated;
+
+-- ===== Bloque 4 de 4: en la Actividad se ve "Tomó el servicio desde la app" =====
+create or replace function public.audit_bk_d1(o public.bookings, n public.bookings, ch jsonb)
+returns text[] language plpgsql stable security definer set search_path = public as $$
+declare parts text[] := '{}'; dn text;
+begin
+  if ch ? 'driver_id' and o.driver_id is null and n.driver_id is not null and n.offered_at is not null and n.driver_id = public.my_driver_id() then
+    return array['Tomó el servicio desde la app'];
+  end if;
+  if ch ? 'status' then
+    parts := parts || case n.status when 'confirmada' then 'Confirmó' when 'cancelada' then 'Canceló' when 'realizada' then 'Marcó realizada'
+      when 'pendiente' then 'Volvió a pendiente' else 'Estado: ' || n.status end;
+  end if;
+  if ch ? 'driver_id' then
+    dn := (select coalesce('Móvil ' || mobile || ' · ', '') || name from public.drivers where id = n.driver_id);
+    parts := parts || case when n.driver_id is null then 'Quitó el conductor' else 'Asignó a ' || coalesce(dn, 'conductor') end;
+  end if;
+  if ch ? 'accepted_at' and n.accepted_at is not null and o.accepted_at is null and not (ch ? 'trip_state') then
+    parts := parts || 'Aceptó el servicio'::text;
+  end if;
+  if ch ? 'trip_state' then
+    parts := parts || case n.trip_state when 'en_camino' then 'En camino' when 'llegue' then 'Llegó al retiro' when 'en_viaje' then 'Inició el viaje'
+      when 'finalizado' then 'Finalizó el viaje' when 'no_show' then 'Pasajero no se presentó' else 'Estado del viaje: ' || coalesce(n.trip_state, '—') end;
+  end if;
+  if ch ? 'landed_at' and n.landed_at is not null then parts := parts || 'Marcó vuelo aterrizado'::text; end if;
+  return parts;
+end $$;

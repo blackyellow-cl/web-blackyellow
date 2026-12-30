@@ -163,6 +163,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 .v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
 .chip.fcw{background:rgba(255,120,90,.16);color:#ffb4a0;border-color:rgba(255,120,90,.5)}.fcw-t{color:#ffb4a0;font-weight:600}.fcok-t{color:#8fd19e}
 .nf .pw textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(232,184,96,.55);background:rgba(232,184,96,.05);color:inherit}.nf .pwb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}#n-fill{padding:8px 16px;font-size:14px}#n-fillmsg{color:var(--dim);font-size:13px}#n-fillmsg.ok{color:#8fd19e}
+.chip.app{background:rgba(232,184,96,.15);color:var(--gold);border:1px solid rgba(232,184,96,.5)}
 .chip.bny{background:rgba(76,195,138,.16);color:#8fd19e;border-color:rgba(76,195,138,.5)}
 .payed label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}.payed select{width:auto;padding:6px 10px}
 .chip.go{background:rgba(127,178,240,.14);color:#a9cbf5;border-color:rgba(127,178,240,.5)}
@@ -534,6 +535,7 @@ document.addEventListener('click',async ev=>{
   DLAY.clearLayers();L.marker([la,ln],{icon:pin('🚗')}).addTo(DLAY);
   setTimeout(()=>{DMAP.invalidateSize();DMAP.setView([la,ln],15)},80)});
 $('mapd-x').addEventListener('click',()=>$('mapd').close());
+let LASTB=[];setInterval(()=>{if(!document.hidden&&!$('t-res').hidden&&LASTB.some(b=>b.offered_at&&b.status==='pendiente'&&!b.driver_id))loadBookings()},20000);
 setInterval(()=>{if(!document.hidden&&drivers.length&&$('onl')&&!$('onl').hidden)loadDrivers()},60000);
 async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
@@ -688,6 +690,7 @@ async function loadBookings(){
   if(error&&COMP){COMP=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':'')))}
   if(error&&RATINGS&&/rating/i.test(error.message||'')){RATINGS=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'))}
   if(error){toast('Error al cargar reservas');return}
+  {const prev=new Map(LASTB.map(x=>[x.id,x]));(data||[]).forEach(x=>{const p=prev.get(x.id);if(p&&p.offered_at&&!p.driver_id&&x.driver_id){const d=drivers.find(z=>z.id===x.driver_id)||x.driver||{};toast('📲 '+(d.mobile?'Móvil '+d.mobile+' · ':'')+(d.name||'Un conductor')+' tomó el servicio de las '+String(x.trip_time).slice(0,5))}});LASTB=data||[]}
   BK=data;render();loadKpis();
 }
 function render(){
@@ -706,7 +709,7 @@ function render(){
     let dcol,acts;
     if(st==='pendiente'){
       dcol='<input data-drv aria-label="Buscar conductor" autocomplete="off" '+opts(b.driver_id,b.vehicle)+' style="min-height:36px;font-size:13px">';
-      acts='<button class="ib" type="button" data-offer title="Ofrecer a los conductores por WhatsApp" aria-label="Ofrecer a los conductores por WhatsApp">📣</button><button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
+      acts=(b.offered_at?'<button class="ib" type="button" data-appoff="0" title="Retirar la reserva de la app de conductores">Retirar de la app</button>':'<button class="ib gold" type="button" data-appoff="1" title="Lanzar a la app: la toma el primer conductor con '+e(b.vehicle)+' que la acepte">📲 Lanzar a la app</button>')+'<button class="ib" type="button" data-offer title="Ofrecer por WhatsApp (emergencias)" aria-label="Ofrecer por WhatsApp">📣</button><button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib gold" data-do="confirm" title="Confirmar y enviar correo al cliente y al conductor">Confirmar</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
     }else if(st==='confirmada'){
       dcol='<div class="dn">'+e(drv?(drv.mobile?'Móvil '+drv.mobile+' · ':'')+drv.name:'—')+'<small>'+e(drv?(()=>{const a=bVeh(b)||{};return [a.v,a.p].filter(Boolean).join(' · ')})():'')+'</small></div>';
       acts='<button class="ib" type="button" data-edit title="Editar reserva" aria-label="Editar reserva">✎</button><button class="ib ok" data-do="done" title="Marcar como realizada">✓ Realizada</button><button class="ib wa" data-do="wa" title="Avisar al cliente por WhatsApp" aria-label="WhatsApp">WA</button>';
@@ -716,7 +719,7 @@ function render(){
     const air=b.service==='Aeropuerto';
     html+='<article class="rw '+e(st)+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
       '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small></div>'+
-      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/cortes/i.test(b.payment||'')?'<span class="chip bny">Cortesía</span>':/factura mensual/i.test(b.payment||'')?'<span class="chip bny">Factura empresa</span>':/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(st==='confirmada'&&b.trip_state&&b.trip_state!=='finalizado'?'<span class="chip go">'+({en_camino:'🚗 En camino',llegue:'📍 Llegó al retiro',en_viaje:'🛣 En viaje',no_show:'🚫 Pasajero no se presentó'})[b.trip_state]+'</span>':st==='confirmada'&&b.accepted_at?'<span class="chip">✓ Aceptado</span>':st==='confirmada'&&b.driver_id&&'accepted_at' in b?'<span class="chip">Sin aceptar</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
+      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(st==='pendiente'&&b.offered_at&&!b.driver_id?'<span class="chip app" title="Disponible en la app de conductores">📲 En la app · '+e(ago(b.offered_at))+'</span>':'')+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/cortes/i.test(b.payment||'')?'<span class="chip bny">Cortesía</span>':/factura mensual/i.test(b.payment||'')?'<span class="chip bny">Factura empresa</span>':/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(st==='confirmada'&&b.trip_state&&b.trip_state!=='finalizado'?'<span class="chip go">'+({en_camino:'🚗 En camino',llegue:'📍 Llegó al retiro',en_viaje:'🛣 En viaje',no_show:'🚫 Pasajero no se presentó'})[b.trip_state]+'</span>':st==='confirmada'&&b.accepted_at?'<span class="chip">✓ Aceptado</span>':st==='confirmada'&&b.driver_id&&'accepted_at' in b?'<span class="chip">Sin aceptar</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
         '<div><b>'+e(short(b.origin))+'</b><span class="ar">→</span><b>'+e(short(b.destination))+'</b></div>'+
         '<div class="sub">'+e(b.name)+' · '+e(b.pax)+' pax · '+e(b.bags)+' maletas'+(air?'':' · '+e(b.service))+'</div></div>'+
       '<div class="fr">'+e(clp(b.fare))+'<small>'+e(b.payment||'Pago no indicado')+'</small></div>'+
@@ -761,6 +764,11 @@ function render(){
     {const ps=card.querySelector('[data-pay]');if(ps)ps.addEventListener('change',async()=>{const v=ps.value;if(!v)return;ps.disabled=true;const {error}=await db.from('bookings').update({payment:v}).eq('id',b.id);ps.disabled=false;if(error){toast('No se pudo cambiar la forma de pago');return}b.payment=v;toast(v==='Paga B&Y'?'Marcada como Paga B&Y.'+(b.driver_id?' Avísale al conductor que no cobre (el botón WA ya lo incluye).':''):'Forma de pago: '+v);loadBookings()})}
     card.querySelectorAll('[data-edit]').forEach(eb=>eb.addEventListener('click',()=>openEdit(b)));
     card.querySelectorAll('[data-offer]').forEach(ob=>ob.addEventListener('click',()=>offerTrip(b)));
+    card.querySelectorAll('[data-appoff]').forEach(ob=>ob.addEventListener('click',async ev=>{ev.stopPropagation();const on=ob.dataset.appoff==='1';
+      if(on&&!b.fare&&!confirm('Esta reserva no tiene valor. ¿La lanzas igual a la app?'))return;
+      ob.disabled=true;const {error}=await db.rpc('admin_offer',{p_id:b.id,p_on:on});ob.disabled=false;
+      if(error){toast(/function|admin_offer/i.test(error.message||'')?'Falta cargar el SQL 32 en Supabase':(error.message||'No se pudo'));return}
+      toast(on?'Lanzada a la app: los conductores con '+b.vehicle+' ya la ven':'Retirada de la app');loadBookings()}));
     card.querySelectorAll('[data-copy]').forEach(cb=>cb.addEventListener('click',()=>copyTrip(b)));
     card.querySelectorAll('[data-nocom]').forEach(cb=>cb.addEventListener('change',async()=>{const on=cb.checked;let why=null;
       if(on){why=prompt('¿Por qué este viaje va sin comisión? (opcional)\nEj.: cortesía, compensación, viaje de prueba','');if(why===null){cb.checked=false;return}why=why.trim().slice(0,80)||null}
@@ -893,7 +901,7 @@ async function act(b,what,drvId,btn){
     }else if(what==='unassign'){
       if(b.trip_state&&!confirm('El conductor ya marcó un avance en este servicio. ¿Quitarlo igual?'))return;
       if(!confirm('¿Quitar al conductor '+(b.driver?.name||'')+'? La reserva vuelve a Pendientes, sin conductor, y desaparece de su app.'))return;
-      const full={driver_id:null,status:'pendiente',accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false};
+      const full={driver_id:null,status:'pendiente',accepted_at:null,trip_state:null,state_at:null,driver_lat:null,driver_lng:null,enroute_sent:false,offered_at:null};
       let {error}=await db.from('bookings').update(full).eq('id',b.id);
       if(error)({error}=await db.from('bookings').update({driver_id:null,status:'pendiente'}).eq('id',b.id));
       if(error)throw error;toast('Conductor quitado: la reserva volvió a Pendientes');
