@@ -708,7 +708,8 @@ const AIRRE=/aeropuerto|airport|aeroporto|\bSCL\b|arturo merino|pudahuel.*aero/i
 const fromAir=()=>isAir()&&$('r-dir').value==='from';
 const fd=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'-'+m+'-'+y};
 // Tarifa especial temporal: +35% para viajes entre el 24-12 a las 22:00 y el 25-12 a las 22:00 (hora del viaje)
-const SURGES=[{from:'2026-12-24T22:00',to:'2026-12-25T22:00',pct:0.35,t:{es:'Valor especial por Navidad, feriado irrenunciable en Chile.',en:'Special Christmas rate: Dec 25 is a mandatory public holiday in Chile.',pt:'Valor especial de Natal: 25 de dezembro é feriado obrigatório no Chile.'}}];
+const SURGES=[{from:'2026-12-24T22:00',to:'2026-12-25T22:00',pct:0.35,ic:'🎄',lab:'24-12 22:00 a 25-12 22:00',t:{es:'Valor especial por Navidad, feriado irrenunciable en Chile.',en:'Special Christmas rate: Dec 25 is a mandatory public holiday in Chile.',pt:'Valor especial de Natal: 25 de dezembro é feriado obrigatório no Chile.'}},
+  {from:'2026-12-31T22:00',to:'2027-01-01T22:00',pct:0.40,ic:'🎆',lab:'31-12 22:00 a 01-01 22:00',t:{es:'Valor especial por Año Nuevo, feriado irrenunciable en Chile.',en:'Special New Year rate: Jan 1 is a mandatory public holiday in Chile.',pt:'Valor especial de Ano Novo: 1º de janeiro é feriado obrigatório no Chile.'}}];
 const surgeAt=(d,h)=>{if(!d||!h)return null;const k=d+'T'+String(h).slice(0,5);return SURGES.find(x=>k>=x.from&&k<x.to)||null};
 const SG=(x,d,h)=>{const z=surgeAt(d,h);return z&&x?Math.round(x*(1+z.pct)/500)*500:x};
 const surgeTxt=z=>z?(z.t[document.documentElement.lang]||z.t.es):'';
@@ -741,7 +742,7 @@ function upd(){
   $('i-wp').hidden=$('r-pay').value!=='Webpay (pendiente)';{const ok=isAir()?!!fv:!!window.__km,o=$('r-pay').querySelector('option[value="Webpay (pendiente)"]');if(o){o.disabled=!ok;if(!ok&&$('r-pay').value===o.value){$('r-pay').value='';v['r-pay']=''}}}
   let KMD='';if(!isAir()){$('r-fare').hidden=!(v['r-orig']&&v['r-dest']);$('r-fare').innerHTML=!KM?'':KM.pending?g('kmcalc'):!KM.ok?g('kmfail'):(()=>{const m=x=>'$'+x.toLocaleString('es-CL');KMD=g('kmgo')+': '+KM.km.toLocaleString('es-CL',{maximumFractionDigits:1})+' km'+(KM.tag?' + '+g('kmtag')+' '+m(KM.tag):'')+' = '+m(KM.leg)+(KM.ret?'<br>'+g('kmret')+': '+m(KM.ret):'')+(KM.wait?'<br>'+g('kmwait')+' '+KM.wh+' h: '+m(KM.wait):'')+'<br>'+g(isTaxi()?'kmnote2':'kmnote');return g('kmtot')+': <b>'+m(KM.total)+'</b> · '+v['r-veh']+'<span class="kmb">'+KMD+'</span>'})()}
   else{$('r-fare').hidden=false;$('r-fare').innerHTML=fp?g('fare')+': <b>'+fp+'</b> · '+v['r-veh']+' · '+com.replace(/[&<>]/g,''):g(com0==='Las Condes'&&!com?'farelc':'fareask')}
-  if(SZ&&!$('r-fare').hidden&&(fp||window.__km))$('r-fare').innerHTML+='<br><small style="color:var(--gold)">🎄 '+surgeTxt(SZ)+'</small>';
+  if(SZ&&!$('r-fare').hidden&&(fp||window.__km))$('r-fare').innerHTML+='<br><small style="color:var(--gold)">'+(SZ.ic||'')+' '+surgeTxt(SZ)+'</small>';
   if(o)l.push('• '+g('from')+': '+o+(!fa&&o?' ('+mu(o)+')':''));
   if(isTaxi())stopsV().forEach((x,n)=>l.push('• '+g('stop')+' '+(n+1)+': '+x));
   if(de)l.push('• '+g('to')+': '+de+(!ta&&de?' ('+mu(de)+')':''));
@@ -824,7 +825,7 @@ $('r-go').addEventListener('click',async ev=>{
   const K=!air?window.__km:null;let rb=null;
   if(K){b.fare=K.leg+K.wait;const SP=isTaxi()?stopsV():[];b.comments=[SP.length?'Paradas: '+SP.map((x,n)=>(n+1)+') '+x).join(' · '):null,b.comments,'Valor por km: '+K.km.toLocaleString('es-CL',{maximumFractionDigits:1})+' km, TAG $'+K.tag.toLocaleString('es-CL')+(K.wait?' · Espera '+K.wh+' h ($'+K.wait.toLocaleString('es-CL')+')':'')+(K.ret?' · Con retorno el '+fd(val('r-rf'))+' '+val('r-rh'):'')].filter(Boolean).join('\n');
     if(K.ret){const id2=crypto.randomUUID?crypto.randomUUID():id.replace(/^.{8}/,Math.random().toString(16).slice(2,10));rb=Object.assign({},b,{id:id2,origin:b.destination,destination:b.origin,trip_date:val('r-rf'),trip_time:val('r-rh'),fare:K.ret,comments:'Retorno de la reserva '+id.slice(0,8).toUpperCase()+(val('r-obs')?'\n'+val('r-obs'):'')})}}
-  {const z1=surgeAt(b.trip_date,b.trip_time);if(z1&&b.fare)b.comments=[b.comments,'Tarifa especial +'+Math.round(z1.pct*100)+'% (24-12 22:00 a 25-12 22:00)'].filter(Boolean).join('\n');if(rb){const z2=surgeAt(rb.trip_date,rb.trip_time);if(z2)rb.comments=[rb.comments,'Tarifa especial +'+Math.round(z2.pct*100)+'% (24-12 22:00 a 25-12 22:00)'].filter(Boolean).join('\n')}}
+  {const z1=surgeAt(b.trip_date,b.trip_time);if(z1&&b.fare)b.comments=[b.comments,'Tarifa especial +'+Math.round(z1.pct*100)+'% ('+z1.lab+')'].filter(Boolean).join('\n');if(rb){const z2=surgeAt(rb.trip_date,rb.trip_time);if(z2)rb.comments=[rb.comments,'Tarifa especial +'+Math.round(z2.pct*100)+'% ('+z2.lab+')'].filter(Boolean).join('\n')}}
   const ME=window.__me;if(ME&&ME.id)b.user_id=ME.id;
   const CO=window.__co;if(CO&&$('co-on')&&$('co-on').checked){if((CO.cost_centers||[]).length&&!$('co-cc').value){$('co-cc').focus();$('co-i').textContent={es:'Elige un centro de costo.',en:'Choose a cost center.',pt:'Escolha um centro de custo.'}[document.documentElement.lang]||'Elige un centro de costo.';return}
     b.company_id=CO.id;b.cost_center=$('co-cc').value||null;if(CO.billing==='mensual')b.payment='Factura mensual (empresa)';if(rb){rb.company_id=b.company_id;rb.cost_center=b.cost_center;rb.payment=b.payment}}
