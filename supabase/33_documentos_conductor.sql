@@ -4,6 +4,9 @@
 --     · Licencia, cédula y antecedentes guardan su fecha de vencimiento; la app avisa 30 días antes.
 --     · Si la licencia o la cédula están vencidas, el conductor no puede aceptar reservas en la app.
 --     · La foto aprobada la ve el pasajero en el seguimiento del viaje.
+--     · Documentos de cada vehículo (por patente): padrón, permiso de circulación, revisión técnica y SOAP.
+--       Con permiso, revisión técnica o SOAP vencidos no puede aceptar reservas con ese vehículo.
+--     · Antecedentes y hoja de vida guardan folio y código de verificación (la app los lee del PDF).
 --     Pegar cada parte por separado en el editor SQL de Supabase.
 
 -- ===== Parte 1: carpetas de archivos (Storage) =====
@@ -20,15 +23,18 @@ create policy "conductor ve sus documentos" on storage.objects for select to aut
 create table if not exists public.driver_docs (
   id uuid primary key default gen_random_uuid(),
   driver_id uuid not null references public.drivers(id) on delete cascade,
-  kind text not null check (kind in ('foto', 'antecedentes', 'hoja_vida', 'licencia', 'cedula')),
+  kind text not null check (kind in ('foto', 'antecedentes', 'hoja_vida', 'licencia', 'cedula', 'padron', 'permiso', 'revision', 'soap')),
+  plate text not null default '',
   path text not null,
+  folio text,
+  vcode text,
   expires date,
   status text not null default 'pendiente' check (status in ('pendiente', 'aprobado', 'rechazado')),
   note text,
   uploaded_at timestamptz not null default now(),
   reviewed_at timestamptz,
   reviewed_by uuid,
-  unique (driver_id, kind)
+  unique (driver_id, kind, plate)
 );
 alter table public.driver_docs enable row level security;
 revoke all on public.driver_docs from anon;
@@ -42,22 +48,33 @@ create or replace function public.driver_docs_list()
 returns setof public.driver_docs language sql stable security definer set search_path = public as $$
   select * from public.driver_docs where driver_id = public.my_driver_id() order by kind
 $$;
-create or replace function public.driver_doc_save(p_kind text, p_path text, p_expires date default null)
+create or replace function public.driver_doc_save(p_kind text, p_path text, p_expires date default null, p_plate text default '', p_folio text default null, p_code text default null)
 returns void language plpgsql security definer set search_path = public as $$
-declare did uuid := public.my_driver_id();
+declare did uuid := public.my_driver_id(); pl text := upper(regexp_replace(coalesce(p_plate, ''), '[^A-Za-z0-9]', '', 'g'));
 begin
   if did is null then raise exception 'Tu cuenta de conductor no está activa'; end if;
   if split_part(p_path, '/', 1) <> did::text then raise exception 'Archivo no válido'; end if;
-  if p_kind in ('licencia', 'cedula', 'antecedentes') and p_expires is null then raise exception 'Falta la fecha de vencimiento'; end if;
-  insert into public.driver_docs (driver_id, kind, path, expires, status, note, uploaded_at, reviewed_at, reviewed_by)
-  values (did, p_kind, p_path, p_expires, 'pendiente', null, now(), null, null)
-  on conflict (driver_id, kind) do update set path = excluded.path, expires = excluded.expires, status = 'pendiente',
-    note = null, uploaded_at = now(), reviewed_at = null, reviewed_by = null;
+  if p_kind in ('licencia', 'cedula', 'antecedentes', 'permiso', 'revision', 'soap') and p_expires is null then raise exception 'Falta la fecha de vencimiento'; end if;
+  if p_kind in ('padron', 'permiso', 'revision', 'soap') and pl = '' then raise exception 'Falta la patente'; end if;
+  if p_kind not in ('padron', 'permiso', 'revision', 'soap') then pl := ''; end if;
+  insert into public.driver_docs (driver_id, kind, plate, path, expires, folio, vcode, status, note, uploaded_at, reviewed_at, reviewed_by)
+  values (did, p_kind, pl, p_path, p_expires, nullif(trim(p_folio), ''), nullif(trim(p_code), ''), 'pendiente', null, now(), null, null)
+  on conflict (driver_id, kind, plate) do update set path = excluded.path, expires = excluded.expires, folio = excluded.folio, vcode = excluded.vcode,
+    status = 'pendiente', note = null, uploaded_at = now(), reviewed_at = null, reviewed_by = null;
 end $$;
+create or replace function public.driver_vehicles()
+returns table(t text, v text, p text) language sql stable security definer set search_path = public as $$
+  select coalesce(d.vehicle_type, 'Sedán'), d.vehicle, upper(regexp_replace(coalesce(d.plate, ''), '[^A-Za-z0-9]', '', 'g')) from public.drivers d where d.id = public.my_driver_id() and coalesce(d.plate, '') <> ''
+  union all
+  select case when x ->> 't' = 'Van' then 'Van' else 'Sedán' end, x ->> 'v', upper(regexp_replace(coalesce(x ->> 'p', ''), '[^A-Za-z0-9]', '', 'g'))
+  from public.drivers d, jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) x where d.id = public.my_driver_id() and coalesce(x ->> 'p', '') <> ''
+$$;
 revoke all on function public.driver_docs_list() from public;
-revoke all on function public.driver_doc_save(text, text, date) from public;
+revoke all on function public.driver_doc_save(text, text, date, text, text, text) from public;
+revoke all on function public.driver_vehicles() from public;
+grant execute on function public.driver_vehicles() to authenticated;
 grant execute on function public.driver_docs_list() to authenticated;
-grant execute on function public.driver_doc_save(text, text, date) to authenticated;
+grant execute on function public.driver_doc_save(text, text, date, text, text, text) to authenticated;
 
 -- ===== Parte 4: el panel aprueba o rechaza; la foto aprobada pasa al perfil =====
 create or replace function public.admin_doc_review(p_id uuid, p_ok boolean, p_note text default null)
@@ -76,7 +93,9 @@ begin
   insert into public.audit_log(actor_id, actor_name, actor_role, entity, entity_id, action)
   values (ac.a_id, ac.a_name, ac.a_role, 'conductor', d.driver_id,
     (case when p_ok then 'Aprobó ' else 'Rechazó ' end) || case d.kind when 'foto' then 'la foto' when 'antecedentes' then 'el certificado de antecedentes'
-      when 'hoja_vida' then 'la hoja de vida del conductor' when 'licencia' then 'la licencia' else 'la cédula' end || coalesce(' (' || nullif(p_note, '') || ')', ''));
+      when 'hoja_vida' then 'la hoja de vida del conductor' when 'licencia' then 'la licencia' when 'cedula' then 'la cédula'
+      when 'padron' then 'el padrón' when 'permiso' then 'el permiso de circulación' when 'revision' then 'la revisión técnica' else 'el SOAP' end
+      || case when d.plate <> '' then ' de ' || d.plate else '' end || coalesce(' (' || nullif(p_note, '') || ')', ''));
 end $$;
 revoke all on function public.admin_doc_review(uuid, boolean, text) from public;
 grant execute on function public.admin_doc_review(uuid, boolean, text) to authenticated;
@@ -88,6 +107,13 @@ returns boolean language sql stable security definer set search_path = public as
                  and expires < (now() at time zone 'America/Santiago')::date)
 $$;
 revoke all on function public.driver_docs_block(uuid) from public;
+create or replace function public.vehicle_docs_block(p_driver uuid, p_plate text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.driver_docs where driver_id = p_driver and kind in ('permiso', 'revision', 'soap')
+                 and plate = upper(regexp_replace(coalesce(p_plate, ''), '[^A-Za-z0-9]', '', 'g'))
+                 and expires < (now() at time zone 'America/Santiago')::date)
+$$;
+revoke all on function public.vehicle_docs_block(uuid, text) from public;
 create or replace function public.trip_driver_photo(p_ref text, p_last4 text)
 returns text language sql stable security definer set search_path = public as $$
   select d.photo_url from public.bookings b join public.drivers d on d.id = b.driver_id
@@ -119,6 +145,7 @@ begin
     elsif x is null then x := (select e from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) e where e ->> 't' = 'Van' limit 1); end if;
     if x is not null then vv := x ->> 'v'; vp := x ->> 'p'; end if;
   end if;
+  if public.vehicle_docs_block(d.id, vp) then return 'vdocs'; end if;
   t0 := b.trip_date + left(b.trip_time, 5)::time;
   for c in select trip_date, trip_time from public.bookings
            where driver_id = d.id and status = 'confirmada' and trip_date between b.trip_date - 1 and b.trip_date + 1 loop

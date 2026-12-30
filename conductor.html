@@ -390,41 +390,58 @@ setInterval(()=>{if(ME&&TAB==='home'&&!document.hidden&&!$('v-list').hidden&&!do
 const DOC_DEF=[{k:'foto',n:'Foto de perfil',i:'🙂',exp:0,h:'De frente, con buena luz y sin lentes de sol. La verá el pasajero.'},
   {k:'licencia',n:'Licencia de conducir',i:'🪪',exp:1,h:'Foto del frente de la licencia, que se lean bien los datos.'},
   {k:'cedula',n:'Cédula de identidad',i:'🆔',exp:1,h:'Foto del frente de la cédula.'},
-  {k:'antecedentes',n:'Certificado de antecedentes',i:'📄',exp:1,h:'PDF o foto del certificado vigente del Registro Civil.'},
-  {k:'hoja_vida',n:'Hoja de vida del conductor',i:'🚗',exp:0,h:'PDF o foto de la hoja de vida del Registro Civil.'}];
+  {k:'antecedentes',n:'Certificado de antecedentes',i:'📄',exp:1,ver:1,h:'Sube el PDF que descargas del Registro Civil: leemos solos el folio y el código de verificación.'},
+  {k:'hoja_vida',n:'Hoja de vida del conductor',i:'🚗',exp:0,ver:1,h:'Sube el PDF que descargas del Registro Civil: leemos solos el folio y el código de verificación.'}];
+const VDOC_DEF=[{k:'padron',n:'Padrón',i:'📘',exp:0,h:'Foto del padrón (certificado de inscripción) del vehículo.'},
+  {k:'permiso',n:'Permiso de circulación',i:'🧾',exp:1,h:'Foto o PDF del permiso vigente.'},
+  {k:'revision',n:'Revisión técnica',i:'🔧',exp:1,h:'Foto o PDF del certificado de revisión técnica vigente.'},
+  {k:'soap',n:'SOAP',i:'🛡️',exp:1,h:'Foto o PDF del seguro obligatorio vigente.'}];
+let VEH=[];
 let DOCS=null,DOCS_OK=true,DOC_OPEN=null;
+const docOf=(k,pl)=>(DOCS||[]).find(d=>d.kind===k&&(d.plate||'')===(pl||''));
 const daysTo=d=>Math.round((new Date(d+'T12:00:00')-sclToday())/864e5);
 const photoUrl=()=>{const f=(DOCS||[]).find(x=>x.kind==='foto');return f?SB+'/storage/v1/object/public/driver-photos/'+f.path:''};
 function docState(def,d){if(!d)return ['miss','Falta'];if(def.exp&&d.expires){const n=daysTo(d.expires);if(n<0)return ['bad','Vencido'];if(n<=30)return ['warn','Vence en '+n+(n===1?' día':' días')]}
   if(d.status==='rechazado')return ['bad','Rechazado'];if(d.status==='pendiente')return ['pend','En revisión'];return ['ok','Aprobado']}
 async function loadDocs(){if(!DOCS_OK)return;let r;try{r=await db.rpc('driver_docs_list')}catch(x){return}
   if(r.error){if(/driver_docs|function/i.test(r.error.message||''))DOCS_OK=false;return}
-  DOCS=r.data||[];renderDocs();paintDocAlert();paintAvatars();scheduleDocReminders()}
+  DOCS=r.data||[];try{const v=await db.rpc('driver_vehicles');if(!v.error)VEH=v.data||[]}catch(x){}renderDocs();paintDocAlert();paintAvatars();scheduleDocReminders()}
 function paintAvatars(){const u=photoUrl();if(!u)return;document.querySelectorAll('.hi .av,.drw .dp .av').forEach(a=>{a.style.background='center/cover url("'+u+'")';a.textContent=''})}
 function paintDocAlert(){const box=$('docal');if(!box||!DOCS)return;
-  const st=DOC_DEF.map(def=>[def,docState(def,DOCS.find(d=>d.kind===def.k))]);
-  const block=st.find(([def,[c]])=>c==='bad'&&(def.k==='licencia'||def.k==='cedula')&&(DOCS.find(d=>d.kind===def.k)||{}).expires&&daysTo(DOCS.find(d=>d.kind===def.k).expires)<0);
+  const st=DOC_DEF.map(def=>[def,docState(def,docOf(def.k))]).concat(...VEH.map(v=>VDOC_DEF.map(def=>[Object.assign({},def,{n:def.n+' ('+v.p+')',veh:1}),docState(def,docOf(def.k,v.p))])));
+  const block=st.find(([def,[c,t]])=>t==='Vencido'&&['licencia','cedula','permiso','revision','soap'].includes(def.k));
   const miss=st.filter(([,[c]])=>c==='miss').length,warn=st.find(([,[c]])=>c==='warn'),rej=st.find(([,[c,t]])=>t==='Rechazado');
   let h='';
-  if(block)h='<div class="dal bad">⛔ Tu '+e(block[0].n.toLowerCase())+' está vencida: no puedes aceptar reservas hasta actualizarla.<button type="button" class="gold" data-gdocs>Actualizar</button></div>';
-  else if(rej)h='<div class="dal bad">Rechazamos tu '+e(rej[0].n.toLowerCase())+'. Revisa el motivo y súbela de nuevo.<button type="button" class="gold" data-gdocs>Revisar</button></div>';
-  else if(warn)h='<div class="dal">⏳ Tu '+e(warn[0].n.toLowerCase())+' '+e(warn[1][1].toLowerCase())+'. Súbela renovada a tiempo.<button type="button" class="gold" data-gdocs>Subir</button></div>';
-  else if(miss)h='<div class="dal">📎 Completa tus documentos: te '+(miss===1?'falta 1':'faltan '+miss)+' de 5.<button type="button" class="gold" data-gdocs>Completar</button></div>';
+  if(block)h='<div class="dal bad">⛔ '+e(block[0].n)+' vencido: no puedes aceptar reservas'+(block[0].veh?' con ese vehículo':'')+' hasta actualizarlo.<button type="button" class="gold" data-gdocs>Actualizar</button></div>';
+  else if(rej)h='<div class="dal bad">Rechazamos: '+e(rej[0].n)+'. Revisa el motivo y súbelo de nuevo.<button type="button" class="gold" data-gdocs>Revisar</button></div>';
+  else if(warn)h='<div class="dal">⏳ '+e(warn[0].n)+': '+e(warn[1][1].toLowerCase())+'. Súbelo renovado a tiempo.<button type="button" class="gold" data-gdocs>Subir</button></div>';
+  else if(miss)h='<div class="dal">📎 Completa tus documentos: te '+(miss===1?'falta 1':'faltan '+miss)+' de '+st.length+'.<button type="button" class="gold" data-gdocs>Completar</button></div>';
   box.innerHTML=h;box.querySelectorAll('[data-gdocs]').forEach(b=>b.onclick=()=>{setTab('docs');scrollTo(0,0)});
   const b2=$('dbdg2');if(b2)b2.hidden=!h}
 function renderDocs(){const box=$('docs');if(!box)return;
   if(!DOCS_OK){box.innerHTML='<p class="empty">Muy pronto podrás subir tus documentos desde aquí.</p>';return}
   if(!DOCS){box.innerHTML='<p class="empty">Cargando…</p>';return}
-  box.innerHTML='<p style="color:var(--dim);font-size:13.5px;margin:0 0 12px">Sube tus documentos para que la Torre de Control los revise. Si la licencia o la cédula vencen, no podrás aceptar reservas hasta renovarlas.</p>'+DOC_DEF.map(def=>{const d=DOCS.find(x=>x.kind===def.k),[c,t]=docState(def,d),op=DOC_OPEN===def.k;
-    return '<div class="dc" data-dk="'+def.k+'"><div class="d1"><div class="dic">'+(def.k==='foto'&&d?'<img src="'+e(photoUrl())+'" alt="">':def.i)+'</div><div class="dn"><b>'+e(def.n)+'</b><small>'+(d&&def.exp&&d.expires?'Vence el '+e(fd(d.expires)):d?'Subido el '+e(new Date(d.uploaded_at).toLocaleDateString('es-CL')):'Aún no lo subes')+'</small><span class="dch '+c+'" style="display:table;margin-top:5px">'+e(t)+'</span></div>'+(op?'':'<button type="button" class="'+(c==='miss'||c==='bad'||c==='warn'?'gold':'')+'" data-du="'+def.k+'" style="min-height:34px;padding:4px 14px;font-size:13.5px;border-radius:999px;flex:none">'+(d?'Cambiar':'Subir')+'</button>')+'</div>'+
+  const card=(def,pl)=>{const d=docOf(def.k,pl),[c,t]=docState(def,d),key=def.k+'|'+(pl||''),op=DOC_OPEN===key;
+    return '<div class="dc" data-dk="'+e(key)+'"><div class="d1"><div class="dic">'+(def.k==='foto'&&d?'<img src="'+e(photoUrl())+'" alt="">':def.i)+'</div><div class="dn"><b>'+e(def.n)+'</b><small>'+(d&&def.exp&&d.expires?'Vence el '+e(fd(d.expires)):d?'Subido el '+e(new Date(d.uploaded_at).toLocaleDateString('es-CL')):'Aún no lo subes')+'</small><span class="dch '+c+'" style="display:table;margin-top:5px">'+e(t)+'</span></div>'+(op?'':'<button type="button" class="'+(c==='miss'||c==='bad'||c==='warn'?'gold':'')+'" data-du="'+e(key)+'" style="min-height:34px;padding:4px 14px;font-size:13.5px;border-radius:999px;flex:none">'+(d?'Cambiar':'Subir')+'</button>')+'</div>'+
       (d&&d.status==='rechazado'&&d.note?'<p class="dnote">Motivo: '+e(d.note)+'</p>':'')+
-      (op?'<form data-df="'+def.k+'"><p class="dhelp" style="margin-top:0">'+e(def.h)+'</p><label>Archivo</label><input type="file" name="f" accept="'+(def.k==='foto'?'image/*':'image/*,application/pdf')+'"'+(def.k==='foto'?' capture="user"':'')+' required>'+(def.exp?'<label>Fecha de vencimiento</label><input type="date" name="x" required value="'+(d&&d.expires?e(d.expires):'')+'">':'')+'<img class="dprev" hidden alt=""><p class="err" data-de></p><div class="row2"><button type="button" data-dx>Cancelar</button><button class="gold" type="submit">Guardar</button></div></form>'
-        :'')+'</div>'}).join('');
+      (op?'<form data-df="'+e(key)+'"><p class="dhelp" style="margin-top:0">'+e(def.h)+'</p><label>Archivo</label><input type="file" name="f" accept="'+(def.k==='foto'?'image/*':'image/*,application/pdf')+'"'+(def.k==='foto'?' capture="user"':'')+' required>'+
+        (def.ver?'<p class="dhelp" data-vmsg></p><div data-vf hidden><label>Folio</label><input name="fo" inputmode="numeric" autocomplete="off"><label>Código de verificación</label><input name="co" autocomplete="off" style="text-transform:uppercase"></div>':'')+
+        (def.exp?'<label>Fecha de vencimiento</label><input type="date" name="x" required value="'+(d&&d.expires?e(d.expires):'')+'">':'')+'<img class="dprev" hidden alt=""><p class="err" data-de></p><div class="row2"><button type="button" data-dx>Cancelar</button><button class="gold" type="submit">Guardar</button></div></form>':'')+'</div>'};
+  box.innerHTML='<p style="color:var(--dim);font-size:13.5px;margin:0 0 12px">Sube tus documentos para que la Torre de Control los revise. Si la licencia, la cédula o los papeles del vehículo vencen, no podrás aceptar reservas hasta renovarlos.</p>'+
+    '<div class="hh" style="margin-top:4px"><h3>Personales</h3></div>'+DOC_DEF.map(def=>card(def,'')).join('')+
+    (VEH.length?VEH.map(v=>'<div class="hh"><h3>Vehículo · '+e(v.p)+'</h3><span style="color:var(--dim);font-size:13px">'+e([v.t,v.v].filter(Boolean).join(' · '))+'</span></div>'+VDOC_DEF.map(def=>card(def,v.p)).join('')).join(''):'<p class="hempty">Para subir los papeles del vehículo, la Torre de Control debe registrar tu patente.</p>');
   box.querySelectorAll('[data-du]').forEach(b=>b.onclick=()=>{DOC_OPEN=b.dataset.du;renderDocs()});
   box.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{DOC_OPEN=null;renderDocs()});
   box.querySelectorAll('form[data-df]').forEach(f=>{const inp=f.querySelector('[name=f]'),pv=f.querySelector('.dprev');
-    inp.onchange=()=>{const x=inp.files[0];if(x&&/^image\//.test(x.type)){pv.src=URL.createObjectURL(x);pv.hidden=false}else pv.hidden=true};
-    f.onsubmit=async ev=>{ev.preventDefault();const k=f.dataset.df,x=inp.files[0],er=f.querySelector('[data-de]'),btn=f.querySelector('[type=submit]');er.textContent='';
+    inp.onchange=async()=>{const x=inp.files[0];if(x&&/^image\//.test(x.type)){pv.src=URL.createObjectURL(x);pv.hidden=false}else pv.hidden=true;
+      const vf=f.querySelector('[data-vf]'),vm=f.querySelector('[data-vmsg]');if(!vf||!x)return;
+      if(x.type==='application/pdf'){vm.textContent='Leyendo el certificado…';const r=await readCert(x);
+        if(r.folio||r.code){f.querySelector('[name=fo]').value=r.folio||'';f.querySelector('[name=co]').value=r.code||'';vm.textContent='✓ Leímos el folio y el código del PDF. Revisa que estén bien.';vf.hidden=false}
+        else{vm.textContent='No pudimos leer el folio y el código. Escríbelos tal como aparecen en el certificado.';vf.hidden=false}
+        if(r.exp&&f.querySelector('[name=x]')&&!f.querySelector('[name=x]').value)f.querySelector('[name=x]').value=r.exp}
+      else{vm.textContent='Con foto no podemos leerlo solo: escribe el folio y el código del certificado, o sube el PDF.';vf.hidden=false}};
+    const [fk,fpl]=f.dataset.df.split('|'),vf=f.querySelector('[data-vf]'),vm=f.querySelector('[data-vmsg]');
+    f.onsubmit=async ev=>{ev.preventDefault();const k=fk,x=inp.files[0],er=f.querySelector('[data-de]'),btn=f.querySelector('[type=submit]');er.textContent='';
       if(!x){er.textContent='Elige un archivo.';return}const exp=f.querySelector('[name=x]');if(exp&&!exp.value){er.textContent='Indica la fecha de vencimiento.';return}
       if(exp&&daysTo(exp.value)<0){er.textContent='Esa fecha ya pasó: sube el documento renovado.';return}
       btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
@@ -432,15 +449,26 @@ function renderDocs(){const box=$('docs');if(!box)return;
         if(/^image\//.test(x.type)){blob=await shrink(x,k==='foto'?800:1800);ext='jpg';ct='image/jpeg'}
         else if(x.type!=='application/pdf'){throw new Error('Solo fotos o PDF.')}
         if(blob.size>8*1024*1024)throw new Error('El archivo es muy grande (máximo 8 MB).');
-        const path=ME.id+'/'+k+'-'+Date.now()+'.'+(ext==='pdf'?'pdf':'jpg');
+        const path=ME.id+'/'+k+(fpl?'-'+fpl:'')+'-'+Date.now()+'.'+(ext==='pdf'?'pdf':'jpg');
         const up=await db.storage.from(k==='foto'?'driver-photos':'driver-docs').upload(path,blob,{contentType:ct,upsert:false});if(up.error)throw new Error('No se pudo subir el archivo. Revisa tu conexión.');
-        const {error}=await db.rpc('driver_doc_save',{p_kind:k,p_path:path,p_expires:exp?exp.value:null});if(error)throw new Error(error.message||'No se pudo guardar.');
+        const fo=f.querySelector('[name=fo]'),co=f.querySelector('[name=co]');const {error}=await db.rpc('driver_doc_save',{p_kind:k,p_path:path,p_expires:exp?exp.value:null,p_plate:fpl||'',p_folio:fo?fo.value.trim():null,p_code:co?co.value.trim().toUpperCase():null});if(error)throw new Error(error.message||'No se pudo guardar.');
         DOC_OPEN=null;try{navigator.vibrate&&navigator.vibrate(60)}catch(z){}await loadDocs()}
       catch(z){er.textContent=z.message||'No se pudo subir.';btn.disabled=false;btn.textContent='Guardar'}}})}
+
+// Lee el folio, el código de verificación y la fecha de un certificado PDF del Registro Civil (en el teléfono, sin enviarlo a nadie)
+let PDFJS=null;
+async function pdfjs(){if(PDFJS)return PDFJS;await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)});
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';PDFJS=window.pdfjsLib;return PDFJS}
+async function readCert(file){try{const lib=await pdfjs(),doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;let t='';
+    for(let i=1;i<=Math.min(doc.numPages,3);i++){const pg=await doc.getPage(i),c=await pg.getTextContent();t+=c.items.map(x=>x.str).join(' ')+'\n'}
+    t=t.replace(/\s+/g,' ');
+    const folio=(/folio\s*(?:n[°ºo.]*)?\s*[:#]?\s*([0-9][0-9 .]{4,20}[0-9])/i.exec(t)||[])[1],code=(/c[oó]digo\s+(?:de\s+)?verificaci[oó]n\s*[:#]?\s*([0-9a-z]{4,24})/i.exec(t)||[])[1];
+    const em=/(?:v[aá]lido|vigente|vigencia)\s+hasta\s*(?:el)?\s*:?\s*(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{4})/i.exec(t);
+    return {folio:folio?folio.replace(/[ .]/g,''):'',code:code?code.toUpperCase():'',exp:em?em[3]+'-'+em[2].padStart(2,'0')+'-'+em[1].padStart(2,'0'):''}}catch(x){return {}}}
 function shrink(file,max){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):ko(new Error('No se pudo leer la foto.')),'image/jpeg',.85)};img.onerror=()=>ko(new Error('No se pudo leer la foto.'));img.src=URL.createObjectURL(file)})}
 async function scheduleDocReminders(){const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!LN||!DOCS)return;
   try{const pend=await LN.getPending(),mine=(pend.notifications||[]).filter(n=>n.extra&&n.extra.kind==='doc');if(mine.length)await LN.cancel({notifications:mine.map(n=>({id:n.id}))});
-    const add=[];DOCS.filter(d=>d.expires).forEach(d=>{const def=DOC_DEF.find(x=>x.k===d.kind);if(!def)return;[[30,'vence en 30 días'],[0,'vence hoy']].forEach(([n,txt])=>{const at=new Date(d.expires+'T10:00:00');at.setDate(at.getDate()-n);if(at>Date.now())add.push({id:nidOf('doc'+d.kind+n),title:'Tu '+def.n.toLowerCase()+' '+txt,body:'Súbela renovada en Mis documentos para seguir aceptando reservas.',schedule:{at},channelId:'reservas',extra:{kind:'doc'}})})});
+    const add=[];DOCS.filter(d=>d.expires).forEach(d=>{const def=DOC_DEF.concat(VDOC_DEF).find(x=>x.k===d.kind);if(!def)return;[[30,'vence en 30 días'],[0,'vence hoy']].forEach(([n,txt])=>{const at=new Date(d.expires+'T10:00:00');at.setDate(at.getDate()-n);if(at>Date.now())add.push({id:nidOf('doc'+d.kind+(d.plate||'')+n),title:def.n+(d.plate?' ('+d.plate+')':'')+' '+txt,body:'Súbela renovada en Mis documentos para seguir aceptando reservas.',schedule:{at},channelId:'reservas',extra:{kind:'doc'}})})});
     if(add.length)await LN.schedule({notifications:add})}catch(x){}}
 
 // ---------- Protocolos del servicio (los edita la Torre de Control en el panel) ----------
@@ -532,7 +560,7 @@ async function takeFlow(id,btn){const o=OFFERS.find(x=>x.id===id);if(!o||OFF_BUS
   OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
   const {data,error}=await db.rpc('driver_take',{p_id:id,p_est_min:btn.dataset.est?+btn.dataset.est:null});OFF_BUSY[id]=0;
   if(error||data!=='ok'){btn.disabled=false;btn.dataset.step='';btn.textContent='Aceptar';m.hidden=false;m.className='omsg bad';
-    m.textContent=error?'No se pudo tomar. Revisa tu conexión e intenta de nuevo.':data==='choque'?'Choca con otro servicio tuyo (menos de 30 min de diferencia).':data==='docs'?'Tu licencia o cédula está vencida. Actualízala en Mis documentos.':data==='espera'?'Aún no está disponible para ti. Intenta en unos minutos.':'Otro conductor la aceptó primero.';
+    m.textContent=error?'No se pudo tomar. Revisa tu conexión e intenta de nuevo.':data==='choque'?'Choca con otro servicio tuyo (menos de 30 min de diferencia).':data==='docs'?'Tu licencia o cédula está vencida. Actualízala en Mis documentos.':data==='vdocs'?'Los papeles de tu vehículo (permiso, revisión técnica o SOAP) están vencidos. Actualízalos en Mis documentos.':data==='espera'?'Aún no está disponible para ti. Intenta en unos minutos.':'Otro conductor la aceptó primero.';
     if(!error&&data==='tomada'){const c=card;setTimeout(()=>{c&&c.classList.add('gone');setTimeout(()=>loadOffers(true),420)},1400)}return}
   try{navigator.vibrate&&navigator.vibrate([60,40,60,40,220])}catch(x){}
   const w=document.createElement('div');w.className='win';w.innerHTML='<div class="wb">⚡</div><h2>¡Servicio aceptado!</h2><p>'+e(fd(o.trip_date)+' · '+String(o.trip_time).slice(0,5))+'<br>'+e(o.origin)+'</p>';document.body.appendChild(w);
