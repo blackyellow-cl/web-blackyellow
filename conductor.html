@@ -390,8 +390,8 @@ setInterval(()=>{if(ME&&TAB==='home'&&!document.hidden&&!$('v-list').hidden&&!do
 const DOC_DEF=[{k:'foto',n:'Foto de perfil',i:'🙂',exp:0,h:'De frente, con buena luz y sin lentes de sol. La verá el pasajero.'},
   {k:'licencia',n:'Licencia de conducir',i:'🪪',exp:1,h:'Foto del frente de la licencia, que se lean bien los datos.'},
   {k:'cedula',n:'Cédula de identidad',i:'🆔',exp:1,h:'Foto del frente de la cédula.'},
-  {k:'antecedentes',n:'Certificado de antecedentes',i:'📄',exp:1,ver:1,h:'Sube el PDF que descargas del Registro Civil: leemos solos el folio y el código de verificación.'},
-  {k:'hoja_vida',n:'Hoja de vida del conductor',i:'🚗',exp:0,ver:1,h:'Sube el PDF que descargas del Registro Civil: leemos solos el folio y el código de verificación.'}];
+  {k:'antecedentes',n:'Certificado de antecedentes',i:'📄',exp:1,ver:1,h:'Solo PDF: sube el certificado tal como lo descargas del Registro Civil. Leemos solos el folio y el código de verificación.'},
+  {k:'hoja_vida',n:'Hoja de vida del conductor',i:'🚗',exp:0,ver:1,h:'Solo PDF: sube el certificado tal como lo descargas del Registro Civil. Leemos solos el folio y el código de verificación.'}];
 const VDOC_DEF=[{k:'padron',n:'Padrón',i:'📘',exp:0,h:'Foto del padrón (certificado de inscripción) del vehículo.'},
   {k:'permiso',n:'Permiso de circulación',i:'🧾',exp:1,h:'Foto o PDF del permiso vigente.'},
   {k:'revision',n:'Revisión técnica',i:'🔧',exp:1,h:'Foto o PDF del certificado de revisión técnica vigente.'},
@@ -424,7 +424,7 @@ function renderDocs(){const box=$('docs');if(!box)return;
   const card=(def,pl)=>{const d=docOf(def.k,pl),[c,t]=docState(def,d),key=def.k+'|'+(pl||''),op=DOC_OPEN===key;
     return '<div class="dc" data-dk="'+e(key)+'"><div class="d1"><div class="dic">'+(def.k==='foto'&&d?'<img src="'+e(photoUrl())+'" alt="">':def.i)+'</div><div class="dn"><b>'+e(def.n)+'</b><small>'+(d&&def.exp&&d.expires?'Vence el '+e(fd(d.expires)):d?'Subido el '+e(new Date(d.uploaded_at).toLocaleDateString('es-CL')):'Aún no lo subes')+'</small><span class="dch '+c+'" style="display:table;margin-top:5px">'+e(t)+'</span></div>'+(op?'':'<button type="button" class="'+(c==='miss'||c==='bad'||c==='warn'?'gold':'')+'" data-du="'+e(key)+'" style="min-height:34px;padding:4px 14px;font-size:13.5px;border-radius:999px;flex:none">'+(d?'Cambiar':'Subir')+'</button>')+'</div>'+
       (d&&d.status==='rechazado'&&d.note?'<p class="dnote">Motivo: '+e(d.note)+'</p>':'')+
-      (op?'<form data-df="'+e(key)+'"><p class="dhelp" style="margin-top:0">'+e(def.h)+'</p><label>Archivo</label><input type="file" name="f" accept="'+(def.k==='foto'?'image/*':'image/*,application/pdf')+'"'+(def.k==='foto'?' capture="user"':'')+' required>'+
+      (op?'<form data-df="'+e(key)+'"><p class="dhelp" style="margin-top:0">'+e(def.h)+'</p><label>Archivo</label><input type="file" name="f" accept="'+(def.k==='foto'?'image/*':def.ver?'application/pdf':'image/*,application/pdf')+'"'+(def.k==='foto'?' capture="user"':'')+' required>'+
         (def.ver?'<p class="dhelp" data-vmsg></p><div data-vf hidden><label>Folio</label><input name="fo" inputmode="numeric" autocomplete="off"><label>Código de verificación</label><input name="co" autocomplete="off" style="text-transform:uppercase"></div>':'')+
         (def.exp?'<label>Fecha de vencimiento</label><input type="date" name="x" required value="'+(d&&d.expires?e(d.expires):'')+'">':'')+'<img class="dprev" hidden alt=""><p class="err" data-de></p><div class="row2"><button type="button" data-dx>Cancelar</button><button class="gold" type="submit">Guardar</button></div></form>':'')+'</div>'};
   box.innerHTML='<p style="color:var(--dim);font-size:13.5px;margin:0 0 12px">Sube tus documentos para que la Torre de Control los revise. Si la licencia, la cédula o los papeles del vehículo vencen, no podrás aceptar reservas hasta renovarlos.</p>'+
@@ -439,10 +439,10 @@ function renderDocs(){const box=$('docs');if(!box)return;
         if(r.folio||r.code){f.querySelector('[name=fo]').value=r.folio||'';f.querySelector('[name=co]').value=r.code||'';vm.textContent='✓ Leímos el folio y el código del PDF. Revisa que estén bien.';vf.hidden=false}
         else{vm.textContent='No pudimos leer el folio y el código. Escríbelos tal como aparecen en el certificado.';vf.hidden=false}
         if(r.exp&&f.querySelector('[name=x]')&&!f.querySelector('[name=x]').value)f.querySelector('[name=x]').value=r.exp}
-      else{vm.textContent='Con foto no podemos leerlo solo: escribe el folio y el código del certificado, o sube el PDF.';vf.hidden=false}};
+      else{vm.textContent='Este documento debe ser el PDF del Registro Civil, no una foto.';vf.hidden=true;inp.value=''}};
     const [fk,fpl]=f.dataset.df.split('|'),vf=f.querySelector('[data-vf]'),vm=f.querySelector('[data-vmsg]');
     f.onsubmit=async ev=>{ev.preventDefault();const k=fk,x=inp.files[0],er=f.querySelector('[data-de]'),btn=f.querySelector('[type=submit]');er.textContent='';
-      if(!x){er.textContent='Elige un archivo.';return}const exp=f.querySelector('[name=x]');if(exp&&!exp.value){er.textContent='Indica la fecha de vencimiento.';return}
+      if(!x){er.textContent='Elige un archivo.';return}if(vf&&x.type!=='application/pdf'){er.textContent='Sube el PDF del Registro Civil (no se aceptan fotos para este documento).';return}const exp=f.querySelector('[name=x]');if(exp&&!exp.value){er.textContent='Indica la fecha de vencimiento.';return}
       if(exp&&daysTo(exp.value)<0){er.textContent='Esa fecha ya pasó: sube el documento renovado.';return}
       btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
       try{let blob=x,ext=(x.name.split('.').pop()||'').toLowerCase(),ct=x.type;
