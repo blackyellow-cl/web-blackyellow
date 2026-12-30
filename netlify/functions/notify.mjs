@@ -224,12 +224,12 @@ export default async (req) => {
     const ids = (Array.isArray(body.ids) ? body.ids : []).filter(x => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
     if (!ids.length || !process.env.FCM_SERVICE_ACCOUNT) return json(200, { ok: true, sent: 0 });
     try {
-      const bks = await sb(`/rest/v1/bookings?id=in.(${ids.join(',')})&select=id,vehicle,trip_date,trip_time,origin,destination,fare,driver_id,offered_at&driver_id=is.null&offered_at=not.is.null`);
+      const bks = await sb(`/rest/v1/bookings?id=in.(${ids.join(',')})&select=id,service,vehicle,trip_date,trip_time,origin,destination,fare,driver_id,offered_at&driver_id=is.null&offered_at=not.is.null`);
       const drs = await sb(`/rest/v1/drivers?active=eq.true&push_token=not.is.null&select=id,vehicle_type,vehicles,push_token`);
       const types = d => new Set([d.vehicle_type || 'Sedán', ...((Array.isArray(d.vehicles) ? d.vehicles : []).map(v => v && v.t === 'Van' ? 'Van' : 'Sedán'))]);
       let sent = 0;
       for (const veh of [...new Set(bks.map(b => b.vehicle))]) {
-        const list = bks.filter(b => b.vehicle === veh), toks = drs.filter(d => types(d).has(veh)).map(d => d.push_token);
+        const list = bks.filter(b => b.vehicle === veh), toks = drs.filter(d => types(d).has(veh) || (veh === 'Sedán' && types(d).has('Van') && list.some(b => b.service !== 'Taxi'))).map(d => d.push_token);
         const b = list[0], title = list.length > 1 ? `${list.length} reservas nuevas disponibles` : 'Nueva reserva disponible';
         const text = list.length > 1 ? `${veh} · toca para verlas` : `${fdate(b.trip_date)} ${String(b.trip_time).slice(0, 5)} · ${b.origin} → ${b.destination}${b.fare ? ' · ' + clp(b.fare) : ''}`;
         sent += (await pushTo(toks, title, text, { tab: 'av' })).sent;
@@ -333,7 +333,7 @@ ${btn(SITE + '/admin.html', 'Abrir el panel')}`;
       const inner = `<p style="font-size:15px;color:#333"><b>${esc(log.actor_name)}</b> devolvió este servicio desde la app. Volvió a <b>Disponibles</b> para que otro conductor lo acepte.</p>${tripTable(b)}
 <p style="font-size:13px;color:#6b6455;margin-top:14px">Si nadie lo acepta, el panel te avisará en rojo 3 horas antes. N° de reserva: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>`;
       try { await send(process.env.NOTIFY_TO, `Servicio devuelto · ${fdate(b.trip_date)} ${b.trip_time} · ${b.origin}`, shell('Un conductor devolvió un servicio', inner)); } catch (e) { console.error('released', e); }
-      try { const drs = await sb(`/rest/v1/drivers?active=eq.true&push_token=not.is.null&select=vehicle_type,vehicles,push_token`); const toks = drs.filter(d => (d.vehicle_type || 'Sedán') === b.vehicle || (Array.isArray(d.vehicles) && d.vehicles.some(v => v && v.t === b.vehicle))).map(d => d.push_token); await pushTo(toks, 'Reserva disponible', `${fdate(b.trip_date)} ${String(b.trip_time).slice(0, 5)} · ${b.origin} → ${b.destination}`, { tab: 'av' }); } catch (e) { console.error('released push', e); }
+      try { const drs = await sb(`/rest/v1/drivers?active=eq.true&push_token=not.is.null&select=vehicle_type,vehicles,push_token`); const T = d => [d.vehicle_type || 'Sedán', ...((Array.isArray(d.vehicles) ? d.vehicles : []).map(v => v && v.t === 'Van' ? 'Van' : 'Sedán'))]; const toks = drs.filter(d => T(d).includes(b.vehicle) || (b.vehicle === 'Sedán' && b.service !== 'Taxi' && T(d).includes('Van'))).map(d => d.push_token); await pushTo(toks, 'Reserva disponible', `${fdate(b.trip_date)} ${String(b.trip_time).slice(0, 5)} · ${b.origin} → ${b.destination}`, { tab: 'av' }); } catch (e) { console.error('released push', e); }
       return json(200, { ok: true });
     }
 

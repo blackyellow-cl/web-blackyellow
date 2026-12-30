@@ -3,6 +3,7 @@
 --     · Prioridad: los conductores con nota bajo 4,8 (con 5 o más valoraciones) la ven 5 minutos después.
 --       Mientras no tengan 5 valoraciones, todos tienen prioridad.
 --     · El conductor puede devolver un servicio aceptado hasta 3 horas antes: vuelve a Disponibles.
+--     · La van ve también las reservas de sedán (menos Taxi punto a punto); el sedán solo las de sedán.
 --     · Nunca dos servicios del mismo conductor con menos de 30 minutos entre sus horas de inicio.
 --     Pegar cada parte por separado en el editor SQL de Supabase.
 
@@ -17,6 +18,13 @@ returns boolean language sql stable security definer set search_path = public as
   select count(*) < 5 or avg(r.stars) >= 4.8
   from public.ratings r join public.bookings b on b.id = r.booking_id
   where b.driver_id = p_driver and r.role = 'pasajero' and r.stars is not null
+$$;
+create or replace function public.driver_fits(d public.drivers, p_vehicle text, p_service text)
+returns boolean language sql stable set search_path = public as $$
+  with t as (select coalesce(d.vehicle_type, 'Sedán') v union select case when x ->> 't' = 'Van' then 'Van' else 'Sedán' end
+             from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) x)
+  select exists (select 1 from t where v = p_vehicle)
+      or (p_vehicle = 'Sedán' and coalesce(p_service, '') <> 'Taxi' and exists (select 1 from t where v = 'Van'))
 $$;
 create or replace function public.driver_push_token(p_token text)
 returns void language sql security definer set search_path = public as $$
@@ -53,8 +61,7 @@ language sql stable security definer set search_path = public as $$
     and b.offered_at is not null and b.driver_id is null and b.status = 'pendiente'
     and b.trip_date >= (now() at time zone 'America/Santiago')::date
     and (b.offered_at <= now() - interval '5 minutes' or public.driver_prio(d.id))
-    and (coalesce(d.vehicle_type, 'Sedán') = b.vehicle
-         or exists (select 1 from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) x where x ->> 't' = b.vehicle))
+    and public.driver_fits(d, b.vehicle, b.service)
   order by b.trip_date, b.trip_time
   limit 100
 $$;
@@ -72,11 +79,13 @@ begin
   b := (select bk from public.bookings bk where bk.id = p_id);
   if b.id is null or b.driver_id is not null or b.status <> 'pendiente' or b.offered_at is null then return 'tomada'; end if;
   if b.offered_at > now() - interval '5 minutes' and not public.driver_prio(d.id) then return 'espera'; end if;
+  if not public.driver_fits(d, b.vehicle, b.service) then raise exception 'Este servicio es para otro tipo de vehículo'; end if;
   if coalesce(d.vehicle_type, 'Sedán') = b.vehicle then vv := d.vehicle; vp := d.plate;
   else
     x := (select e from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) e where e ->> 't' = b.vehicle limit 1);
-    if x is null then raise exception 'Este servicio es para otro tipo de vehículo'; end if;
-    vv := x ->> 'v'; vp := x ->> 'p';
+    if x is null and coalesce(d.vehicle_type, 'Sedán') = 'Van' then vv := d.vehicle; vp := d.plate;
+    elsif x is null then x := (select e from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) e where e ->> 't' = 'Van' limit 1); end if;
+    if x is not null then vv := x ->> 'v'; vp := x ->> 'p'; end if;
   end if;
   t0 := b.trip_date + left(b.trip_time, 5)::time;
   for c in select trip_date, trip_time from public.bookings
