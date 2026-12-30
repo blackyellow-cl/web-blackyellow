@@ -59,6 +59,7 @@ header .hb .hc{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;
 .drw .di:active,.drw .di.cur{background:#332f29}.drw .di svg{width:20px;height:20px;flex:none;color:var(--gold)}.drw .di .bdg{margin-left:auto;background:var(--gold);color:#111;border-radius:9px;font-size:12px;font-weight:700;padding:1px 7px}
 .drw .dsep{height:1px;background:var(--line);margin:10px 4px}.drw .dv{margin-top:auto;text-align:center;color:var(--dim);font-size:11px;letter-spacing:1.5px;padding-top:14px}
 .rmd{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,rgba(232,184,96,.18),rgba(232,184,96,.06));border:1px solid #6b5428;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;animation:oin .35s both}.rmd b{color:var(--gold)}.rmd button{margin-left:auto;flex:none;min-height:34px;padding:4px 12px;font-size:13px;border-radius:999px}
+#ptr{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));z-index:6;transform:translate(-50%,-40px);opacity:0;width:36px;height:36px;border-radius:50%;background:#2a2723;border:1px solid var(--line);display:grid;place-items:center;transition:opacity .2s;pointer-events:none}#ptr .spin{animation-play-state:paused}#ptr.go .spin{animation-play-state:running}
 main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
 label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
@@ -178,7 +179,6 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
     <div id="pr-days"></div>
     <p id="pr-msg" class="empty" hidden></p>
   </div>
-  <p style="text-align:center;margin-top:16px"><button type="button" class="sm ghost" id="refresh">Actualizar</button></p>
 </section>
 
 <section id="v-det" hidden>
@@ -427,7 +427,12 @@ function renderProd(){const [a,b]=perRange(PER),fa=iso(a),fb=iso(b);
     return '<div class="pday"><div><b>'+new Date(k+'T12:00:00').toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})+'</b><br><small>'+d.length+(d.length===1?' servicio':' servicios')+(d.some(PAGA_BY)?' · '+d.filter(PAGA_BY).length+' pagado por B&amp;Y':'')+'</small></div><b>'+money(s)+'</b></div>'}).join('');
   $('pr-msg').hidden=!!L.length;$('pr-msg').textContent=L.length?'':'Aún no tienes servicios realizados en este período.'}
 document.querySelectorAll('[data-per]').forEach(btn=>btn.onclick=()=>{PER=btn.dataset.per;document.querySelectorAll('[data-per]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));if(PROD)renderProd()});
-$('refresh').onclick=()=>TAB==='prod'?loadProd(true):load();
+// Deslizar hacia abajo para actualizar (en vez del botón)
+(()=>{let y0=null,pulled=0;const ind=document.createElement('div');ind.id='ptr';ind.innerHTML='<span class="spin" style="border-top-color:var(--gold)"></span>';document.body.appendChild(ind);
+  addEventListener('touchstart',e=>{y0=(scrollY<=0&&!$('v-list').hidden&&!$('drw').classList.contains('op'))?e.touches[0].clientY:null;pulled=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;pulled=Math.max(0,Math.min(110,e.touches[0].clientY-y0));ind.style.transform='translate(-50%,'+(pulled*.6-40)+'px)';ind.style.opacity=Math.min(1,pulled/70)},{passive:true});
+  addEventListener('touchend',async()=>{if(y0==null)return;const go=pulled>70;y0=null;if(go){ind.classList.add('go');try{TAB==='prod'?await loadProd(true):await load()}catch(x){}}
+    ind.classList.remove('go');ind.style.transform='';ind.style.opacity=0},{passive:true})})();
 $('d-back').onclick=()=>{stopChat();OPEN=null;show('v-list');renderList()};
 
 const navUrl=(dest,via)=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(dest+', Chile')+(via&&via.length?'&waypoints='+encodeURIComponent(via.map(x=>x+', Chile').join('|')):'');
