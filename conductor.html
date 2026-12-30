@@ -66,7 +66,7 @@ header .hb .hc{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;
 .rmd{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,rgba(232,184,96,.18),rgba(232,184,96,.06));border:1px solid #6b5428;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;animation:oin .35s both}.rmd b{color:var(--gold)}.rmd button{margin-left:auto;flex:none;min-height:34px;padding:4px 12px;font-size:13px;border-radius:999px}
 #ptr{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));z-index:6;transform:translate(-50%,-40px);opacity:0;width:36px;height:36px;border-radius:50%;background:#2a2723;border:1px solid var(--line);display:grid;place-items:center;transition:opacity .2s;pointer-events:none}#ptr .spin{animation-play-state:paused}#ptr.go .spin{animation-play-state:running}
 .tabs{display:none!important}
-#v-list.sub #hi,#v-list.sub #rmd,#v-list.sub #duty{display:none!important}
+#v-list.sub #hi,#v-list.sub #rmd,#v-list.sub #duty,#v-list.sub #docal{display:none!important}
 .sect[hidden]{display:none!important}.sect{display:flex;align-items:center;gap:10px;margin:0 0 14px}.sect b{font-size:20px;letter-spacing:-.3px}.sect-b{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;font-size:22px;line-height:1;background:#2a2723}
 .hh{display:flex;align-items:baseline;justify-content:space-between;margin:20px 2px 8px}.hh h3{margin:0;font-size:15px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.8px}.hh a{color:var(--gold);font-size:13.5px;text-decoration:none;font-weight:600}
 .nxc{display:block;width:100%;text-align:left;border-radius:18px;padding:16px;background:linear-gradient(150deg,#3a3122,#26231f 60%);border:1px solid #5a4a2c;color:var(--ink);position:relative;overflow:hidden}
@@ -78,6 +78,15 @@ header .hb .hc{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;
 .stg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stg div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 10px}.stg small{display:block;color:var(--dim);font-size:11.5px}.stg b{display:block;font-size:17px;margin-top:2px;white-space:nowrap}.stg .g b{color:var(--gold)}
 .qk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.qk a,.qk button{display:flex;align-items:center;gap:10px;justify-content:flex-start;min-height:52px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}.qk svg{width:20px;height:20px;color:var(--gold);flex:none}
 .hempty{color:var(--dim);font-size:13.5px;padding:4px 2px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.dc .d1{display:flex;align-items:center;gap:12px}.dc .dic{width:42px;height:42px;border-radius:12px;background:#332f29;display:grid;place-items:center;flex:none;font-size:20px;overflow:hidden}.dc .dic img{width:100%;height:100%;object-fit:cover}
+.dc .dn{flex:1;min-width:0}.dc .dn b{display:block;font-size:15px}.dc .dn small{color:var(--dim);font-size:12.5px}
+.dch{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}.dch.miss{background:#3a342b;color:var(--dim)}.dch.pend{background:rgba(127,178,240,.16);color:var(--blue)}.dch.ok{background:rgba(76,195,138,.16);color:#8fe0b4}.dch.bad{background:rgba(240,122,98,.16);color:var(--red)}.dch.warn{background:rgba(232,184,96,.18);color:var(--gold)}
+.dc .dnote{margin:10px 0 0;font-size:13px;color:var(--red)}.dc .dhelp{margin:8px 0 0;font-size:12.5px;color:var(--dim)}
+.dc .dact{display:flex;justify-content:flex-end;margin-top:10px}.dc .dact button{min-height:34px;padding:4px 14px;font-size:13.5px;border-radius:999px}
+.dc form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.dc form label{font-size:13px;color:var(--dim)}.dc form .row2{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.dc form .row2 button{min-height:36px;padding:4px 14px;border-radius:999px;font-size:14px}
+.dc .dprev{margin-top:8px;max-height:160px;border-radius:10px;display:block;max-width:100%}
+.dal{display:flex;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;border:1px solid #6b5428;background:rgba(232,184,96,.1)}.dal.bad{border-color:#7a3a2c;background:rgba(240,122,98,.12)}.dal button{margin-left:auto;flex:none;min-height:34px;padding:4px 12px;font-size:13px;border-radius:999px}
 main{max-width:640px;margin:0 auto;padding:16px 16px 120px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
 label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
@@ -148,7 +157,7 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
 </head>
 <body>
 <header><button type="button" class="hb" id="mnu" aria-label="Abrir menú" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><span class="hlogo"><img src="/logo.png" alt="Black & Yellow"></span><button type="button" class="hb" id="hbell" aria-label="Reservas disponibles" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="hd" id="hdot"></span></button><div class="who" id="who" hidden></div></header>
-<div class="drw-o" id="drwo"></div><nav class="drw" id="drw" aria-label="Menú" aria-hidden="true"><div class="dp" id="dprof"></div><div class="dst" id="dst"><span class="dot"></span><span id="dst-t">Desconectado</span><button type="button" class="gold" id="dst-b">Entrar</button></div><button type="button" class="di" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>Inicio</button><button type="button" class="di" data-go="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Disponibles<span class="bdg" id="dbdg" hidden></span></button><button type="button" class="di" data-go="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Próximos servicios</button><button type="button" class="di" data-go="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Realizados</button><button type="button" class="di" data-go="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>Mi producción</button><div class="dsep"></div><a class="di" href="https://wa.me/56950160664" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>Torre de Control</a><button type="button" class="di" id="d-pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Cambiar contraseña</button><button type="button" class="di" id="d-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Salir</button><div class="dv">BLACK &amp; YELLOW · CONDUCTOR</div></nav>
+<div class="drw-o" id="drwo"></div><nav class="drw" id="drw" aria-label="Menú" aria-hidden="true"><div class="dp" id="dprof"></div><div class="dst" id="dst"><span class="dot"></span><span id="dst-t">Desconectado</span><button type="button" class="gold" id="dst-b">Entrar</button></div><button type="button" class="di" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg>Inicio</button><button type="button" class="di" data-go="av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>Disponibles<span class="bdg" id="dbdg" hidden></span></button><button type="button" class="di" data-go="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Próximos servicios</button><button type="button" class="di" data-go="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Realizados</button><button type="button" class="di" data-go="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>Mi producción</button><button type="button" class="di" data-go="docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>Mis documentos<span class="bdg" id="dbdg2" hidden>!</span></button><div class="dsep"></div><a class="di" href="https://wa.me/56950160664" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>Torre de Control</a><button type="button" class="di" id="d-pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Cambiar contraseña</button><button type="button" class="di" id="d-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Salir</button><div class="dv">BLACK &amp; YELLOW · CONDUCTOR</div></nav>
 <main>
 <section id="v-login" class="box hero" hidden>
   <div class="lg-top"><div class="lg-bolt"><img src="/bolt.png" alt=""></div><h1>B<span>&amp;</span>Y Conductor</h1><p>Tus servicios, a la velocidad de un rayo.</p></div>
@@ -181,7 +190,9 @@ h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold
   <div id="rmd"></div>
   <div id="duty" class="duty" hidden><span class="dot" aria-hidden="true"></span><div class="dtx"><b id="duty-t">Desconectado</b><small id="duty-s">Toca para empezar tu turno</small></div><button type="button" id="duty-b">Entrar en servicio</button></div>
   <div class="sect" id="sect" hidden><button type="button" class="sect-b" id="sect-b" aria-label="Volver al inicio">‹</button><b id="sect-t"></b></div>
+  <div id="docal"></div>
   <div id="home"></div>
+  <div id="docs" hidden></div>
   <div class="tabs" role="group" aria-label="Servicios"><button type="button" id="t-av" aria-pressed="false">Disponibles</button><button type="button" id="t-up" aria-pressed="true">Próximos</button><button type="button" id="t-done" aria-pressed="false">Realizados</button><button type="button" id="t-prod" aria-pressed="false">Producción</button></div>
   <div id="list" hidden></div>
   <div id="offers" hidden></div>
@@ -243,7 +254,7 @@ async function enter(){
   if(!ME){show('v-nodrv');return}
   $('who').hidden=true;$('who').innerHTML=e([ME.vehicle,ME.plate].filter(Boolean).join(' · '))+'<br><a href="#" id="out" style="color:var(--gold)">Salir</a>';
   $('out').onclick=ev=>{ev.preventDefault();logout()};
-  paintHi();paintHead();await load();show('v-list');initDuty();paintBadge();setTimeout(askNotif,1500);
+  paintHi();paintHead();await load();show('v-list');loadDocs();initDuty();paintBadge();setTimeout(askNotif,1500);
   setInterval(()=>{if(!document.hidden)load(true)},15000);
   addEventListener('online',()=>load(true));addEventListener('pageshow',e=>{if(e.persisted)load(true)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load(true)});
@@ -288,11 +299,11 @@ function renderList(){
   $('list').innerHTML=h;
   $('list').querySelectorAll('.trip').forEach(b=>b.onclick=()=>{OPEN=b.dataset.id;renderDet(TRIPS.find(x=>x.id===OPEN));show('v-det');scrollTo(0,0)});
 }
-const TITLES={av:'Disponibles',up:'Próximos servicios',done:'Realizados',prod:'Mi producción'};
+const TITLES={av:'Disponibles',up:'Próximos servicios',done:'Realizados',prod:'Mi producción',docs:'Mis documentos'};
 function setTab(t){TAB=t;['av','up','done','prod'].forEach(k=>$('t-'+k).setAttribute('aria-pressed',String(k===t)));
   $('v-list').classList.toggle('sub',t!=='home');$('sect').hidden=t==='home';$('sect-t').textContent=TITLES[t]||'';$('home').hidden=t!=='home';
-  $('list').hidden=!(t==='up'||t==='done');$('prod').hidden=t!=='prod';$('offers').hidden=t!=='av';
-  if(t==='home')renderHome();else if(t==='prod')loadProd();else if(t==='av'){renderOffers();loadOffers(true)}else renderList()}
+  $('list').hidden=!(t==='up'||t==='done');$('prod').hidden=t!=='prod';$('offers').hidden=t!=='av';$('docs').hidden=t!=='docs';
+  if(t==='docs'){renderDocs();loadDocs()}else if(t==='home')renderHome();else if(t==='prod')loadProd();else if(t==='av'){renderOffers();loadOffers(true)}else renderList()}
 $('t-av').onclick=()=>setTab('av');$('sect-b').onclick=()=>{setTab('home');scrollTo(0,0)};
 
 
@@ -300,7 +311,7 @@ $('t-av').onclick=()=>setTab('av');$('sect-b').onclick=()=>{setTab('home');scrol
 function paintHi(){if(!ME||!$('hi'))return;const n=String(ME.name||'').trim().split(/\s+/),h=new Date().getHours(),sal=h<12?'Buenos días':h<20?'Buenas tardes':'Buenas noches';
   const today=new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'});
   const up=TRIPS.filter(t=>t.status==='confirmada'&&t.trip_date===new Date().toLocaleDateString('en-CA',{timeZone:'America/Santiago'})).length;
-  $('hi').innerHTML='<div class="av">'+e((n[0]||'?')[0]+(n[1]||'')[0]||'').toUpperCase()+'</div><div class="ht"><b>'+e(sal)+', '+e(n[0]||'')+'</b><small>'+e(today.charAt(0).toUpperCase()+today.slice(1))+(ME.mobile?' · Móvil '+e(ME.mobile):'')+'</small></div><div class="hs"><span>Hoy <b>'+up+'</b></span></div>'}
+  $('hi').innerHTML='<div class="av">'+e((n[0]||'?')[0]+(n[1]||'')[0]||'').toUpperCase()+'</div><div class="ht"><b>'+e(sal)+', '+e(n[0]||'')+'</b><small>'+e(today.charAt(0).toUpperCase()+today.slice(1))+(ME.mobile?' · Móvil '+e(ME.mobile):'')+'</small></div><div class="hs"><span>Hoy <b>'+up+'</b></span></div>';try{paintAvatars()}catch(x){}}
 
 // ---------- Menú lateral ----------
 function drawer(op){$('drw').classList.toggle('op',op);$('drwo').classList.toggle('op',op);$('drw').setAttribute('aria-hidden',String(!op))}
@@ -313,7 +324,7 @@ $('dst-b').onclick=()=>{drawer(false);const b=$('duty-b');if(b)b.click()};
 function paintDrawer(){if(!ME)return;const n=String(ME.name||'').trim().split(/\s+/);
   $('dprof').innerHTML='<div class="av">'+e(((n[0]||'?')[0]+((n[1]||'')[0]||'')).toUpperCase())+'</div><div><b>'+e(ME.name)+'</b><small>'+(ME.mobile?'Móvil '+e(ME.mobile)+'<br>':'')+e([ME.vehicle,ME.plate].filter(Boolean).join(' · '))+'</small></div>';
   $('dst').classList.toggle('on',!!ONLINE);$('dst-t').textContent=ONLINE?'En servicio':'Desconectado';$('dst-b').textContent=ONLINE?'Desconectar':'Entrar';$('dst-b').className=ONLINE?'':'gold';$('dst').hidden=!$('duty')||$('duty').hidden;
-  const k=OFFERS.length;$('dbdg').hidden=!k;$('dbdg').textContent=k;document.querySelectorAll('#drw [data-go]').forEach(b=>b.classList.toggle('cur',b.dataset.go===TAB))}
+  paintAvatars();const k=OFFERS.length;$('dbdg').hidden=!k;$('dbdg').textContent=k;document.querySelectorAll('#drw [data-go]').forEach(b=>b.classList.toggle('cur',b.dataset.go===TAB))}
 function paintHead(){$('mnu').hidden=!ME;$('hbell').hidden=!ME;const k=OFFERS.length;let c=$('hbell').querySelector('.hc');if(k){if(!c){c=document.createElement('span');c.className='hc';$('hbell').appendChild(c)}c.textContent=k}else if(c)c.remove();$('hdot').classList.toggle('on',!!ONLINE)}
 setInterval(()=>{if(ME)paintHead()},3000);
 
@@ -359,11 +370,68 @@ function renderHome(){const box=$('home');if(!box||!ME)return;
   const [wa,wb]=perRange('w0'),L=(PROD||[]).filter(t=>t.trip_date>=iso(wa)&&t.trip_date<iso(wb)),tot=L.reduce((x,t)=>x+(t.fare||0),0),free=L.filter(t=>t.no_commission).reduce((x,t)=>x+(t.fare||0),0),net=tot-Math.round((tot-free)*.13);
   h+='<div class="hh"><h3>Esta semana</h3><a href="#" data-hgo="prod">Detalle ›</a></div><div class="stg"><div><small>Servicios</small><b>'+L.length+'</b></div><div><small>Producción</small><b>'+money(tot)+'</b></div><div class="g"><small>Tu neto</small><b>'+money(net)+'</b></div></div>';
   h+='<div class="qk"><a href="https://wa.me/56950160664" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>Torre de Control</a><button type="button" data-hgo="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Realizados</button></div>';
-  box.innerHTML=h;bindTakes(box);
+  box.innerHTML=h;bindTakes(box);paintAvatars();
   box.querySelectorAll('[data-hgo]').forEach(a=>a.onclick=ev=>{ev.preventDefault();setTab(a.dataset.hgo);scrollTo(0,0)});
   box.querySelectorAll('[data-hopen]').forEach(b=>b.onclick=()=>{OPEN=b.dataset.hopen;renderDet(TRIPS.find(x=>x.id===OPEN));show('v-det');scrollTo(0,0)});
   homeProd()}
 setInterval(()=>{if(ME&&TAB==='home'&&!document.hidden&&!$('v-list').hidden&&!document.querySelector('.ofr .spin,.ofr.ocf'))renderHome()},60000);
+
+// ---------- Mis documentos (foto, licencia, cédula, antecedentes y hoja de vida) ----------
+const DOC_DEF=[{k:'foto',n:'Foto de perfil',i:'🙂',exp:0,h:'De frente, con buena luz y sin lentes de sol. La verá el pasajero.'},
+  {k:'licencia',n:'Licencia de conducir',i:'🪪',exp:1,h:'Foto del frente de la licencia, que se lean bien los datos.'},
+  {k:'cedula',n:'Cédula de identidad',i:'🆔',exp:1,h:'Foto del frente de la cédula.'},
+  {k:'antecedentes',n:'Certificado de antecedentes',i:'📄',exp:1,h:'PDF o foto del certificado vigente del Registro Civil.'},
+  {k:'hoja_vida',n:'Hoja de vida del conductor',i:'🚗',exp:0,h:'PDF o foto de la hoja de vida del Registro Civil.'}];
+let DOCS=null,DOCS_OK=true,DOC_OPEN=null;
+const daysTo=d=>Math.round((new Date(d+'T12:00:00')-sclToday())/864e5);
+const photoUrl=()=>{const f=(DOCS||[]).find(x=>x.kind==='foto');return f?SB+'/storage/v1/object/public/driver-photos/'+f.path:''};
+function docState(def,d){if(!d)return ['miss','Falta'];if(def.exp&&d.expires){const n=daysTo(d.expires);if(n<0)return ['bad','Vencido'];if(n<=30)return ['warn','Vence en '+n+(n===1?' día':' días')]}
+  if(d.status==='rechazado')return ['bad','Rechazado'];if(d.status==='pendiente')return ['pend','En revisión'];return ['ok','Aprobado']}
+async function loadDocs(){if(!DOCS_OK)return;let r;try{r=await db.rpc('driver_docs_list')}catch(x){return}
+  if(r.error){if(/driver_docs|function/i.test(r.error.message||''))DOCS_OK=false;return}
+  DOCS=r.data||[];renderDocs();paintDocAlert();paintAvatars();scheduleDocReminders()}
+function paintAvatars(){const u=photoUrl();if(!u)return;document.querySelectorAll('.hi .av,.drw .dp .av').forEach(a=>{a.style.background='center/cover url("'+u+'")';a.textContent=''})}
+function paintDocAlert(){const box=$('docal');if(!box||!DOCS)return;
+  const st=DOC_DEF.map(def=>[def,docState(def,DOCS.find(d=>d.kind===def.k))]);
+  const block=st.find(([def,[c]])=>c==='bad'&&(def.k==='licencia'||def.k==='cedula')&&(DOCS.find(d=>d.kind===def.k)||{}).expires&&daysTo(DOCS.find(d=>d.kind===def.k).expires)<0);
+  const miss=st.filter(([,[c]])=>c==='miss').length,warn=st.find(([,[c]])=>c==='warn'),rej=st.find(([,[c,t]])=>t==='Rechazado');
+  let h='';
+  if(block)h='<div class="dal bad">⛔ Tu '+e(block[0].n.toLowerCase())+' está vencida: no puedes aceptar reservas hasta actualizarla.<button type="button" class="gold" data-gdocs>Actualizar</button></div>';
+  else if(rej)h='<div class="dal bad">Rechazamos tu '+e(rej[0].n.toLowerCase())+'. Revisa el motivo y súbela de nuevo.<button type="button" class="gold" data-gdocs>Revisar</button></div>';
+  else if(warn)h='<div class="dal">⏳ Tu '+e(warn[0].n.toLowerCase())+' '+e(warn[1][1].toLowerCase())+'. Súbela renovada a tiempo.<button type="button" class="gold" data-gdocs>Subir</button></div>';
+  else if(miss)h='<div class="dal">📎 Completa tus documentos: te '+(miss===1?'falta 1':'faltan '+miss)+' de 5.<button type="button" class="gold" data-gdocs>Completar</button></div>';
+  box.innerHTML=h;box.querySelectorAll('[data-gdocs]').forEach(b=>b.onclick=()=>{setTab('docs');scrollTo(0,0)});
+  const b2=$('dbdg2');if(b2)b2.hidden=!h}
+function renderDocs(){const box=$('docs');if(!box)return;
+  if(!DOCS_OK){box.innerHTML='<p class="empty">Muy pronto podrás subir tus documentos desde aquí.</p>';return}
+  if(!DOCS){box.innerHTML='<p class="empty">Cargando…</p>';return}
+  box.innerHTML='<p style="color:var(--dim);font-size:13.5px;margin:0 0 12px">Sube tus documentos para que la Torre de Control los revise. Si la licencia o la cédula vencen, no podrás aceptar reservas hasta renovarlas.</p>'+DOC_DEF.map(def=>{const d=DOCS.find(x=>x.kind===def.k),[c,t]=docState(def,d),op=DOC_OPEN===def.k;
+    return '<div class="dc" data-dk="'+def.k+'"><div class="d1"><div class="dic">'+(def.k==='foto'&&d?'<img src="'+e(photoUrl())+'" alt="">':def.i)+'</div><div class="dn"><b>'+e(def.n)+'</b><small>'+(d&&def.exp&&d.expires?'Vence el '+e(fd(d.expires)):d?'Subido el '+e(new Date(d.uploaded_at).toLocaleDateString('es-CL')):'Aún no lo subes')+'</small><span class="dch '+c+'" style="display:inline-block;margin-top:5px">'+e(t)+'</span></div>'+(op?'':'<button type="button" class="'+(c==='miss'||c==='bad'||c==='warn'?'gold':'')+'" data-du="'+def.k+'" style="min-height:34px;padding:4px 14px;font-size:13.5px;border-radius:999px;flex:none">'+(d?'Cambiar':'Subir')+'</button>')+'</div>'+
+      (d&&d.status==='rechazado'&&d.note?'<p class="dnote">Motivo: '+e(d.note)+'</p>':'')+
+      (op?'<form data-df="'+def.k+'"><p class="dhelp" style="margin-top:0">'+e(def.h)+'</p><label>Archivo</label><input type="file" name="f" accept="'+(def.k==='foto'?'image/*':'image/*,application/pdf')+'"'+(def.k==='foto'?' capture="user"':'')+' required>'+(def.exp?'<label>Fecha de vencimiento</label><input type="date" name="x" required value="'+(d&&d.expires?e(d.expires):'')+'">':'')+'<img class="dprev" hidden alt=""><p class="err" data-de></p><div class="row2"><button type="button" data-dx>Cancelar</button><button class="gold" type="submit">Guardar</button></div></form>'
+        :'')+'</div>'}).join('');
+  box.querySelectorAll('[data-du]').forEach(b=>b.onclick=()=>{DOC_OPEN=b.dataset.du;renderDocs()});
+  box.querySelectorAll('[data-dx]').forEach(b=>b.onclick=()=>{DOC_OPEN=null;renderDocs()});
+  box.querySelectorAll('form[data-df]').forEach(f=>{const inp=f.querySelector('[name=f]'),pv=f.querySelector('.dprev');
+    inp.onchange=()=>{const x=inp.files[0];if(x&&/^image\//.test(x.type)){pv.src=URL.createObjectURL(x);pv.hidden=false}else pv.hidden=true};
+    f.onsubmit=async ev=>{ev.preventDefault();const k=f.dataset.df,x=inp.files[0],er=f.querySelector('[data-de]'),btn=f.querySelector('[type=submit]');er.textContent='';
+      if(!x){er.textContent='Elige un archivo.';return}const exp=f.querySelector('[name=x]');if(exp&&!exp.value){er.textContent='Indica la fecha de vencimiento.';return}
+      if(exp&&daysTo(exp.value)<0){er.textContent='Esa fecha ya pasó: sube el documento renovado.';return}
+      btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
+      try{let blob=x,ext=(x.name.split('.').pop()||'').toLowerCase(),ct=x.type;
+        if(/^image\//.test(x.type)){blob=await shrink(x,k==='foto'?800:1800);ext='jpg';ct='image/jpeg'}
+        else if(x.type!=='application/pdf'){throw new Error('Solo fotos o PDF.')}
+        if(blob.size>8*1024*1024)throw new Error('El archivo es muy grande (máximo 8 MB).');
+        const path=ME.id+'/'+k+'-'+Date.now()+'.'+(ext==='pdf'?'pdf':'jpg');
+        const up=await db.storage.from(k==='foto'?'driver-photos':'driver-docs').upload(path,blob,{contentType:ct,upsert:false});if(up.error)throw new Error('No se pudo subir el archivo. Revisa tu conexión.');
+        const {error}=await db.rpc('driver_doc_save',{p_kind:k,p_path:path,p_expires:exp?exp.value:null});if(error)throw new Error(error.message||'No se pudo guardar.');
+        DOC_OPEN=null;try{navigator.vibrate&&navigator.vibrate(60)}catch(z){}await loadDocs()}
+      catch(z){er.textContent=z.message||'No se pudo subir.';btn.disabled=false;btn.textContent='Guardar'}}})}
+function shrink(file,max){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):ko(new Error('No se pudo leer la foto.')),'image/jpeg',.85)};img.onerror=()=>ko(new Error('No se pudo leer la foto.'));img.src=URL.createObjectURL(file)})}
+async function scheduleDocReminders(){const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;if(!LN||!DOCS)return;
+  try{const pend=await LN.getPending(),mine=(pend.notifications||[]).filter(n=>n.extra&&n.extra.kind==='doc');if(mine.length)await LN.cancel({notifications:mine.map(n=>({id:n.id}))});
+    const add=[];DOCS.filter(d=>d.expires).forEach(d=>{const def=DOC_DEF.find(x=>x.k===d.kind);if(!def)return;[[30,'vence en 30 días'],[0,'vence hoy']].forEach(([n,txt])=>{const at=new Date(d.expires+'T10:00:00');at.setDate(at.getDate()-n);if(at>Date.now())add.push({id:nidOf('doc'+d.kind+n),title:'Tu '+def.n.toLowerCase()+' '+txt,body:'Súbela renovada en Mis documentos para seguir aceptando reservas.',schedule:{at},channelId:'reservas',extra:{kind:'doc'}})})});
+    if(add.length)await LN.schedule({notifications:add})}catch(x){}}
 // ---------- Reservas disponibles para tomar (las lanza la Torre de Control desde el panel) ----------
 let OFFERS=[],OFF_OK=true,seenOffers=null,OFF_BUSY={},seenNew=new Set();
 const MARGIN=30; // minutos de margen entre servicios
@@ -430,7 +498,7 @@ async function takeFlow(id,btn){const o=OFFERS.find(x=>x.id===id);if(!o||OFF_BUS
   OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
   const {data,error}=await db.rpc('driver_take',{p_id:id,p_est_min:btn.dataset.est?+btn.dataset.est:null});OFF_BUSY[id]=0;
   if(error||data!=='ok'){btn.disabled=false;btn.dataset.step='';btn.textContent='Aceptar';m.hidden=false;m.className='omsg bad';
-    m.textContent=error?'No se pudo tomar. Revisa tu conexión e intenta de nuevo.':data==='choque'?'Choca con otro servicio tuyo (menos de 30 min de diferencia).':data==='espera'?'Aún no está disponible para ti. Intenta en unos minutos.':'Otro conductor la aceptó primero.';
+    m.textContent=error?'No se pudo tomar. Revisa tu conexión e intenta de nuevo.':data==='choque'?'Choca con otro servicio tuyo (menos de 30 min de diferencia).':data==='docs'?'Tu licencia o cédula está vencida. Actualízala en Mis documentos.':data==='espera'?'Aún no está disponible para ti. Intenta en unos minutos.':'Otro conductor la aceptó primero.';
     if(!error&&data==='tomada'){const c=card;setTimeout(()=>{c&&c.classList.add('gone');setTimeout(()=>loadOffers(true),420)},1400)}return}
   try{navigator.vibrate&&navigator.vibrate([60,40,60,40,220])}catch(x){}
   const w=document.createElement('div');w.className='win';w.innerHTML='<div class="wb">⚡</div><h2>¡Servicio aceptado!</h2><p>'+e(fd(o.trip_date)+' · '+String(o.trip_time).slice(0,5))+'<br>'+e(o.origin)+'</p>';document.body.appendChild(w);

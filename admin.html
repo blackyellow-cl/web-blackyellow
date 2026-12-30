@@ -305,6 +305,8 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div style="grid-column:1/-1"><label style="display:block;font-size:12px;color:var(--dim);margin-bottom:6px">Otros vehículos del mismo móvil <small>(por ejemplo, si además del sedán tiene una van)</small></label><div id="dd-vx"></div><button type="button" class="ib" id="dd-vadd" style="margin-top:6px">+ Agregar vehículo</button></div>
 <div class="sv"><button class="btn gold" id="dd-s">Guardar cambios</button></div>
 </form>
+<h3>Documentos</h3>
+<div id="dd-docs" style="margin-bottom:14px"></div>
 <h3>Historial de viajes</h3>
 <div class="bar" style="margin-bottom:10px"><select id="dd-mo" aria-label="Período" style="width:auto"></select><span class="count" id="dd-c"></span></div>
 <div class="ddk" id="dd-k2"></div>
@@ -323,6 +325,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <button class="btn gold">Agregar</button>
 </form>
 <div id="onl" hidden style="margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px"></div>
+<div id="docrev" hidden style="margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px"></div>
 <div id="onmap-w" hidden style="margin:-4px 0 12px"><div id="onmap" style="height:320px;border-radius:12px;border:1px solid var(--line);overflow:hidden"></div></div>
 <details id="mfree" style="margin:0 0 10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:600" id="mfree-s">Móviles disponibles</summary><p style="margin:8px 0 6px;font-size:13px;color:var(--dim)">Números del 1 al 200 que no tiene ningún conductor activo. Toca uno para usarlo al agregar un conductor.</p><div id="mfree-l" style="display:flex;flex-wrap:wrap;gap:6px"></div></details>
 <div class="bar" style="margin-bottom:8px"><input id="dq" type="search" placeholder="Buscar conductor por móvil, nombre, patente o teléfono" aria-label="Buscar conductor" style="width:auto;flex:1;min-width:200px"><span class="count" id="dinfo"></span></div><div style="overflow-x:auto"><table><thead><tr><th>Móvil</th><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
@@ -544,10 +547,39 @@ document.addEventListener('click',async ev=>{
 $('mapd-x').addEventListener('click',()=>$('mapd').close());
 let LASTB=[];setInterval(()=>{const a=document.activeElement;if(document.hidden||$('t-res').hidden||document.querySelector('dialog[open]')||(a&&a.closest&&a.closest('#list')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))return;if(LASTB.some(b=>b.offered_at&&(b.status==='pendiente'||b.status==='confirmada')))loadBookings()},20000);
 setInterval(()=>{if(!document.hidden&&drivers.length&&$('onl')&&!$('onl').hidden)loadDrivers()},60000);
+
+// ---- Documentos de los conductores (los suben desde la app; aquí se revisan) ----
+let DDOCS=[],DDOCS_OK=true;
+const DKIND={foto:'Foto de perfil',licencia:'Licencia de conducir',cedula:'Cédula de identidad',antecedentes:'Certificado de antecedentes',hoja_vida:'Hoja de vida del conductor'};
+const dDays=d=>Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);
+async function loadDDocs(){if(!DDOCS_OK)return;const {data,error}=await db.from('driver_docs').select('*');if(error){if(/driver_docs|relation|schema/i.test(error.message||''))DDOCS_OK=false;return}
+  DDOCS=data||[];paintDocRev();if($('dd').open&&DDID){const d=drivers.find(x=>x.id===DDID);if(d)renderDDocs(d)}}
+function paintDocRev(){const box=$('docrev');if(!box)return;const pend=DDOCS.filter(x=>x.status==='pendiente'),exp=DDOCS.filter(x=>x.expires&&dDays(x.expires)<0&&drivers.some(d=>d.id===x.driver_id&&d.active)),soon=DDOCS.filter(x=>x.expires&&dDays(x.expires)>=0&&dDays(x.expires)<=30);
+  if(!pend.length&&!exp.length&&!soon.length){box.hidden=true;return}box.hidden=false;
+  const by={};pend.forEach(x=>(by[x.driver_id]=by[x.driver_id]||[]).push(x));
+  const nm=id=>{const d=drivers.find(z=>z.id===id)||{};return (d.mobile?'Móvil '+d.mobile+' · ':'')+(d.name||'Conductor')};
+  box.innerHTML='<b style="color:var(--gold)">📎 Documentos</b>'+(pend.length?' · '+pend.length+' por revisar':'')+(exp.length?' · <span style="color:#ffb4a6">'+exp.length+' vencido'+(exp.length>1?'s':'')+'</span>':'')+(soon.length?' · '+soon.length+' vence'+(soon.length>1?'n':'')+' en 30 días':'')+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+[...new Set([...Object.keys(by),...exp.map(x=>x.driver_id),...soon.map(x=>x.driver_id)])].map(id=>'<button type="button" class="ib" data-ddo="'+e(id)+'">'+e(nm(id))+(by[id]?' · '+by[id].length+' por revisar':'')+(exp.some(x=>x.driver_id===id)?' · ⛔ vencido':'')+'</button>').join('')+'</div>';
+  box.querySelectorAll('[data-ddo]').forEach(b=>b.onclick=()=>openDriver(b.dataset.ddo))}
+function renderDDocs(d){const box=$('dd-docs');if(!box)return;if(!DDOCS_OK){box.innerHTML='<p style="color:var(--dim)">Falta cargar el SQL 33 en Supabase.</p>';return}
+  const L=DDOCS.filter(x=>x.driver_id===d.id);
+  box.innerHTML='<div style="display:grid;gap:8px">'+Object.keys(DKIND).map(k=>{const x=L.find(z=>z.kind===k);
+    if(!x)return '<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><b style="flex:1;font-size:14px">'+DKIND[k]+'</b><span style="color:var(--dim);font-size:13px">No lo ha subido</span></div>';
+    const dd=x.expires?dDays(x.expires):null,ex=x.expires?(dd<0?'<span style="color:#ffb4a6">Vencido el '+e(fd(x.expires))+'</span>':'Vence el '+e(fd(x.expires))+(dd<=30?' <span style="color:var(--gold)">('+dd+' días)</span>':'')):'';
+    const st=x.status==='aprobado'?'<span class="chip" style="background:rgba(76,195,138,.2);color:#8fd19e">aprobado</span>':x.status==='rechazado'?'<span class="chip" style="background:#5a1f17;color:#ffb4a6">rechazado</span>':'<span class="chip" style="background:rgba(127,178,240,.2);color:#9cc4f2">por revisar</span>';
+    return '<div style="border:1px solid '+(x.status==='pendiente'?'var(--gold)':'var(--line)')+';border-radius:10px;padding:8px 12px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="flex:1;font-size:14px;min-width:160px">'+DKIND[k]+' '+st+'</b><span style="font-size:13px;color:var(--dim)">'+ex+(ex?' · ':'')+'subido el '+e(new Date(x.uploaded_at).toLocaleDateString('es-CL'))+'</span></div>'+(x.note?'<div style="font-size:13px;color:#ffb4a6;margin-top:4px">Motivo: '+e(x.note)+'</div>':'')+
+      '<div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button type="button" class="ib" data-dview="'+x.id+'">Ver</button>'+(x.status!=='aprobado'?'<button type="button" class="ib ok" data-dok="'+x.id+'">✓ Aprobar</button>':'')+(x.status!=='rechazado'?'<button type="button" class="ib red" data-dno="'+x.id+'">Rechazar</button>':'')+'</div></div>'}).join('')+'</div>';
+  box.querySelectorAll('[data-dview]').forEach(b=>b.onclick=async()=>{const x=DDOCS.find(z=>z.id===b.dataset.dview);if(!x)return;const w=window.open('about:blank','_blank');
+    if(x.kind==='foto'){w.location=SB+'/storage/v1/object/public/driver-photos/'+x.path;return}
+    const {data,error}=await db.storage.from('driver-docs').createSignedUrl(x.path,300);if(error||!data){w.close();toast('No se pudo abrir el documento');return}w.location=data.signedUrl});
+  box.querySelectorAll('[data-dok],[data-dno]').forEach(b=>b.onclick=async()=>{const ok=!!b.dataset.dok,id=b.dataset.dok||b.dataset.dno;let note=null;
+    if(!ok){note=prompt('Motivo del rechazo (lo verá el conductor):','');if(note===null)return}
+    b.disabled=true;const {error}=await db.rpc('admin_doc_review',{p_id:id,p_ok:ok,p_note:note});b.disabled=false;
+    if(error){toast(error.message||'No se pudo guardar');return}toast(ok?'Documento aprobado':'Documento rechazado');await loadDDocs()})}
 async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
   if(error){toast('Error al cargar conductores');return}
-  drivers=data||[];renderDrivers();
+  drivers=data||[];renderDrivers();loadDDocs();
 }
 function renderDrivers(){
   const sb='min-height:34px;padding:4px 10px;font-size:13px';
@@ -608,7 +640,7 @@ function openDriver(id){const d=drivers.find(x=>x.id===id);if(!d)return;DDID=id;
   $('dd-t').innerHTML=e(d.name)+'<small>'+e([d.vehicle_type||'Sedán',d.vehicle,d.plate].filter(Boolean).join(' · '))+(d.active?'':' · inactivo')+'</small>';
   renderVx(Array.isArray(d.vehicles)?d.vehicles:[]);
   $('dd-mv').value=d.mobile||'';$('dd-n').value=d.name||'';$('dd-p').value=d.phone||'';$('dd-k').value=d.vehicle_type==='Van'?'Van':'Sedán';$('dd-v').value=d.vehicle||'';$('dd-l').value=d.plate||'';$('dd-m').value=d.email||'';$('dd-a').checked=!!d.active;
-  $('dd-mo').selectedIndex=0;dd.showModal();loadDriverTrips()}
+  $('dd-mo').selectedIndex=0;dd.showModal();loadDriverTrips();renderDDocs(d)}
 $('dd-x').addEventListener('click',()=>dd.close());
 dd.addEventListener('click',ev=>{if(ev.target===dd)dd.close()});
 $('dd-mo').addEventListener('change',loadDriverTrips);

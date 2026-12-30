@@ -31,6 +31,8 @@ create table if not exists public.driver_docs (
   unique (driver_id, kind)
 );
 alter table public.driver_docs enable row level security;
+revoke all on public.driver_docs from anon;
+grant select on public.driver_docs to authenticated;
 drop policy if exists "admin ve documentos" on public.driver_docs;
 create policy "admin ve documentos" on public.driver_docs for select to authenticated using (public.is_admin());
 alter table public.drivers add column if not exists photo_url text;
@@ -97,3 +99,36 @@ returns text language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.trip_driver_photo(text, text) from public;
 grant execute on function public.trip_driver_photo(text, text) to anon, authenticated;
+
+-- ===== Parte 6: aceptar servicios revisa que la licencia y la cédula estén vigentes =====
+create or replace function public.driver_take(p_id uuid, p_est_min int default null)
+returns text language plpgsql security definer set search_path = public as $$
+declare d public.drivers; b public.bookings; vv text; vp text; x jsonb; t0 timestamp; c record;
+begin
+  d := (select dr from public.drivers dr where dr.id = public.my_driver_id() and dr.active);
+  if d.id is null then raise exception 'Tu cuenta de conductor no está activa'; end if;
+  b := (select bk from public.bookings bk where bk.id = p_id);
+  if b.id is null or b.driver_id is not null or b.status <> 'pendiente' or b.offered_at is null then return 'tomada'; end if;
+  if public.driver_docs_block(d.id) then return 'docs'; end if;
+  if b.offered_at > now() - interval '5 minutes' and not public.driver_prio(d.id) then return 'espera'; end if;
+  if not public.driver_fits(d, b.vehicle, b.service) then raise exception 'Este servicio es para otro tipo de vehículo'; end if;
+  if coalesce(d.vehicle_type, 'Sedán') = b.vehicle then vv := d.vehicle; vp := d.plate;
+  else
+    x := (select e from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) e where e ->> 't' = b.vehicle limit 1);
+    if x is null and coalesce(d.vehicle_type, 'Sedán') = 'Van' then vv := d.vehicle; vp := d.plate;
+    elsif x is null then x := (select e from jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) e where e ->> 't' = 'Van' limit 1); end if;
+    if x is not null then vv := x ->> 'v'; vp := x ->> 'p'; end if;
+  end if;
+  t0 := b.trip_date + left(b.trip_time, 5)::time;
+  for c in select trip_date, trip_time from public.bookings
+           where driver_id = d.id and status = 'confirmada' and trip_date between b.trip_date - 1 and b.trip_date + 1 loop
+    if abs(extract(epoch from (c.trip_date + left(c.trip_time, 5)::time) - t0)) < 1800 then return 'choque'; end if;
+  end loop;
+  update public.bookings set driver_id = d.id, status = 'confirmada', accepted_at = now(), est_min = p_est_min,
+         trip_state = null, state_at = null, drv_vehicle = nullif(vv, ''), drv_plate = nullif(vp, '')
+   where id = p_id and driver_id is null and status = 'pendiente' and offered_at is not null;
+  if not found then return 'tomada'; end if;
+  return 'ok';
+end $$;
+revoke all on function public.driver_take(uuid, int) from public;
+grant execute on function public.driver_take(uuid, int) to authenticated;
