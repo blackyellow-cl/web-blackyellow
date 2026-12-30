@@ -282,7 +282,7 @@ function paintHi(){if(!ME||!$('hi'))return;const n=String(ME.name||'').trim().sp
 // ---------- Menú lateral ----------
 function drawer(op){$('drw').classList.toggle('op',op);$('drwo').classList.toggle('op',op);$('drw').setAttribute('aria-hidden',String(!op))}
 $('mnu').onclick=()=>{paintDrawer();drawer(true)};$('drwo').onclick=()=>drawer(false);
-$('hbell').onclick=()=>{OPEN=null;stopChat&&stopChat();show('v-list');setTab('av');scrollTo(0,0)};
+$('hbell').onclick=()=>{OPEN=null;stopChat();OFF_OK=true;show('v-list');setTab('av');try{$('t-av').scrollIntoView({block:'nearest',inline:'start',behavior:'smooth'})}catch(x){}const o=$('offers');o.animate&&o.animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});scrollTo({top:0,behavior:'smooth'})};
 document.querySelectorAll('#drw [data-go]').forEach(b=>b.onclick=()=>{drawer(false);OPEN=null;show('v-list');setTab(b.dataset.go);scrollTo(0,0)});
 $('d-out').onclick=()=>{drawer(false);if(confirm('¿Cerrar sesión?'))logout()};
 $('d-pass').onclick=async()=>{drawer(false);if(!ME||!ME.email&&!(await db.auth.getUser()).data.user)return;const u=(await db.auth.getUser()).data.user;await db.auth.resetPasswordForEmail(u.email,{redirectTo:location.origin+'/conductor.html'});alert('Te enviamos un correo a '+u.email+' para crear una nueva contraseña.')};
