@@ -60,9 +60,9 @@ revoke all on function public.driver_protocol_ack(uuid) from public;
 grant execute on function public.driver_protocols() to authenticated;
 grant execute on function public.driver_protocol_ack(uuid) to authenticated;
 
--- ===== Parte 3: primer borrador (solo si aún no hay protocolos) =====
+-- ===== Parte 3: primer borrador (1 de 2) =====
 insert into public.protocols (ord, icon, title, body)
-select * from (values
+select v.ord, v.icon, v.title, v.body from (values
  (10, '🤝', 'Presentación y trato',
   E'- Vehículo limpio por dentro y por fuera, sin olores, antes de cada servicio.\n- Presentación personal ordenada.\n- Saluda al pasajero por su nombre y preséntate como conductor de Black & Yellow.\n- Ayuda con el equipaje al subir y al bajar.\n- Trato amable y respetuoso en todo momento. No discutas con el pasajero: si hay un problema, avisa a la Torre de Control.\n- Música y temperatura a gusto del pasajero.'),
  (20, '⏰', 'Puntualidad y llegada',
@@ -70,7 +70,13 @@ select * from (values
  (30, '✈️', 'Retiros en el aeropuerto (SCL)',
   E'- Punto de encuentro: **Expreso 1**.\n- Vuelos nacionales: **Puerta 3**. Vuelos internacionales: **Puerta 5**.\n- Revisa el estado del vuelo en la app antes de ir.\n- La espera de cortesía es de 30 minutos desde el aterrizaje del vuelo, siempre que no haya contacto con el pasajero.'),
  (40, '⏳', 'Espera de cortesía y pasajero que no se presenta',
-  E'- Retiros en la ciudad: **15 minutos** de espera, contados desde la hora de la reserva (no desde que llegas).\n- Retiros en el aeropuerto: **30 minutos** desde el aterrizaje, si no hay contacto con el pasajero.\n- Cumplida la espera y sin contacto, marca **Pasajero no se presentó** en la app.\n- Si el viaje era **Paga B&Y**, se te paga completo. Si el pago era a bordo (efectivo o tarjeta), no hay pago.'),
+  E'- Retiros en la ciudad: **15 minutos** de espera, contados desde la hora de la reserva (no desde que llegas).\n- Retiros en el aeropuerto: **30 minutos** desde el aterrizaje, si no hay contacto con el pasajero.\n- Cumplida la espera y sin contacto, marca **Pasajero no se presentó** en la app.\n- Si el viaje era **Paga B&Y**, se te paga completo. Si el pago era a bordo (efectivo o tarjeta), no hay pago.')
+) as v(ord, icon, title, body)
+where not exists (select 1 from public.protocols p where p.title = v.title);
+
+-- ===== Parte 4: primer borrador (2 de 2) =====
+insert into public.protocols (ord, icon, title, body)
+select v.ord, v.icon, v.title, v.body from (values
  (50, '💳', 'Pagos y comisión',
   E'- **Efectivo o tarjeta a bordo:** cobras al pasajero el valor acordado, sin recargos.\n- **Paga B&Y:** el pasajero ya pagó. **No le cobres.** Se te paga en la liquidación semanal (lunes a domingo).\n- La comisión de Black & Yellow es del 13% del total de cada viaje y se descuenta a fin de mes.\n- El precio acordado no cambia: sin recargos por tráfico, desvíos ni peajes.'),
  (60, '📱', 'Uso de la app',
@@ -80,4 +86,4 @@ select * from (values
  (80, '🚨', 'Imprevistos y emergencias',
   E'- **Si confirmamos, llegamos:** un servicio aceptado no se cancela.\n- Ante cualquier imprevisto (pana, accidente, atraso, problema con el pasajero), avisa de inmediato a la Torre de Control por WhatsApp: **+56 9 5016 0664**.\n- En una emergencia, primero llama al 131 (ambulancia), 132 (bomberos) o 133 (Carabineros).')
 ) as v(ord, icon, title, body)
-where not exists (select 1 from public.protocols);
+where not exists (select 1 from public.protocols p where p.title = v.title);

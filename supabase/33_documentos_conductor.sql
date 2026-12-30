@@ -62,6 +62,7 @@ begin
   on conflict (driver_id, kind, plate) do update set path = excluded.path, expires = excluded.expires, folio = excluded.folio, vcode = excluded.vcode,
     status = 'pendiente', note = null, uploaded_at = now(), reviewed_at = null, reviewed_by = null;
 end $$;
+-- ===== Parte 3b: vehículos del conductor =====
 create or replace function public.driver_vehicles()
 returns table(t text, v text, p text) language sql stable security definer set search_path = public as $$
   select coalesce(d.vehicle_type, 'Sedán'), d.vehicle, upper(regexp_replace(coalesce(d.plate, ''), '[^A-Za-z0-9]', '', 'g')) from public.drivers d where d.id = public.my_driver_id() and coalesce(d.plate, '') <> ''
@@ -69,10 +70,11 @@ returns table(t text, v text, p text) language sql stable security definer set s
   select case when x ->> 't' = 'Van' then 'Van' else 'Sedán' end, x ->> 'v', upper(regexp_replace(coalesce(x ->> 'p', ''), '[^A-Za-z0-9]', '', 'g'))
   from public.drivers d, jsonb_array_elements(coalesce(d.vehicles, '[]'::jsonb)) x where d.id = public.my_driver_id() and coalesce(x ->> 'p', '') <> ''
 $$;
-revoke all on function public.driver_docs_list() from public;
-revoke all on function public.driver_doc_save(text, text, date, text, text, text) from public;
 revoke all on function public.driver_vehicles() from public;
 grant execute on function public.driver_vehicles() to authenticated;
+-- ===== Parte 3c: permisos de las funciones del conductor =====
+revoke all on function public.driver_docs_list() from public;
+revoke all on function public.driver_doc_save(text, text, date, text, text, text) from public;
 grant execute on function public.driver_docs_list() to authenticated;
 grant execute on function public.driver_doc_save(text, text, date, text, text, text) to authenticated;
 
