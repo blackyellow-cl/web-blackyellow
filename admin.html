@@ -96,6 +96,11 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 .rh select,.rh input{min-height:36px;padding:4px 10px;font-size:13px}
 .rh .dn{font-size:13.5px}.rh .dn small{display:block;color:var(--dim);font-size:11.5px}
 .ab{display:flex;gap:6px}
+.opin span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#f3d58a,#b8862f);color:#14110c;font:700 12px Poppins,sans-serif;border:2px solid #14110c;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.opin.st span{background:#6b665d;color:#eee}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#1d1a14!important;color:#f2ede4!important;border:1px solid #3d3830}
+.leaflet-popup-content{font:13px Poppins,sans-serif;margin:10px 12px}.leaflet-container .leaflet-popup-content a{color:#e8b860}
+.leaflet-container{background:#0d0c0a}
 .ib{min-height:36px;min-width:36px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:#1d1a14;color:var(--ink);cursor:pointer;font:500 13px Poppins,sans-serif;white-space:nowrap}
 .ib.gold{background:var(--grad);color:#000;border:0;font-weight:600}.ib.wa{background:#1f8a4c;border:0;color:#fff}.ib.red{border-color:#6b2a2a;color:#ff9c9c}.ib.ok{border-color:#2f6b45;color:#8fe0ad}
 .ib:disabled{opacity:.5}
@@ -310,6 +315,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <button class="btn gold">Agregar</button>
 </form>
 <div id="onl" hidden style="margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px"></div>
+<div id="onmap-w" hidden style="margin:-4px 0 12px"><div id="onmap" style="height:320px;border-radius:12px;border:1px solid var(--line);overflow:hidden"></div></div>
 <details id="mfree" style="margin:0 0 10px;border:1px solid var(--line);border-radius:12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:600" id="mfree-s">Móviles disponibles</summary><p style="margin:8px 0 6px;font-size:13px;color:var(--dim)">Números del 1 al 200 que no tiene ningún conductor activo. Toca uno para usarlo al agregar un conductor.</p><div id="mfree-l" style="display:flex;flex-wrap:wrap;gap:6px"></div></details>
 <div class="bar" style="margin-bottom:8px"><input id="dq" type="search" placeholder="Buscar conductor por móvil, nombre, patente o teléfono" aria-label="Buscar conductor" style="width:auto;flex:1;min-width:200px"><span class="count" id="dinfo"></span></div><div style="overflow-x:auto"><table><thead><tr><th>Móvil</th><th>Nombre</th><th>Teléfono</th><th>Tipo</th><th>Vehículo</th><th>Patente</th><th>Correo</th><th>Activo</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
 </div>
@@ -375,6 +381,11 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <div id="act-list"></div>
 </div>
 </main>
+<dialog id="mapd" aria-labelledby="mapd-t" style="background:var(--card);color:var(--ink);border:1px solid var(--gold);border-radius:16px;max-width:720px;width:calc(100% - 24px);padding:16px">
+<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><h2 id="mapd-t" style="margin:0;font-size:17px;flex:1">Ubicación del conductor</h2><button class="ib" type="button" id="mapd-x" aria-label="Cerrar">✕</button></div>
+<div id="mapd-m" style="height:min(60vh,440px);border-radius:12px;overflow:hidden;border:1px solid var(--line)"></div>
+<p id="mapd-s" style="color:var(--dim);font-size:13px;margin:8px 0 0"></p>
+</dialog>
 <dialog id="anm" aria-labelledby="anm-t"><form method="dialog" id="anm-f" style="min-width:280px">
 <h2 id="anm-t" style="margin-top:0">Tu nombre de administrador</h2>
 <p style="color:var(--dim);margin:0 0 12px">Aparece en la Actividad, para saber quién hizo cada gestión.</p>
@@ -480,6 +491,7 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  if(b.dataset.tab==='drv'&&OMAP)setTimeout(()=>{OMAP.invalidateSize();OFIT='';renderOnline()},50);
   $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();$('t-act').hidden=b.dataset.tab!=='act';if(b.dataset.tab==='act')loadActivity();$('t-team').hidden=b.dataset.tab!=='team';if(b.dataset.tab==='team')loadTeam();
 }));
 
@@ -491,7 +503,37 @@ function renderOnline(){const box=$('onl');if(!box)return;if(!drivers.some(d=>'o
   const L=drivers.filter(d=>dOn(d)).sort((a,b)=>(+a.mobile||999)-(+b.mobile||999));box.hidden=false;
   box.innerHTML='<b style="color:var(--ok)">● En servicio ahora: '+L.filter(d=>dOn(d)==='on').length+'</b>'+(L.some(d=>dOn(d)==='stale')?' <span style="color:var(--dim)">· '+L.filter(d=>dOn(d)==='stale').length+' sin señal</span>':'')+
    (L.length?'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">'+L.map(d=>'<span style="display:inline-block;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid '+(dOn(d)==='on'?'#2f7d57':'var(--line)')+(dOn(d)==='on'?'':';opacity:.65')+'">'+(d.mobile?'Móvil '+e(d.mobile)+' · ':'')+e(d.name)+' · '+e(d.vehicle_type||'')+' · '+(dOn(d)==='on'?'desde las '+new Date(d.online_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false}):'sin señal '+ago(d.seen_at))+
-     (d.last_lat?' · <a target="_blank" rel="noopener" style="color:var(--gold)" href="https://www.google.com/maps/search/?api=1&query='+d.last_lat+','+d.last_lng+'">mapa ('+ago(d.seen_at)+')</a>':'')+'</span>').join('')+'</div>':'<div style="color:var(--dim);margin-top:4px">Ningún conductor conectado en la app.</div>')}
+     (d.last_lat?' · <a href="#onmap" data-onf="'+e(d.id)+'" style="color:var(--gold)">mapa ('+ago(d.seen_at)+')</a>':'')+'</span>').join('')+'</div>':'<div style="color:var(--dim);margin-top:4px">Ningún conductor conectado en la app.</div>');drawOnMap(L)}
+
+// ---- Mapas dentro del panel (Leaflet + mapa oscuro CARTO/OpenStreetMap; se cargan solo cuando hacen falta) ----
+let LLOAD=null,OMAP=null,OLAY=null,OMK={},OFIT='',DMAP=null,DLAY=null;
+function loadLeaflet(){if(window.L&&window.L.map)return Promise.resolve();if(LLOAD)return LLOAD;
+  LLOAD=new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+    const j=document.createElement('script');j.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';j.onload=ok;j.onerror=()=>{LLOAD=null;ko()};document.head.appendChild(j)});return LLOAD}
+const tiles=m=>L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap · © CARTO'}).addTo(m);
+const gmaps=(la,ln)=>'https://www.google.com/maps/search/?api=1&query='+la+','+ln;
+const pin=(t,stale)=>L.divIcon({className:'opin'+(stale?' st':''),html:'<span>'+t+'</span>',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14]});
+async function drawOnMap(list){const w=$('onmap-w');if(!w)return;const P=(list||[]).filter(d=>d.last_lat&&d.last_lng);
+  if(!P.length){w.hidden=true;return}w.hidden=false;try{await loadLeaflet()}catch(x){w.hidden=true;return}
+  if(!OMAP){OMAP=L.map('onmap',{scrollWheelZoom:false});tiles(OMAP);OLAY=L.layerGroup().addTo(OMAP)}
+  const open=Object.keys(OMK).find(k=>OMK[k].isPopupOpen&&OMK[k].isPopupOpen());OLAY.clearLayers();OMK={};
+  P.forEach(d=>{const st=dOn(d)!=='on',m=L.marker([+d.last_lat,+d.last_lng],{icon:pin(e(d.mobile||'•'),st),title:(d.mobile?'Móvil '+d.mobile+' · ':'')+d.name}).addTo(OLAY);
+    m.bindPopup('<b>'+(d.mobile?'Móvil '+e(d.mobile)+' · ':'')+e(d.name)+'</b><br>'+e(d.vehicle_type||'')+(d.plate?' · '+e(d.plate):'')+'<br><span style="color:#a39b8c">Ubicación '+ago(d.seen_at)+(st?' · sin señal':'')+'</span>'+(d.phone?'<br><a href="tel:'+e(d.phone)+'">Llamar</a> · ':'<br>')+'<a target="_blank" rel="noopener" href="'+gmaps(d.last_lat,d.last_lng)+'">Cómo llegar (Google Maps)</a>');OMK[d.id]=m});
+  const key=P.map(d=>d.id).sort().join(',');
+  setTimeout(()=>{OMAP.invalidateSize();if(!$('onmap').offsetWidth){OFIT='';return}if(key!==OFIT){OFIT=key;if(P.length===1)OMAP.setView([+P[0].last_lat,+P[0].last_lng],14);else OMAP.fitBounds(L.latLngBounds(P.map(d=>[+d.last_lat,+d.last_lng])),{padding:[30,30],maxZoom:14})}
+    if(open&&OMK[open])OMK[open].openPopup()},60)}
+document.addEventListener('click',async ev=>{
+  const f=ev.target.closest('[data-onf]');
+  if(f){ev.preventDefault();const m=OMK[f.dataset.onf];$('onmap-w').scrollIntoView({behavior:'smooth',block:'center'});if(m){OMAP.setView(m.getLatLng(),15);m.openPopup()}return}
+  const b=ev.target.closest('[data-bmap]');if(!b)return;ev.preventDefault();
+  const [la,ln]=b.dataset.bmap.split(',').map(Number);const dl=$('mapd');
+  $('mapd-t').textContent=b.dataset.bmapn||'Ubicación del conductor';
+  $('mapd-s').innerHTML='Actualizada a las '+e(b.dataset.bmapt||'')+(b.dataset.bmapd?' · va hacia '+e(b.dataset.bmapd):'')+' · <a target="_blank" rel="noopener" style="color:var(--gold)" href="'+gmaps(la,ln)+'">Abrir en Google Maps</a>';
+  dl.showModal();try{await loadLeaflet()}catch(x){$('mapd-s').textContent='No se pudo cargar el mapa. Revisa la conexión.';return}
+  if(!DMAP){DMAP=L.map('mapd-m',{scrollWheelZoom:true});tiles(DMAP);DLAY=L.layerGroup().addTo(DMAP)}
+  DLAY.clearLayers();L.marker([la,ln],{icon:pin('🚗')}).addTo(DLAY);
+  setTimeout(()=>{DMAP.invalidateSize();DMAP.setView([la,ln],15)},80)});
+$('mapd-x').addEventListener('click',()=>$('mapd').close());
 setInterval(()=>{if(!document.hidden&&drivers.length&&$('onl')&&!$('onl').hidden)loadDrivers()},60000);
 async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
@@ -692,7 +734,7 @@ function render(){
         (b.end_dist_m!=null?'<div class="full" style="font-size:13px;color:'+(b.end_ok===false?'var(--no)':'var(--dim)')+'">🏁 Viaje finalizado a '+(b.end_dist_m>=1000?(b.end_dist_m/1000).toFixed(1).replace('.',',')+' km':b.end_dist_m+' m')+' del destino'+(b.end_ok===false?' (fuera del radio)':'')+'</div>':'')+
         (b.arrive_dist_m!=null?'<div class="full" style="font-size:13px;color:'+(b.arrive_ok===false?'var(--no)':'var(--dim)')+'">📍 Llegada marcada a '+(b.arrive_dist_m>=1000?(b.arrive_dist_m/1000).toFixed(1).replace('.',',')+' km':b.arrive_dist_m+' m')+' del punto de retiro'+(b.arrive_ok===false?' (fuera del radio)':'')+'</div>':'')+
         (b.trip_state?'<div class="full"><button class="ib" type="button" data-chat="'+b.id+'">💬 Ver chat del viaje</button><div class="chatlog" hidden></div></div>':'')+
-        (b.driver_lat&&st==='confirmada'&&['en_camino','llegue','en_viaje'].includes(b.trip_state)?'<div class="full"><a class="ib" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+b.driver_lat+','+b.driver_lng+'">📍 Ver ubicación del conductor</a> <small style="color:var(--dim)">actualizada '+e(new Date(b.driver_loc_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small></div>':'')+
+        (b.driver_lat&&st==='confirmada'&&['en_camino','llegue','en_viaje'].includes(b.trip_state)?'<div class="full"><button type="button" class="ib" data-bmap="'+b.driver_lat+','+b.driver_lng+'" data-bmapt="'+e(new Date(b.driver_loc_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false}))+'" data-bmapn="'+e(((drivers.find(x=>x.id===b.driver_id)||{}).mobile?'Móvil '+(drivers.find(x=>x.id===b.driver_id)).mobile+' · ':'')+((drivers.find(x=>x.id===b.driver_id)||b.driver||{}).name||'Conductor'))+'" data-bmapd="'+e(b.destination||'')+'">📍 Ver ubicación del conductor</button> <small style="color:var(--dim)">actualizada '+e(new Date(b.driver_loc_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}))+'</small></div>':'')+
         (st!=='cancelada'?'<div class="full payed"><label>Forma de pago <select data-pay>'+['Efectivo','Tarjeta a bordo','Paga B&Y','Cortesía B&Y'].concat(/factura mensual/i.test(b.payment||'')?['Factura mensual (empresa)']:[]).map(o=>'<option'+((o==='Paga B&Y'?PAGA_BY(b)&&!/cortes|factura mensual/i.test(b.payment||''):b.payment===o)?' selected':'')+' value="'+e(o)+'">'+(o==='Paga B&Y'?'Paga B&amp;Y (online o transferencia)':o==='Cortesía B&Y'?'Cortesía B&amp;Y (sin costo para el cliente)':e(o))+'</option>').join('')+(!b.payment?'<option value="" selected>No indicado</option>':(!PAGA_BY(b)&&!['Efectivo','Tarjeta a bordo'].includes(b.payment)?'<option value="" selected>'+e(b.payment)+'</option>':''))+'</select></label></div>':'')+
         '<div class="full" style="font-size:12px">Recibida el '+e(new Date(b.created_at).toLocaleString('es-CL'))+'</div>'+
         '<div class="more">'+
@@ -1351,5 +1393,16 @@ start();
 </script>
 <div id="print"></div>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))</script>
+<script>
+/* Ojo para ver u ocultar la contraseña */
+(function(){const EYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ NOEYE='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+ document.querySelectorAll('input[type=password]').forEach(i=>{if(i.dataset.eye)return;i.dataset.eye=1;
+  const w=document.createElement('span');w.style.cssText='position:relative;display:block';i.parentNode.insertBefore(w,i);w.appendChild(i);
+  i.style.paddingRight='46px';const b=document.createElement('button');b.type='button';b.innerHTML=EYE;b.setAttribute('aria-label','Mostrar contraseña');
+  b.style.cssText='position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#a39b8c;cursor:pointer;padding:0;margin:0;min-height:0;box-shadow:none';
+  b.addEventListener('click',()=>{const s=i.type==='password';i.type=s?'text':'password';b.innerHTML=s?NOEYE:EYE;b.setAttribute('aria-label',s?'Ocultar contraseña':'Mostrar contraseña');b.style.color=s?'#e8b860':'#a39b8c';i.focus()});
+  w.appendChild(b)})})();
+</script>
 </body>
 </html>
