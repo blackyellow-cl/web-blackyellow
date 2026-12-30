@@ -163,6 +163,10 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 .v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
 .chip.fcw{background:rgba(255,120,90,.16);color:#ffb4a0;border-color:rgba(255,120,90,.5)}.fcw-t{color:#ffb4a0;font-weight:600}.fcok-t{color:#8fd19e}
 .nf .pw textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(232,184,96,.55);background:rgba(232,184,96,.05);color:inherit}.nf .pwb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}#n-fill{padding:8px 16px;font-size:14px}#n-fillmsg{color:var(--dim);font-size:13px}#n-fillmsg.ok{color:#8fd19e}
+.pa{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.pa.off{opacity:.6}
+.pa .pa1{display:flex;gap:8px;align-items:center}.pa .pa1 input[data-pi]{width:56px;text-align:center;font-size:20px;padding:4px}.pa .pa1 input[data-ptt]{flex:1;font-weight:600}
+.pa textarea{width:100%;min-height:150px;margin-top:8px;font:14px/1.5 Poppins,sans-serif;background:#0e0d0b;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical;box-sizing:border-box}
+.pa .pa2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--dim)}.pa .pa2 .sp{flex:1}
 .rw.ent{border-left-color:#e8b860;background:linear-gradient(90deg,rgba(232,184,96,.12),rgba(232,184,96,.02) 45%,var(--card) 70%);box-shadow:inset 0 0 0 1px rgba(232,184,96,.28)}
 .chip.entc{background:linear-gradient(135deg,#f6d58e,#c98f2e);color:#111;font-weight:700}
 .chip.sv{background:#2a2620;border:1px solid var(--line);color:var(--ink);font-weight:600}.chip.sv-aer,.chip.sv-evt,.chip.sv-txi,.chip.sv-otr{color:var(--gold);border-color:rgba(232,184,96,.5)}.chip.sv-tur{background:#16351f;color:#8fd19e;border-color:#2e6b40}
@@ -219,7 +223,7 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <button class="btn" data-tab="drv" aria-pressed="false">Conductores</button>
 <button class="btn" data-tab="vou" aria-pressed="false">Vales<span class="bd" id="vcnt"></span></button>
 <button class="btn" data-tab="rep" aria-pressed="false">Informe</button>
-<button class="btn" data-tab="emp" aria-pressed="false">Empresas</button><button class="btn" data-tab="act" aria-pressed="false">Actividad</button><button class="btn" data-tab="team" aria-pressed="false" hidden id="tab-team">Equipo</button>
+<button class="btn" data-tab="emp" aria-pressed="false">Empresas</button><button class="btn" data-tab="prot" aria-pressed="false">Protocolos</button><button class="btn" data-tab="act" aria-pressed="false">Actividad</button><button class="btn" data-tab="team" aria-pressed="false" hidden id="tab-team">Equipo</button>
 </div>
 
 <div id="t-res">
@@ -389,6 +393,11 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <p class="msg" id="tm-m"></p>
 <div id="tm-list"></div>
 </div>
+<div id="t-prot" hidden>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0;font-size:20px;flex:1">Protocolos del servicio</h2><button class="btn gold" type="button" id="pa-add">+ Agregar protocolo</button></div>
+<p style="color:var(--dim);font-size:13.5px;margin:0 0 12px">Los conductores los leen en la app, en el menú → Protocolos. Escribe <b>- </b> al inicio de una línea para una viñeta y <b>**texto**</b> para destacar. Cuando guardas un cambio, los conductores tienen que volver a confirmar "Leído y entendido".</p>
+<div id="pa-list"></div>
+</div>
 <div id="t-act" hidden>
 <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px"><label for="act-who" style="margin:0">Persona</label><select id="act-who" style="max-width:280px"><option value="">Todos</option></select>
 <select id="act-ent" style="max-width:200px"><option value="">Reservas y conductores</option><option value="reserva">Solo reservas</option><option value="conductor">Solo conductores</option></select>
@@ -507,7 +516,7 @@ $('out').addEventListener('click',async()=>{await db.auth.signOut();clearInterva
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-pressed',x===b));
   if(b.dataset.tab==='drv'&&OMAP)setTimeout(()=>{OMAP.invalidateSize();OFIT='';renderOnline()},50);
-  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();$('t-act').hidden=b.dataset.tab!=='act';if(b.dataset.tab==='act')loadActivity();$('t-team').hidden=b.dataset.tab!=='team';if(b.dataset.tab==='team')loadTeam();
+  $('t-res').hidden=b.dataset.tab!=='res';$('t-drv').hidden=b.dataset.tab!=='drv';$('t-rep').hidden=b.dataset.tab!=='rep';$('t-vou').hidden=b.dataset.tab!=='vou';if(b.dataset.tab==='vou')loadInvoices();$('t-emp').hidden=b.dataset.tab!=='emp';if(b.dataset.tab==='emp')loadCompanies();if(b.dataset.tab==='rep')loadReport();if(b.dataset.tab==='vou')loadVouchers();$('t-act').hidden=b.dataset.tab!=='act';if(b.dataset.tab==='act')loadActivity();$('t-prot').hidden=b.dataset.tab!=='prot';if(b.dataset.tab==='prot')loadProtA();$('t-team').hidden=b.dataset.tab!=='team';if(b.dataset.tab==='team')loadTeam();
 }));
 
 let EDIT=null;
@@ -552,6 +561,29 @@ $('mapd-x').addEventListener('click',()=>$('mapd').close());
 let LASTB=[];setInterval(()=>{const a=document.activeElement;if(document.hidden||$('t-res').hidden||document.querySelector('dialog[open]')||(a&&a.closest&&a.closest('#list')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))return;if(LASTB.some(b=>b.offered_at&&(b.status==='pendiente'||b.status==='confirmada')))loadBookings()},20000);
 setInterval(()=>{if(!document.hidden&&drivers.length&&$('onl')&&!$('onl').hidden)loadDrivers()},60000);
 
+
+// ---- Protocolos (editor) ----
+let PA=[],PA_ACK=[];
+async function loadProtA(){const box=$('pa-list');box.innerHTML='<p class="count">Cargando…</p>';
+  const [a,b]=await Promise.all([db.from('protocols').select('*').order('ord').order('title'),db.from('protocol_acks').select('driver_id,protocol_id,acked_at')]);
+  if(a.error){box.innerHTML='<p style="color:var(--dim)">'+(/protocols|relation|schema/i.test(a.error.message||'')?'Falta cargar el SQL 34 en Supabase.':'No se pudieron cargar los protocolos.')+'</p>';return}
+  PA=a.data||[];PA_ACK=b.data||[];if(!drivers.length)await loadDrivers();renderProtA()}
+function renderProtA(){const box=$('pa-list'),act=drivers.filter(d=>d.active);
+  box.innerHTML=PA.length?PA.map((p,i)=>{const ok=act.filter(d=>PA_ACK.some(a=>a.protocol_id===p.id&&a.driver_id===d.id&&new Date(a.acked_at)>=new Date(p.updated_at))),miss=act.filter(d=>!ok.includes(d));
+    return '<div class="pa'+(p.active?'':' off')+'" data-pa="'+p.id+'"><div class="pa1"><input data-pi value="'+e(p.icon||'')+'" maxlength="4" aria-label="Ícono"><input data-ptt value="'+e(p.title)+'" maxlength="120" aria-label="Título"><button class="ib" type="button" data-pup'+(i?'':' disabled')+' title="Subir">↑</button><button class="ib" type="button" data-pdn'+(i<PA.length-1?'':' disabled')+' title="Bajar">↓</button></div>'+
+      '<textarea data-pb aria-label="Texto del protocolo">'+e(p.body)+'</textarea>'+
+      '<div class="pa2"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" data-pon'+(p.active?' checked':'')+' style="width:18px;min-height:18px"> Publicado</label><span class="sp"></span>'+
+      '<span title="'+e(miss.map(d=>(d.mobile?'Móvil '+d.mobile+' · ':'')+d.name).join('\n'))+'">Leído por <b style="color:var(--ink)">'+ok.length+'</b> de '+act.length+' conductores activos'+(miss.length&&miss.length<=6?' · faltan: '+e(miss.map(d=>d.mobile?'Móvil '+d.mobile:d.name).join(', ')):'')+'</span>'+
+      '<span class="sp"></span>Actualizado el '+e(new Date(p.updated_at).toLocaleDateString('es-CL'))+'<button class="ib red" type="button" data-pdel>Eliminar</button><button class="ib gold" type="button" data-psv>Guardar</button></div></div>'}).join(''):'<p style="color:var(--dim)">Aún no hay protocolos. Agrega el primero.</p>';
+  box.querySelectorAll('.pa').forEach(c=>{const id=c.dataset.pa,p=PA.find(x=>x.id===id);
+    c.querySelector('[data-psv]').onclick=async ev=>{const b=ev.target,row={icon:c.querySelector('[data-pi]').value.trim()||null,title:c.querySelector('[data-ptt]').value.trim(),body:c.querySelector('[data-pb]').value,active:c.querySelector('[data-pon]').checked};
+      if(!row.title){toast('Escribe un título');return}const chg=row.title!==p.title||row.body!==p.body;
+      if(chg&&!confirm('Al guardar, los conductores tendrán que volver a confirmar este protocolo. ¿Guardar?'))return;
+      b.disabled=true;const {error}=await db.from('protocols').update(row).eq('id',id);b.disabled=false;if(error){toast('No se pudo guardar');return}toast('Protocolo guardado');loadProtA()};
+    c.querySelector('[data-pdel]').onclick=async()=>{if(!confirm('¿Eliminar el protocolo "'+p.title+'"? Esto no se puede deshacer.'))return;const {error}=await db.from('protocols').delete().eq('id',id);if(error){toast('No se pudo eliminar');return}toast('Protocolo eliminado');loadProtA()};
+    const mv=async d=>{const i=PA.indexOf(p),j=i+d;if(j<0||j>=PA.length)return;const q=PA[j];await db.from('protocols').update({ord:q.ord===p.ord?p.ord+d:q.ord}).eq('id',id);await db.from('protocols').update({ord:p.ord}).eq('id',q.id);loadProtA()};
+    c.querySelector('[data-pup]').onclick=()=>mv(-1);c.querySelector('[data-pdn]').onclick=()=>mv(1)})}
+$('pa-add').addEventListener('click',async()=>{const ord=(PA.length?Math.max(...PA.map(p=>p.ord)):0)+10;const {error}=await db.from('protocols').insert({ord,icon:'📘',title:'Nuevo protocolo',body:'- ',active:false});if(error){toast(/protocols|relation/i.test(error.message||'')?'Falta cargar el SQL 34 en Supabase':'No se pudo agregar');return}toast('Protocolo agregado (sin publicar): complétalo y marca Publicado');loadProtA()});
 // ---- Documentos de los conductores (los suben desde la app; aquí se revisan) ----
 let DDOCS=[],DDOCS_OK=true;
 const DKIND={foto:'Foto de perfil',licencia:'Licencia de conducir',cedula:'Cédula de identidad',antecedentes:'Certificado de antecedentes',hoja_vida:'Hoja de vida del conductor'};
