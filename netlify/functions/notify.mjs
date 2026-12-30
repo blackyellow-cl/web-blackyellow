@@ -4,8 +4,10 @@
 //   RESEND_API_KEY             clave de Resend
 //   NOTIFY_TO                  correo que recibe las reservas (ej. reservasblackyellow@gmail.com)
 //   MAIL_FROM                  remitente verificado en Resend (ej. "Black & Yellow <reservas@blackyellow.cl>")
+//   FCM_SERVICE_ACCOUNT        (opcional) JSON de la cuenta de servicio de Firebase, para avisar a la app con notificaciones
 
 import { buildPdf, closeMonth, monthTrips, pdfName } from '../lib/comisiones.mjs';
+import { createSign } from 'node:crypto';
 
 const SB_URL = 'https://xgbqatipekvydhgsvezu.supabase.co';
 const SITE = 'https://blackyellow.cl';
@@ -168,6 +170,31 @@ ${row('Desde', b.origin)}${row('Hacia', b.destination)}${row('Fecha', fdate(b.tr
 ${row('Pasajeros', b.pax)}${row('Maletas', b.bags)}${row('Valor', clp(b.fare))}${b.payment ? row('Pago', PBY(b) ? 'Paga B&Y (pagado online)' : b.payment) : ''}</table>`;
 }
 
+
+// ---- Notificaciones a la app (Firebase Cloud Messaging v1). Sin FCM_SERVICE_ACCOUNT no hace nada. ----
+let FCM_TOK = null;
+async function fcmToken(sa) {
+  if (FCM_TOK && FCM_TOK.exp > Date.now() + 60e3) return FCM_TOK.t;
+  const now = Math.floor(Date.now() / 1000), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const unsigned = b64({ alg: 'RS256', typ: 'JWT' }) + '.' + b64({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+  const sig = createSign('RSA-SHA256').update(unsigned).sign(sa.private_key, 'base64url');
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: unsigned + '.' + sig }) });
+  const j = await r.json(); if (!j.access_token) throw new Error('fcm auth');
+  FCM_TOK = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }; return FCM_TOK.t;
+}
+async function pushTo(tokens, title, text, data = {}) {
+  if (!process.env.FCM_SERVICE_ACCOUNT || !tokens.length) return { sent: 0, skipped: !process.env.FCM_SERVICE_ACCOUNT };
+  const sa = JSON.parse(process.env.FCM_SERVICE_ACCOUNT), at = await fcmToken(sa);
+  let sent = 0;
+  await Promise.all(tokens.map(async token => {
+    const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + at, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: { token, notification: { title, body: text }, data, android: { priority: 'high', notification: { channel_id: 'reservas', sound: 'default', color: '#E8B860' } } } }) });
+    if (r.ok) sent++;
+    else if (r.status === 404 || r.status === 400) await sb(`/rest/v1/drivers?push_token=eq.${encodeURIComponent(token)}`, { method: 'PATCH', body: JSON.stringify({ push_token: null }), headers: { Prefer: 'return=minimal' } }).catch(() => {});
+  }));
+  return { sent };
+}
+
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'method' });
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY || !process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return json(200, { skipped: 'not configured' });
@@ -188,6 +215,27 @@ export default async (req) => {
       const pdf = await buildPdf(d, month, await monthTrips(month, id));
       return new Response(pdf, { status: 200, headers: { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(pdfName(d, month))}` } });
     } catch (e) { console.error('commission', e); return json(500, { error: 'No se pudo generar el informe' }); }
+  }
+
+
+  // Reservas lanzadas a la app → notificación a los conductores con ese tipo de vehículo (solo con prioridad)
+  if (body.action === 'offer_push') {
+    if (!(await isAdmin(req))) return json(403, { error: 'not admin' });
+    const ids = (Array.isArray(body.ids) ? body.ids : []).filter(x => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+    if (!ids.length || !process.env.FCM_SERVICE_ACCOUNT) return json(200, { ok: true, sent: 0 });
+    try {
+      const bks = await sb(`/rest/v1/bookings?id=in.(${ids.join(',')})&select=id,vehicle,trip_date,trip_time,origin,destination,fare,driver_id,offered_at&driver_id=is.null&offered_at=not.is.null`);
+      const drs = await sb(`/rest/v1/drivers?active=eq.true&push_token=not.is.null&select=id,vehicle_type,vehicles,push_token`);
+      const types = d => new Set([d.vehicle_type || 'Sedán', ...((Array.isArray(d.vehicles) ? d.vehicles : []).map(v => v && v.t === 'Van' ? 'Van' : 'Sedán'))]);
+      let sent = 0;
+      for (const veh of [...new Set(bks.map(b => b.vehicle))]) {
+        const list = bks.filter(b => b.vehicle === veh), toks = drs.filter(d => types(d).has(veh)).map(d => d.push_token);
+        const b = list[0], title = list.length > 1 ? `${list.length} reservas nuevas disponibles` : 'Nueva reserva disponible';
+        const text = list.length > 1 ? `${veh} · toca para verlas` : `${fdate(b.trip_date)} ${String(b.trip_time).slice(0, 5)} · ${b.origin} → ${b.destination}${b.fare ? ' · ' + clp(b.fare) : ''}`;
+        sent += (await pushTo(toks, title, text, { tab: 'av' })).sent;
+      }
+      return json(200, { ok: true, sent });
+    } catch (e) { console.error('offer_push', e); return json(200, { ok: false }); }
   }
 
   // Solicitud de cuenta empresa desde blackyellow.cl/empresas
@@ -275,6 +323,19 @@ ${btn(SITE + '/admin.html', 'Abrir el panel')}`;
   try {
     const [b] = await sb(`/rest/v1/bookings?id=eq.${id}&select=*,driver:drivers(name,phone,vehicle,plate,email)`);
     if (!b) return json(404, { error: 'not found' });
+
+
+    // Un conductor devolvió un servicio desde la app → aviso por correo a la Torre de Control
+    if (body.action === 'released') {
+      if (b.driver_id || b.status !== 'pendiente' || !b.offered_at || Date.now() - new Date(b.offered_at).getTime() > 10 * 60e3) return json(200, { ok: true, skipped: true });
+      const [log] = await sb(`/rest/v1/audit_log?entity_id=eq.${id}&action=like.Devolvi*&order=id.desc&limit=1&select=actor_name,at`);
+      if (!log || Date.now() - new Date(log.at).getTime() > 10 * 60e3) return json(200, { ok: true, skipped: true });
+      const inner = `<p style="font-size:15px;color:#333"><b>${esc(log.actor_name)}</b> devolvió este servicio desde la app. Volvió a <b>Disponibles</b> para que otro conductor lo acepte.</p>${tripTable(b)}
+<p style="font-size:13px;color:#6b6455;margin-top:14px">Si nadie lo acepta, el panel te avisará en rojo 3 horas antes. N° de reserva: <b>${esc(b.id.slice(0, 8).toUpperCase())}</b></p>`;
+      try { await send(process.env.NOTIFY_TO, `Servicio devuelto · ${fdate(b.trip_date)} ${b.trip_time} · ${b.origin}`, shell('Un conductor devolvió un servicio', inner)); } catch (e) { console.error('released', e); }
+      try { const drs = await sb(`/rest/v1/drivers?active=eq.true&push_token=not.is.null&select=vehicle_type,vehicles,push_token`); const toks = drs.filter(d => (d.vehicle_type || 'Sedán') === b.vehicle || (Array.isArray(d.vehicles) && d.vehicles.some(v => v && v.t === b.vehicle))).map(d => d.push_token); await pushTo(toks, 'Reserva disponible', `${fdate(b.trip_date)} ${String(b.trip_time).slice(0, 5)} · ${b.origin} → ${b.destination}`, { tab: 'av' }); } catch (e) { console.error('released push', e); }
+      return json(200, { ok: true });
+    }
 
     // 1) Nueva reserva → aviso al equipo (una sola vez, solo reservas recientes)
     if (body.action === 'new') {

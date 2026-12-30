@@ -163,6 +163,11 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 .v-legal{font-size:9.5px;color:#8a8270;text-align:center;margin-top:8px}
 .chip.fcw{background:rgba(255,120,90,.16);color:#ffb4a0;border-color:rgba(255,120,90,.5)}.fcw-t{color:#ffb4a0;font-weight:600}.fcok-t{color:#8fd19e}
 .nf .pw textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;font:inherit;font-size:14px;padding:10px 12px;border-radius:10px;border:1px dashed rgba(232,184,96,.55);background:rgba(232,184,96,.05);color:inherit}.nf .pwb{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}#n-fill{padding:8px 16px;font-size:14px}#n-fillmsg{color:var(--dim);font-size:13px}#n-fillmsg.ok{color:#8fd19e}
+.rw.alrt{border-color:#e0533d;border-left-color:#e0533d;box-shadow:0 0 0 1px rgba(224,83,61,.35)}
+.chip.al{background:#5a1f17;color:#ffb4a6;border:1px solid #e0533d;animation:alp 1.4s ease-in-out infinite}@keyframes alp{50%{opacity:.55}}
+.rsel{width:18px;height:18px;margin:4px 0 0;accent-color:#e8b860;cursor:pointer}
+#bulk{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;gap:8px;align-items:center;background:#1d1a14;border:1px solid var(--gold);border-radius:14px;padding:8px 10px 8px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:14px}
+#alrtb{border:1px solid #e0533d;background:rgba(224,83,61,.12);color:#ffb4a6;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:14px}
 .chip.app{background:rgba(232,184,96,.15);color:var(--gold);border:1px solid rgba(232,184,96,.5)}
 .chip.bny{background:rgba(76,195,138,.16);color:#8fd19e;border-color:rgba(76,195,138,.5)}
 .payed label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dim)}.payed select{width:auto;padding:6px 10px}
@@ -227,7 +232,9 @@ dialog#dd::backdrop{background:rgba(0,0,0,.7)}
 <button class="btn gold" id="nb" type="button">+ Nueva reserva</button>
 <span class="count" id="cnt"></span>
 </div>
+<div id="alrtb" hidden role="alert"></div>
 <div id="list"></div>
+<div id="bulk" hidden><span id="bulk-n"></span><button class="ib gold" type="button" id="bulk-go">📲 Lanzar a la app</button><button class="ib" type="button" id="bulk-x">Quitar selección</button></div>
 </div>
 
 <dialog id="nd" aria-labelledby="nd-t">
@@ -535,7 +542,7 @@ document.addEventListener('click',async ev=>{
   DLAY.clearLayers();L.marker([la,ln],{icon:pin('🚗')}).addTo(DLAY);
   setTimeout(()=>{DMAP.invalidateSize();DMAP.setView([la,ln],15)},80)});
 $('mapd-x').addEventListener('click',()=>$('mapd').close());
-let LASTB=[];setInterval(()=>{if(!document.hidden&&!$('t-res').hidden&&LASTB.some(b=>b.offered_at&&b.status==='pendiente'&&!b.driver_id))loadBookings()},20000);
+let LASTB=[];setInterval(()=>{const a=document.activeElement;if(document.hidden||$('t-res').hidden||document.querySelector('dialog[open]')||(a&&a.closest&&a.closest('#list')&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)))return;if(LASTB.some(b=>b.offered_at&&(b.status==='pendiente'||b.status==='confirmada')))loadBookings()},20000);
 setInterval(()=>{if(!document.hidden&&drivers.length&&$('onl')&&!$('onl').hidden)loadDrivers()},60000);
 async function loadDrivers(){
   const {data,error}=await db.from('drivers').select('*').order('name');
@@ -680,6 +687,19 @@ async function loadKpis(){
   if(lastPend!==null&&(b.count||0)>lastPend){beep();toast('🔔 Nueva reserva pendiente');if(document.hidden&&'Notification' in window&&Notification.permission==='granted')new Notification('Black & Yellow',{body:'Nueva reserva pendiente',icon:'favicon.png'})}
   lastPend=b.count||0;document.title=baseTitle();
 }
+let SEL=new Set(),NALR=0;
+const hrsLeft=b=>(new Date(b.trip_date+'T'+String(b.trip_time).slice(0,5)+':00')-Date.now())/36e5;
+const leftTxt=b=>{const m=Math.round(hrsLeft(b)*60);return m<=0?'ya pasó la hora':'faltan '+(m>=60?Math.floor(m/60)+' h '+(m%60?m%60+' min':''):m+' min')};
+async function launch(ids,on){let ok=[],err=null;
+  for(const id of ids){const {error}=await db.rpc('admin_offer',{p_id:id,p_on:on});if(error){err=/function|admin_offer/i.test(error.message||'')?'Falta cargar el SQL 32 en Supabase':(error.message||'No se pudo');if(/SQL 32/.test(err))break}else ok.push(id)}
+  if(on&&ok.length)try{const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action:'offer_push',ids:ok})}).catch(()=>{})}catch(x){}
+  return {ok,err}}
+function paintBulk(){const n=SEL.size;$('bulk').hidden=!n;$('bulk-n').textContent=n+' seleccionada'+(n>1?'s':'')}
+$('bulk-x').addEventListener('click',()=>{SEL.clear();document.querySelectorAll('[data-sel]').forEach(c=>c.checked=false);paintBulk()});
+$('bulk-go').addEventListener('click',async()=>{const ids=[...SEL];if(!ids.length)return;const nf=ids.filter(id=>{const b=(LASTB||[]).find(x=>x.id===id);return b&&!b.fare}).length;
+  if(!confirm('¿Lanzar '+ids.length+' reserva'+(ids.length>1?'s':'')+' a la app de conductores?'+(nf?'\n\nOjo: '+nf+' no tiene'+(nf>1?'n':'')+' valor.':'')))return;
+  $('bulk-go').disabled=true;const r=await launch(ids,true);$('bulk-go').disabled=false;SEL.clear();paintBulk();
+  toast(r.err&&!r.ok.length?r.err:r.ok.length+' lanzada'+(r.ok.length>1?'s':'')+' a la app'+(r.err?' · algunas no se pudieron':''));loadBookings()});
 async function loadBookings(){
   const mk=sel=>{let q=db.from('bookings').select(sel).order('trip_date').order('trip_time');
   const s=$('fs').value,w=$('fw').value;
@@ -690,7 +710,8 @@ async function loadBookings(){
   if(error&&COMP){COMP=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'+(RATINGS?',ratings(role,stars,ok,comment,rated_at,token)':'')))}
   if(error&&RATINGS&&/rating/i.test(error.message||'')){RATINGS=false;({data,error}=await mk('*,driver:drivers(id,name,phone,vehicle,plate,email)'))}
   if(error){toast('Error al cargar reservas');return}
-  {const prev=new Map(LASTB.map(x=>[x.id,x]));(data||[]).forEach(x=>{const p=prev.get(x.id);if(p&&p.offered_at&&!p.driver_id&&x.driver_id){const d=drivers.find(z=>z.id===x.driver_id)||x.driver||{};toast('📲 '+(d.mobile?'Móvil '+d.mobile+' · ':'')+(d.name||'Un conductor')+' tomó el servicio de las '+String(x.trip_time).slice(0,5))}});LASTB=data||[]}
+  {const prev=new Map(LASTB.map(x=>[x.id,x]));(data||[]).forEach(x=>{const p=prev.get(x.id);if(p&&p.driver_id&&!x.driver_id&&x.offered_at&&x.status==='pendiente'){const d=drivers.find(z=>z.id===p.driver_id)||p.driver||{};toast('↩ '+(d.mobile?'Móvil '+d.mobile+' · ':'')+(d.name||'Un conductor')+' devolvió el servicio de las '+String(x.trip_time).slice(0,5)+'. Volvió a Disponibles.')}
+    if(p&&p.offered_at&&!p.driver_id&&x.driver_id){const d=drivers.find(z=>z.id===x.driver_id)||x.driver||{};toast('📲 '+(d.mobile?'Móvil '+d.mobile+' · ':'')+(d.name||'Un conductor')+' tomó el servicio de las '+String(x.trip_time).slice(0,5))}});LASTB=data||[]}
   BK=data;render();loadKpis();
 }
 function render(){
@@ -702,7 +723,7 @@ function render(){
   const dl=vt=>{const id='dl-'+(vt==='Van'?'van':'sed');if(!lists[id]){const av=drivers.filter(x=>x.active),m=av.filter(x=>allVeh(x).some(a=>a.t===vt)),o=av.filter(x=>!allVeh(x).some(a=>a.t===vt));
     lists[id]='<datalist id="'+id+'">'+m.concat(o).map(x=>'<option value="'+e(dLabel(x,vt))+'"></option>').join('')+'</datalist>'}return id};
   const opts=(d,vt)=>{const cur=drivers.find(x=>x.id===d);return 'list="'+dl(vt)+'" placeholder="Buscar conductor ('+e(vt)+')…" value="'+(cur?e(dLabel(cur,vt)):'')+'"'};
-  let html='',cur='';
+  let html='',cur='';NALR=0;
   data.forEach(b=>{
     if(b.trip_date!==cur){cur=b.trip_date;html+='<div class="day">'+dayLabel(cur)+'</div>'}
     const st=b.status,drv=b.driver;
@@ -717,9 +738,10 @@ function render(){
       dcol='<div class="dn">'+e(drv?drv.name:'—')+'</div>';acts='';
     }
     const air=b.service==='Aeropuerto';
-    html+='<article class="rw '+e(st)+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
-      '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small></div>'+
-      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(st==='pendiente'&&b.offered_at&&!b.driver_id?'<span class="chip app" title="Disponible en la app de conductores">📲 En la app · '+e(ago(b.offered_at))+'</span>':'')+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/cortes/i.test(b.payment||'')?'<span class="chip bny">Cortesía</span>':/factura mensual/i.test(b.payment||'')?'<span class="chip bny">Factura empresa</span>':/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(st==='confirmada'&&b.trip_state&&b.trip_state!=='finalizado'?'<span class="chip go">'+({en_camino:'🚗 En camino',llegue:'📍 Llegó al retiro',en_viaje:'🛣 En viaje',no_show:'🚫 Pasajero no se presentó'})[b.trip_state]+'</span>':st==='confirmada'&&b.accepted_at?'<span class="chip">✓ Aceptado</span>':st==='confirmada'&&b.driver_id&&'accepted_at' in b?'<span class="chip">Sin aceptar</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
+    const alr=st==='pendiente'&&b.offered_at&&!b.driver_id&&hrsLeft(b)<=3;if(alr)NALR++;
+    html+='<article class="rw '+e(st)+(alr?' alrt':'')+(OPEN.has(b.id)?' open':'')+'" data-id="'+b.id+'"><div class="rh" data-tg>'+
+      '<div class="t">'+e(b.trip_time)+'<small>'+e(b.vehicle)+'</small>'+(st==='pendiente'&&!b.driver_id&&!b.offered_at?'<input type="checkbox" class="rsel" data-sel aria-label="Seleccionar para lanzar a la app"'+(SEL.has(b.id)?' checked':'')+'>':'')+'</div>'+
+      '<div class="rt"><span class="chip '+e(st)+'">'+e(st)+'</span>'+(st==='pendiente'&&b.offered_at&&!b.driver_id?(alr?'<span class="chip al" title="Lanzada a la app y nadie la ha aceptado">⚠ Sin conductor · '+e(leftTxt(b))+'</span>':'<span class="chip app" title="Disponible en la app de conductores">📲 En la app · '+e(ago(b.offered_at))+'</span>'):'')+(b.source==='whatsapp'?'<span class="chip o">WhatsApp</span>':'')+(/cortes/i.test(b.payment||'')?'<span class="chip bny">Cortesía</span>':/factura mensual/i.test(b.payment||'')?'<span class="chip bny">Factura empresa</span>':/online|paga b&y|transferencia/i.test(b.payment||'')?'<span class="chip bny">Paga B&amp;Y</span>':'')+(b.payment==='Webpay (pendiente)'?'<span class="chip">Webpay pendiente</span>':'')+(st==='confirmada'&&b.trip_state&&b.trip_state!=='finalizado'?'<span class="chip go">'+({en_camino:'🚗 En camino',llegue:'📍 Llegó al retiro',en_viaje:'🛣 En viaje',no_show:'🚫 Pasajero no se presentó'})[b.trip_state]+'</span>':st==='confirmada'&&b.accepted_at?'<span class="chip">✓ Aceptado</span>':st==='confirmada'&&b.driver_id&&'accepted_at' in b?'<span class="chip">Sin aceptar</span>':'')+(fcSync(b).bad?'<span class="chip fcw">⚠ Revisar valor</span>':'')+(b.client_notified?'<span class="chip o">✉ avisado</span>':'')+(b.flight?'<span class="chip o">✈ '+e(b.flight)+'</span>':'')+(b.voucher_status==='solicitado'?'<span class="chip o">vale pedido</span>':'')+
         '<div><b>'+e(short(b.origin))+'</b><span class="ar">→</span><b>'+e(short(b.destination))+'</b></div>'+
         '<div class="sub">'+e(b.name)+' · '+e(b.pax)+' pax · '+e(b.bags)+' maletas'+(air?'':' · '+e(b.service))+'</div></div>'+
       '<div class="fr">'+e(clp(b.fare))+'<small>'+e(b.payment||'Pago no indicado')+'</small></div>'+
@@ -757,6 +779,8 @@ function render(){
         '</div><div class="full" data-histbox hidden></div></div></article>';
   });
   $('list').innerHTML=html+Object.values(lists).join('');
+  {const ab=$('alrtb');ab.hidden=!NALR;ab.innerHTML=NALR?'⚠ <b>'+NALR+' reserva'+(NALR>1?'s':'')+' lanzada'+(NALR>1?'s':'')+' a la app sigue'+(NALR>1?'n':'')+' sin conductor</b> y falta'+(NALR>1?'n':'')+' menos de 3 horas. Asígna'+(NALR>1?'las':'la')+' tú.':''}
+  $('list').querySelectorAll('[data-sel]').forEach(c=>{c.addEventListener('click',ev=>ev.stopPropagation());c.addEventListener('change',()=>{const id=c.closest('.rw').dataset.id;c.checked?SEL.add(id):SEL.delete(id);paintBulk()})});paintBulk();
   $('list').querySelectorAll('.rw').forEach(card=>{
     const b=BK.find(x=>x.id===card.dataset.id);
     card.querySelector('[data-tg]').addEventListener('click',ev=>{if(ev.target.closest('button,select,a,input'))return;const d=card.querySelector('.rd');d.hidden=!d.hidden;d.hidden?OPEN.delete(b.id):OPEN.add(b.id)});
@@ -766,8 +790,8 @@ function render(){
     card.querySelectorAll('[data-offer]').forEach(ob=>ob.addEventListener('click',()=>offerTrip(b)));
     card.querySelectorAll('[data-appoff]').forEach(ob=>ob.addEventListener('click',async ev=>{ev.stopPropagation();const on=ob.dataset.appoff==='1';
       if(on&&!b.fare&&!confirm('Esta reserva no tiene valor. ¿La lanzas igual a la app?'))return;
-      ob.disabled=true;const {error}=await db.rpc('admin_offer',{p_id:b.id,p_on:on});ob.disabled=false;
-      if(error){toast(/function|admin_offer/i.test(error.message||'')?'Falta cargar el SQL 32 en Supabase':(error.message||'No se pudo'));return}
+      ob.disabled=true;const r=await launch([b.id],on);ob.disabled=false;
+      if(r.err){toast(r.err);return}
       toast(on?'Lanzada a la app: los conductores con '+b.vehicle+' ya la ven':'Retirada de la app');loadBookings()}));
     card.querySelectorAll('[data-copy]').forEach(cb=>cb.addEventListener('click',()=>copyTrip(b)));
     card.querySelectorAll('[data-nocom]').forEach(cb=>cb.addEventListener('change',async()=>{const on=cb.checked;let why=null;

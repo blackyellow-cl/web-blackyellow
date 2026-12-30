@@ -33,20 +33,21 @@ input{width:100%;font:inherit;padding:13px 14px;border-radius:12px;border:1px so
 .ok{color:#8fd19e}
 .tabs button .bdg{display:inline-flex;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--gold);color:#111;font-size:12px;font-weight:700;align-items:center;justify-content:center;margin-left:4px}
 .tabs button .bdg.pl{animation:pl 1.6s ease-in-out infinite}@keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(232,184,96,.7)}50%{box-shadow:0 0 0 6px rgba(232,184,96,0)}}
-.ofr{position:relative;background:linear-gradient(160deg,#322d25,#26231f);border:1px solid #5a4a2c;border-radius:18px;padding:16px;margin-bottom:12px;animation:oin .45s cubic-bezier(.2,.9,.3,1.2) both;overflow:hidden}
-.ofr::before{content:"";position:absolute;inset:0 auto 0 -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,220,150,.08),transparent);animation:shn 3.2s ease-in-out infinite}
-@keyframes oin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}@keyframes shn{0%{left:-60%}60%,100%{left:130%}}
-.ofr .o1{display:flex;align-items:baseline;gap:10px}.ofr .ofare{margin-left:auto;font-size:26px;font-weight:800;color:var(--gold);letter-spacing:-.5px}
-.ofr .otm{font-size:22px;font-weight:700}.ofr .odt{font-size:13px;color:var(--dim)}
-.ofr .osv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ofr .osv span{font-size:12px;padding:3px 9px;border-radius:999px;background:#3a342b;color:#e9dfca}
-.ofr .osv .by{background:rgba(76,195,138,.18);color:#8fe0b4}
-.ofr .orte{position:relative;padding-left:20px;margin:6px 0 12px;font-size:14.5px;line-height:1.35}
-.ofr .orte::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--gold),#7a5b22)}
-.ofr .orte div{position:relative}.ofr .orte div::before{content:"";position:absolute;left:-19px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
-.ofr .orte div+div{margin-top:8px}.ofr .orte div+div::before{background:#1f1d1a;border:2px solid var(--gold);width:6px;height:6px}
-.ofr .oact{display:flex;gap:8px}.ofr .oact button{flex:1;min-height:52px;font-size:16px;transition:transform .12s}.ofr .oact button:active{transform:scale(.96)}
-.ofr .omsg{font-size:13.5px;margin:10px 0 0;color:var(--dim)}.ofr .omsg.bad{color:var(--red)}
-.ofr.gone{animation:ogo .4s ease forwards}@keyframes ogo{to{opacity:0;transform:translateX(40px);height:0;padding:0;margin:0}}
+.ofr{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin-bottom:8px;animation:oin .35s cubic-bezier(.2,.9,.3,1.15) both}
+.ofr.new{border-color:#6b5428}
+@keyframes oin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ofr .o1{display:flex;align-items:center;gap:8px}.ofr .otm{font-size:17px;font-weight:700}.ofr .odt{font-size:12.5px;color:var(--dim)}
+.ofr .ofare{margin-left:auto;font-size:18px;font-weight:800;color:var(--gold)}
+.ofr .orte{position:relative;padding-left:0;margin:7px 0 6px;font-size:13.5px;line-height:1.3}
+.ofr .orte div{position:relative;padding-left:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ofr .orte div::before{content:"";position:absolute;left:1px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.ofr .orte div+div{margin-top:4px}.ofr .orte div+div::before{background:transparent;border:2px solid var(--gold);width:3px;height:3px}
+.ofr .orte::before{content:"";position:absolute;left:4px;top:12px;height:calc(100% - 20px);width:1px;background:#6b5a3a}
+.ofr .o3{display:flex;align-items:center;gap:8px}.ofr .ometa{flex:1;min-width:0;font-size:12px;color:var(--dim);line-height:1.35}
+.ofr .ometa .by{color:#8fe0b4;font-weight:600}
+.ofr .oact{display:flex;gap:6px;flex:none}.ofr .oact button{min-height:38px;padding:0 16px;font-size:14px;border-radius:11px;transition:transform .12s}.ofr .oact button:active{transform:scale(.95)}
+.ofr .omsg{font-size:12.5px;margin:8px 0 0;color:var(--dim)}.ofr .omsg.bad{color:var(--red)}
+.ofr.gone{animation:ogo .4s ease forwards}@keyframes ogo{to{opacity:0;transform:translateX(40px)}}
 .spin{width:18px;height:18px;border:2px solid rgba(0,0,0,.25);border-top-color:#111;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}@keyframes sp{to{transform:rotate(360deg)}}
 .win{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(15,13,10,.92);animation:fi .25s both;text-align:center;padding:24px}
 .win .wb{font-size:76px;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}.win h2{font-size:26px;margin:10px 0 4px;color:var(--gold)}.win p{color:var(--dim);margin:0}
@@ -235,19 +236,25 @@ $('t-av').onclick=()=>setTab('av');$('t-up').onclick=()=>setTab('up');$('t-done'
 
 
 // ---------- Reservas disponibles para tomar (las lanza la Torre de Control desde el panel) ----------
-let OFFERS=[],OFF_OK=true,seenOffers=null,OFF_BUSY={};
+let OFFERS=[],OFF_OK=true,seenOffers=null,OFF_BUSY={},seenNew=new Set();
 const MARGIN=30; // minutos de margen entre servicios
 function notify(title,body){try{navigator.vibrate&&navigator.vibrate([250,120,250,120,400])}catch(x){}
   try{const C=window.Capacitor,LN=C&&C.Plugins&&C.Plugins.LocalNotifications;
-    if(LN){LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2147483647,title,body}]});return}}catch(x){}
+    if(LN){LN.schedule({notifications:[{id:Math.floor(Date.now()/1000)%2147483647,title,body,channelId:'reservas',extra:{tab:'av'}}]});return}}catch(x){}
   try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body,icon:'/icon-conductor-192.png',tag:'by-offer'})}catch(x){}
   try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,a.currentTime);g.gain.exponentialRampToValueAtTime(.3,a.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5)}catch(x){}}
-async function askNotif(){try{const C=window.Capacitor,LN=C&&C.Plugins&&C.Plugins.LocalNotifications;if(LN){const p=await LN.checkPermissions();if(p.display!=='granted')await LN.requestPermissions();return}}catch(x){}
+async function pushInit(){try{const C=window.Capacitor,PN=C&&C.Plugins&&C.Plugins.PushNotifications;if(!PN||window.__pn)return;window.__pn=1;
+  let p=await PN.checkPermissions();if(p.receive!=='granted')p=await PN.requestPermissions();if(p.receive!=='granted')return;
+  PN.addListener('registration',t=>{db.rpc('driver_push_token',{p_token:t.value}).then(()=>{},()=>{})});
+  PN.addListener('pushNotificationReceived',()=>loadOffers(true));
+  PN.addListener('pushNotificationActionPerformed',()=>{OPEN=null;show('v-list');setTab('av')});
+  await PN.register()}catch(x){}}
+async function askNotif(){try{const P=window.Capacitor&&Capacitor.Plugins,ch={id:'reservas',name:'Reservas disponibles',description:'Avisos de reservas para aceptar',importance:5,visibility:1,vibration:true};if(P&&P.LocalNotifications){await P.LocalNotifications.createChannel(ch);if(!window.__lnl){window.__lnl=1;P.LocalNotifications.addListener('localNotificationActionPerformed',()=>{OPEN=null;show('v-list');setTab('av')})}}if(P&&P.PushNotifications)await P.PushNotifications.createChannel(ch)}catch(x){}pushInit();try{const C=window.Capacitor,LN=C&&C.Plugins&&C.Plugins.LocalNotifications;if(LN){const p=await LN.checkPermissions();if(p.display!=='granted')await LN.requestPermissions();return}}catch(x){}
   try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(x){}}
 async function loadOffers(quiet){if(!OFF_OK)return;let r;try{r=await db.rpc('driver_offers')}catch(x){return}
   if(r.error){if(/driver_offers|function/i.test(r.error.message||''))OFF_OK=false;return}
   OFFERS=r.data||[];const ids=new Set(OFFERS.map(o=>o.id));
-  if(seenOffers){const nw=OFFERS.filter(o=>!seenOffers.has(o.id));if(nw.length){const o=nw[0];notify(nw.length>1?nw.length+' reservas nuevas disponibles':'Nueva reserva disponible',fd(o.trip_date)+' '+o.trip_time+' · '+o.origin+' → '+o.destination+(o.fare?' · '+money(o.fare):''))}}
+  if(seenOffers){const nw=OFFERS.filter(o=>!seenOffers.has(o.id));nw.forEach(o=>seenNew.add(o.id));if(nw.length){const o=nw[0];notify(nw.length>1?nw.length+' reservas nuevas disponibles':'Nueva reserva disponible',fd(o.trip_date)+' '+o.trip_time+' · '+o.origin+' → '+o.destination+(o.fare?' · '+money(o.fare):''))}}
   seenOffers=ids;paintBadge();if(TAB==='av')renderOffers()}
 function paintBadge(){const n=OFFERS.length;$('t-av').innerHTML='Disponibles'+(n?'<span class="bdg pl">'+n+'</span>':'')}
 const startOf=t=>new Date(t.trip_date+'T'+String(t.trip_time).slice(0,5)+':00');
@@ -279,25 +286,26 @@ function renderOffers(){const box=$('offers');
   let h='',last='';
   OFFERS.forEach((o,i)=>{if(o.trip_date!==last){last=o.trip_date;h+='<h2>'+e(dayLab(o.trip_date))+'</h2>'}
     const cl=quickClash(o),by=PAGA_BY(o);
-    h+='<div class="ofr" data-o="'+o.id+'" style="animation-delay:'+(i*60)+'ms"><div class="o1"><span class="otm">'+e(String(o.trip_time).slice(0,5))+'</span><span class="odt">'+e(o.service)+'</span><span class="ofare">'+(o.fare?money(o.fare):'')+'</span></div>'+
-      '<div class="osv"><span>'+e(o.vehicle)+'</span><span>👤 '+e(o.pax)+'</span><span>🧳 '+e(o.bags||0)+'</span>'+(o.flight?'<span>✈ '+e(o.flight)+'</span>':'')+(nStops(o)?'<span>'+nStops(o)+' parada'+(nStops(o)>1?'s':'')+'</span>':'')+'<span class="'+(by?'by':'')+'">'+e(by?'Paga B&Y':(o.payment||'Pago a bordo'))+'</span></div>'+
+    const meta=[e(o.service),e(o.vehicle),e(o.pax)+' pax',e(o.bags||0)+' maleta'+(o.bags==1?'':'s')].concat(o.flight?['✈ '+e(o.flight)]:[],nStops(o)?[nStops(o)+' parada'+(nStops(o)>1?'s':'')]:[]).join(' · ')+'<br>'+(by?'<span class="by">Paga B&amp;Y</span>':e(o.payment||'Pago a bordo'));
+    h+='<div class="ofr'+(seenNew.has(o.id)?' new':'')+'" data-o="'+o.id+'" style="animation-delay:'+(i*40)+'ms"><div class="o1"><span class="otm">'+e(String(o.trip_time).slice(0,5))+'</span><span class="ofare">'+(o.fare?money(o.fare):'')+'</span></div>'+
       '<div class="orte"><div>'+e(o.origin)+'</div><div>'+e(o.destination)+'</div></div>'+
-      (cl?'<p class="omsg bad">Choca con tu servicio de las '+e(String(cl.trip_time).slice(0,5))+'.</p>':'<div class="oact"><button type="button" class="gold" data-take="'+o.id+'">Tomar servicio</button></div><p class="omsg" data-om="'+o.id+'" hidden></p>')+'</div>'});
+      '<div class="o3"><div class="ometa">'+meta+'</div>'+(cl?'':'<div class="oact"><button type="button" class="gold" data-take="'+o.id+'">Aceptar</button></div>')+'</div>'+
+      (cl?'<p class="omsg bad">Choca con tu servicio de las '+e(String(cl.trip_time).slice(0,5))+'.</p>':'<p class="omsg" data-om="'+o.id+'" hidden></p>')+'</div>'});
   box.innerHTML=h;
   box.querySelectorAll('[data-take]').forEach(b=>b.onclick=()=>takeFlow(b.dataset.take,b))}
 async function takeFlow(id,btn){const o=OFFERS.find(x=>x.id===id);if(!o||OFF_BUSY[id])return;const msg=box=>document.querySelector('[data-om="'+id+'"]');const m=msg();
-  if(btn.dataset.step!=='ok'){OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span> Revisando tu agenda…';m.hidden=true;
+  if(btn.dataset.step!=='ok'){OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';m.hidden=true;
     let r;try{r=await fitCheck(o)}catch(x){r={ok:true,est:null}}OFF_BUSY[id]=0;btn.disabled=false;
     if(!r.ok){btn.parentNode.outerHTML='';m.hidden=false;m.className='omsg bad';m.textContent=r.msg;return}
-    btn.dataset.step='ok';btn.dataset.est=r.est||'';btn.textContent='Confirmar: es mío';m.hidden=false;m.className='omsg';m.textContent='Tu agenda está libre'+(r.est?' · duración aprox. '+r.est+' min':'')+'. Toca de nuevo para quedártelo.';
-    const cx=document.createElement('button');cx.type='button';cx.textContent='Cancelar';cx.style.flex='0 0 34%';cx.onclick=()=>{btn.dataset.step='';btn.textContent='Tomar servicio';cx.remove();m.hidden=true};btn.parentNode.appendChild(cx);return}
-  OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span> Tomando…';
+    btn.dataset.step='ok';btn.dataset.est=r.est||'';btn.textContent='Confirmar';m.hidden=false;m.className='omsg';m.textContent='Tu agenda está libre'+(r.est?' · duración aprox. '+r.est+' min':'')+'. Toca Confirmar para aceptarlo.';
+    const cx=document.createElement('button');cx.type='button';cx.textContent='Cancelar';cx.onclick=()=>{btn.dataset.step='';btn.textContent='Aceptar';cx.remove();m.hidden=true};btn.parentNode.appendChild(cx);return}
+  OFF_BUSY[id]=1;btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
   const {data,error}=await db.rpc('driver_take',{p_id:id,p_est_min:btn.dataset.est?+btn.dataset.est:null});OFF_BUSY[id]=0;
-  if(error||data!=='ok'){btn.disabled=false;btn.dataset.step='';btn.textContent='Tomar servicio';m.hidden=false;m.className='omsg bad';
-    m.textContent=error?'No se pudo tomar. Revisa tu conexión e intenta de nuevo.':data==='choque'?'Choca con otro servicio tuyo (menos de 30 min de diferencia).':'Otro conductor la tomó primero.';
+  if(error||data!=='ok'){btn.disabled=false;btn.dataset.step='';btn.textContent='Aceptar';m.hidden=false;m.className='omsg bad';
+    m.textContent=error?'No se pudo tomar. Revisa tu conexión e intenta de nuevo.':data==='choque'?'Choca con otro servicio tuyo (menos de 30 min de diferencia).':data==='espera'?'Aún no está disponible para ti. Intenta en unos minutos.':'Otro conductor la aceptó primero.';
     if(!error&&data==='tomada'){const c=document.querySelector('[data-o="'+id+'"]');setTimeout(()=>{c&&c.classList.add('gone');setTimeout(()=>loadOffers(true),420)},1400)}return}
   try{navigator.vibrate&&navigator.vibrate([60,40,60,40,220])}catch(x){}
-  const w=document.createElement('div');w.className='win';w.innerHTML='<div class="wb">⚡</div><h2>¡Servicio tuyo!</h2><p>'+e(fd(o.trip_date)+' · '+String(o.trip_time).slice(0,5))+'<br>'+e(o.origin)+'</p>';document.body.appendChild(w);
+  const w=document.createElement('div');w.className='win';w.innerHTML='<div class="wb">⚡</div><h2>¡Servicio aceptado!</h2><p>'+e(fd(o.trip_date)+' · '+String(o.trip_time).slice(0,5))+'<br>'+e(o.origin)+'</p>';document.body.appendChild(w);
   try{const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id,action:'confirm'})}).catch(()=>{})}catch(x){}
   knownIds&&knownIds.add(id);await load(true);
   setTimeout(()=>{w.remove();const t=TRIPS.find(x=>x.id===id);setTab('up');if(t){OPEN=id;renderDet(t);show('v-det');scrollTo(0,0)}},1600)}
@@ -378,10 +386,18 @@ function renderDet(t){
     else if(NEXT[st]){const early=!(ME&&ME.tester)&&NEXT[st][0]!=='en_camino'&&Date.now()<bookedAt(t)-10*60e3,from=new Date(bookedAt(t)-10*60e3).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'America/Santiago'});
       h+=early?'<button type="button" class="gold big" disabled style="opacity:.55">'+NEXT[st][1]+'</button><p style="color:var(--dim);font-size:13px;text-align:center;margin:6px 0 0">Podrás marcar tu llegada desde las '+e(from)+' (10 minutos antes del servicio).</p>':'<button type="button" class="gold big" id="nx" data-s="'+NEXT[st][0]+'">'+NEXT[st][1]+'</button>'}
     h+='<p class="err" id="d-err" role="alert"></p>';
+    if(!st&&t.status==='confirmada'){const left=(startOf(t)-Date.now())/36e5;
+      h+=left>=3?'<p style="text-align:center;margin:14px 0 0"><button type="button" class="sm ghost" id="rel">Devolver este servicio</button></p><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:4px 0 0">Puedes devolverlo hasta 3 horas antes. Vuelve a Disponibles para otro conductor.</p>'
+        :'<p style="color:var(--dim);font-size:12.5px;text-align:center;margin:14px 0 0">Ya no puedes devolverlo desde la app (faltan menos de 3 horas). Si tienes un problema, avisa a la Torre de Control.</p>'}
   }
   const keep=$('ci')?$('ci').value:'',kf=document.activeElement&&document.activeElement.id==='ci';
   $('det').innerHTML=h;
   if($('ci')){$('ci').value=keep;if(kf)$('ci').focus()}
+  const rel=$('rel');if(rel)rel.onclick=async()=>{if(!confirm('¿Devolver el servicio del '+fd(t.trip_date)+' a las '+String(t.trip_time).slice(0,5)+'? Volverá a Disponibles y otro conductor podrá aceptarlo.'))return;
+    rel.disabled=true;const {data,error}=await db.rpc('driver_release',{p_id:t.id});rel.disabled=false;
+    if(error||data!=='ok'){$('d-err').textContent=error?'No se pudo devolver. Revisa tu conexión.':data==='tarde'?'Ya faltan menos de 3 horas: avisa a la Torre de Control.':'El servicio ya está en curso.';return}
+    try{const {data:{session}}=await db.auth.getSession();fetch('/.netlify/functions/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({id:t.id,action:'released'})}).catch(()=>{})}catch(x){}
+    knownIds&&knownIds.delete(t.id);TRIPS=TRIPS.filter(x=>x.id!==t.id);OPEN=null;stopChat();show('v-list');setTab('up');load(true)};
   const acc=$('acc');if(acc)acc.onclick=async()=>{acc.disabled=true;const {error}=await db.rpc('driver_accept',{p_id:t.id});if(error){$('d-err').textContent='No se pudo aceptar. Intenta de nuevo.';acc.disabled=false;return}try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(x){}load()};
   const nx=$('nx');if(nx)nx.onclick=async()=>{const s=nx.dataset.s;
     if(s==='finalizado'&&!confirm('¿Finalizar el viaje? Se marcará como realizado.'))return;
